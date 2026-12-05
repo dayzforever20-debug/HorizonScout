@@ -1,6 +1,52 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0c2028"><title>HorizonScout | Driver demo</title><style>
 *{box-sizing:border-box}body{margin:0;background:#0c2028;color:#eef8f6;font:16px system-ui,sans-serif}main{max-width:510px;margin:auto;padding:14px 16px 28px}header{display:flex;gap:12px;align-items:center;margin-bottom:14px}h1{font-size:25px;letter-spacing:-.7px;margin:0}h2{font-size:17px;margin:0 0 10px}small,.muted{color:#a9c5c7;font-size:13px;line-height:1.45}label{display:block;font-weight:650;font-size:13px;margin:0 0 6px}select,button,textarea{font:inherit;width:100%;border-radius:12px;min-height:47px}select,textarea{color:#eef8f6;background:#18333e;border:1px solid #45626b;padding:10px}button{cursor:pointer;background:#6ce5c7;border:0;font-weight:750;color:#102b2b;padding:11px}button.secondary{color:#e9faf7;background:#18333e;border:1px solid #45626b}button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #ffc475;outline-offset:2px}.map{margin:12px 0 8px;border-radius:16px;overflow:hidden;border:1px solid #3b5d60}svg{display:block;width:100%}.route{display:flex;gap:10px;align-items:center;border:1px solid #45626b;background:#142c36;border-radius:12px;padding:10px;margin:8px 0;cursor:pointer}.route:has(input:checked){border:2px solid #6ce5c7;padding:9px}.route input{accent-color:#6ce5c7;min-width:18px;height:18px}.route strong{display:block}.amber{color:#ffc475}.panel{padding:13px;background:#142c36;border-radius:14px;margin:12px 0;border:1px solid #36515b}.actions{display:grid;gap:8px}.fine{font-size:12px;line-height:1.5;color:#a9c5c7;margin:14px 0}.pill{font-size:11px;font-weight:800;color:#ffd69a;background:#4b3a24;padding:5px 8px;border-radius:6px;display:inline-block}.metrics{display:flex;justify-content:space-between;gap:10px;margin:8px 0}.metrics span{font-size:13px;color:#a9c5c7}.metrics b{color:#eef8f6}.feedback{display:grid;gap:9px}.feedback label{margin:0}.notice{padding:8px 0;color:#6ce5c7;font-size:13px;min-height:18px}textarea{resize:vertical;min-height:84px}details summary{cursor:pointer;padding:5px 0;font-weight:700}button:disabled{opacity:.5;cursor:default}#reportPin{display:none}input[type=password],input[type=number]{font:inherit;color:#eef8f6;background:#18333e;border:1px solid #45626b;border-radius:12px;width:100%;padding:10px;min-height:46px}.dims{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fine a{color:#6ce5c7}#fitWarning{margin:8px 0;color:#ffc475}</style></head><body><main>
 <header><svg style="width:43px;flex:none" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="#18333e" stroke="#6ce5c7" stroke-width="2"/><path d="M31 11 27 28 15 37 20 20Z" fill="#6ce5c7"/><path d="M24 5V9M24 39V43M5 24H9M39 24H43" stroke="#6ce5c7" stroke-width="2"/></svg><div><h1>HorizonScout</h1><small>Real drivers. Real routes. Safer routes.</small></div></header>
+
+<!-- HorizonScout Welcome Section -->
+<section id="welcome" style="
+  background:linear-gradient(145deg,#183b46,#10272f);
+  border:1px solid #45626b;
+  border-radius:18px;
+  padding:28px 20px;
+  margin:18px 0 24px;
+  text-align:center;
+">
+  <div style="font-size:13px;color:#6ce5c7;
+    letter-spacing:2px;font-weight:700;">
+    WELCOME TO HORIZONSCOUT
+  </div>
+
+  <h2 style="font-size:34px;line-height:1.15;
+    margin:18px 0;color:#eef8f6;">
+    Scout Ahead,<br>
+    <span style="color:#6ce5c7;">Tow Smarter.</span>
+  </h2>
+
+  <p style="color:#a9c5c7;line-height:1.6;">
+    Built for drivers who haul more than just
+    themselves. HorizonScout is being developed
+    to help truck and trailer drivers discover
+    better routes, avoid difficult turns, and
+    identify potential road hazards.
+  </p>
+
+  <p style="color:#eef8f6;line-height:1.6;">
+    From work trailers and construction equipment
+    to campers and boats, our mission is to make
+    towing smarter through real driver experiences.
+  </p>
+
+  <button onclick="document.getElementById('rig')
+    .scrollIntoView({behavior:'smooth',block:'start'})">
+    Explore the Interactive Demo
+  </button>
+
+  <p style="font-size:12px;color:#a9c5c7;
+    margin-bottom:0;">
+    Real drivers. Real routes. Safer routes.
+  </p>
+</section>
+<!-- End HorizonScout Welcome Section -->
 <span class="pill">INTERACTIVE DEMO · PARKED TESTING ONLY</span><p class="muted">Choose a rig, compare routes, step through a drive and report a hazard. All roads and restrictions shown are fictional.</p>
 <label for="rig">Your truck &amp; trailer</label><select id="rig"><option value="work">Work truck &amp; equipment trailer</option><option value="camper">Truck &amp; camper</option><option value="boat">Truck &amp; boat trailer</option><option value="cargo">Truck &amp; enclosed trailer</option></select><details class="panel"><summary>Rig dimensions (ft)</summary><p class="muted">Fictional restrictions only.</p><div class="dims"><label>Overall length<input type="number" id="length" min="10" max="100" step="0.5" value="42"></label><label>Overall height<input type="number" id="height" min="4" max="16" step="0.1" value="10"></label></div></details><p id="fitWarning" role="status"></p><div class="map"><svg viewBox="0 0 340 240" role="img" aria-label="Sample map with two routes to a worksite and a hazard marker"><rect width="340" height="240" fill="#203a3c"/><g fill="#294649"><rect x="12" y="12" width="40" height="216" rx="7"/><rect x="68" y="12" width="40" height="216" rx="7"/><rect x="124" y="12" width="40" height="216" rx="7"/><rect x="180" y="12" width="40" height="216" rx="7"/><rect x="236" y="12" width="40" height="216" rx="7"/><rect x="292" y="12" width="40" height="216" rx="7"/></g><path d="M290 -10 Q230 70 282 145 T285 260" stroke="#376779" stroke-width="28" fill="none"/><path d="M0 45H340 M0 103H340 M0 169H340 M0 218H340 M35 0V240 M110 0V240 M190 0V240 M312 0V240" stroke="#718182" stroke-width="9"/><path d="M35 218V45H190V103H312" stroke="#9daba9" stroke-width="15" fill="none" stroke-linejoin="round"/><path id="shortPath" d="M35 218V169H110V103H312" stroke="#f0ab52" stroke-width="3" stroke-dasharray="6 5" fill="none" stroke-linejoin="round"/><path id="widePath" d="M35 218V45H190V103H312" stroke="#61e6c4" stroke-width="8" fill="none" stroke-linejoin="round"/><circle cx="110" cy="169" r="12" fill="#e3a544"/><text x="110" y="174" text-anchor="middle" fill="#182422" font-weight="bold" font-size="15">!</text><circle cx="312" cy="103" r="12" fill="#b8fbd9" stroke="#14282a" stroke-width="3"/><text x="305" y="82" text-anchor="end" fill="white" font-size="11">Worksite</text><circle id="reportPin" cx="190" cy="103" r="9" fill="#eb7867" stroke="white" stroke-width="2"/><g id="vehicle" transform="translate(35 218)"><circle r="15" fill="#0e252a" stroke="white" stroke-width="2"/><path d="M0 -10 L8 8 L0 4 L-8 8Z" fill="#65e4c4"/></g><text x="12" y="15" font-size="9" fill="white">SAMPLE MAP · NOT LIVE</text></svg></div>
 <label class="route"><input type="radio" name="route" value="wide" checked><span><strong>Scouted route · 24 min</strong><small>Example limits: 65 ft length / 14 ft height</small></span></label><label class="route"><input type="radio" name="route" value="short"><span><strong>Short route · 19 min</strong><small class="amber">Example limits: 35 ft length / 11 ft height</small></span></label>
