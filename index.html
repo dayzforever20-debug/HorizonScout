@@ -1,245 +1,247 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0c2028"><title>HorizonScout | Driver demo</title><style>
-*{box-sizing:border-box}body{margin:0;background:#0c2028;color:#eef8f6;font:16px system-ui,sans-serif}main{max-width:510px;margin:auto;padding:14px 16px 28px}header{display:flex;gap:12px;align-items:center;margin-bottom:14px}h1{font-size:25px;letter-spacing:-.7px;margin:0}h2{font-size:17px;margin:0 0 10px}small,.muted{color:#a9c5c7;font-size:13px;line-height:1.45}label{display:block;font-weight:650;font-size:13px;margin:0 0 6px}select,button,textarea{font:inherit;width:100%;border-radius:12px;min-height:47px}select,textarea{color:#eef8f6;background:#18333e;border:1px solid #45626b;padding:10px}button{cursor:pointer;background:#6ce5c7;border:0;font-weight:750;color:#102b2b;padding:11px}button.secondary{color:#e9faf7;background:#18333e;border:1px solid #45626b}button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #ffc475;outline-offset:2px}.map{margin:12px 0 8px;border-radius:16px;overflow:hidden;border:1px solid #3b5d60}.map svg{display:block;width:100%}.route{display:flex;gap:10px;align-items:center;border:1px solid #45626b;background:#142c36;border-radius:12px;padding:10px;margin:8px 0;cursor:pointer}.route:has(input:checked){border:2px solid #6ce5c7;padding:9px}.route input{accent-color:#6ce5c7;min-width:18px;height:18px}.route strong{display:block}.amber{color:#ffc475}.panel{padding:13px;background:#142c36;border-radius:14px;margin:12px 0;border:1px solid #36515b}.actions{display:grid;gap:8px}.fine{font-size:12px;line-height:1.5;color:#a9c5c7;margin:14px 0}.pill{font-size:11px;font-weight:800;color:#ffd69a;background:#4b3a24;padding:5px 8px;border-radius:6px;display:inline-block}.metrics{display:flex;justify-content:space-between;gap:10px;margin:8px 0}.metrics span{font-size:13px;color:#a9c5c7}.metrics b{color:#eef8f6}.feedback{display:grid;gap:9px}.feedback label{margin:0}.notice{padding:8px 0;color:#6ce5c7;font-size:13px;min-height:18px}textarea{resize:vertical;min-height:84px}details summary{cursor:pointer;padding:5px 0;font-weight:700}button:disabled{opacity:.5;cursor:default}#reportPin{display:none}input[type=password],input[type=number]{font:inherit;color:#eef8f6;background:#18333e;border:1px solid #45626b;border-radius:12px;width:100%;padding:10px;min-height:46px}.dims{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fine a{color:#6ce5c7}#fitWarning{margin:8px 0;color:#ffc475}</style></head><body><main>
-<header><svg style="width:43px;flex:none" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="#18333e" stroke="#6ce5c7" stroke-width="2"/><path d="M31 11 27 28 15 37 20 20Z" fill="#6ce5c7"/><path d="M24 5V9M24 39V43M5 24H9M39 24H43" stroke="#6ce5c7" stroke-width="2"/></svg><div><h1>HorizonScout</h1><small>Real drivers. Real routes. Safer routes.</small></div></header>
+"""HorizonScout invite-only feedback pilot using PostgreSQL on Neon."""
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+from pathlib import Path
+from urllib.parse import urlparse, urlencode
+from urllib.request import urlopen
+from urllib.error import HTTPError
+from datetime import datetime, timezone
+import json, os, csv, io, hmac, threading, time
+import psycopg
 
-<!-- HorizonScout Welcome Section -->
-<section id="welcome" style="
-  background:linear-gradient(145deg,#183b46,#10272f);
-  border:1px solid #45626b;
-  border-radius:18px;
-  padding:28px 20px;
-  margin:18px 0 24px;
-  text-align:center;
-">
-  <div style="font-size:13px;color:#6ce5c7;
-    letter-spacing:2px;font-weight:700;">
-    WELCOME TO HORIZONSCOUT
-  </div>
+ROOT = Path(__file__).resolve().parent
+DATABASE_URL = os.environ.get('DATABASE_URL', '')
+CODE = os.getenv('PILOT_CODE', '')
+ADMIN = os.getenv('ADMIN_KEY', '')
+HERE = os.getenv('HERE_API_KEY', '')
+ENABLE = False  # Maps are not included in this pilot UI.
+FIELDS = ['id', 'session', 'time', 'trailer', 'task', 'kind', 'rating', 'note']
+if len(CODE) < 12 or len(ADMIN) < 24 or CODE == ADMIN:
+    raise SystemExit('Set distinct PILOT_CODE (12+ characters) and ADMIN_KEY (24+ characters).')
+if not DATABASE_URL.startswith(('postgresql://', 'postgres://')):
+    raise SystemExit('Set DATABASE_URL to the Neon PostgreSQL connection URI.')
 
-  <h2 style="font-size:34px;line-height:1.15;
-    margin:18px 0;color:#eef8f6;">
-    Scout Ahead,<br>
-    <span style="color:#6ce5c7;">Tow Smarter.</span>
-  </h2>
+def connect():
+    return psycopg.connect(DATABASE_URL, connect_timeout=10, sslmode='require')
 
-  <p style="color:#a9c5c7;line-height:1.6;">
-    Built for drivers who haul more than just
-    themselves. HorizonScout is being developed
-    to help truck and trailer drivers discover
-    better routes, avoid difficult turns, and
-    identify potential road hazards.
-  </p>
+def init_db():
+    with connect() as db:
+        db.execute('CREATE TABLE IF NOT EXISTS feedback (id TEXT PRIMARY KEY, received TEXT NOT NULL, payload TEXT NOT NULL)')
+        db.execute('CREATE TABLE IF NOT EXISTS quota (day TEXT PRIMARY KEY, calls INTEGER NOT NULL)')
 
-  <p style="color:#eef8f6;line-height:1.6;">
-    From work trailers and construction equipment
-    to campers and boats, our mission is to make
-    towing smarter through real driver experiences.
-  </p>
+lock = threading.Lock()
+limits = {}
 
-  <button onclick="document.getElementById('rig')
-    .scrollIntoView({behavior:'smooth',block:'start'})">
-    Explore the Interactive Demo
-  </button>
+def allow(bucket, limit, period=60):
+    now = time.monotonic()
+    with lock:
+        a = [t for t in limits.get(bucket, []) if now-t < period]
+        limits[bucket] = a
+        if len(a) >= limit:
+            return False
+        a.append(now)
+        return True
 
-  <p style="font-size:12px;color:#a9c5c7;
-    margin-bottom:0;">
-    Real drivers. Real routes. Safer routes.
-  </p>
-</section>
-<!-- End HorizonScout Welcome Section -->
-<span class="pill">INTERACTIVE DEMO · PARKED TESTING ONLY</span><p class="muted">Choose a rig, compare routes, step through a drive and report a hazard. All roads and restrictions shown are fictional.</p>
+def quota():
+    with connect() as db:
+        day = datetime.now(timezone.utc).date().isoformat()
+        db.execute('INSERT INTO quota VALUES (%s,0) ON CONFLICT (day) DO NOTHING', (day,))
+        n = db.execute('UPDATE quota SET calls=calls+1 WHERE day=%s AND calls<100', (day,)).rowcount
+        return bool(n)
 
-<!-- HorizonScout Interactive Map -->
-<link rel="stylesheet"
- href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+def rows():
+    with connect() as db:
+        return [dict(json.loads(p), received=t) for t,p in db.execute('SELECT received,payload FROM feedback ORDER BY received DESC')]
 
+def cell(v):
+    v = str(v or '')
+    return "'"+v if v.lstrip().startswith(('=','+','-','@')) or v.startswith(('\t','\r')) else v
 
-<section style="margin:20px 0;">
-  <h2>HorizonScout Live Route Planner</h2>
-  <p>Find your starting location and destination, then calculate a driving route.</p>
-  <div class="panel" id="livePlanner">
-    <label for="mapCode">Pilot invitation code</label>
-    <input id="mapCode" type="password" autocomplete="off" placeholder="Enter pilot code">
-    <label for="originSearch">Starting location</label>
-    <input id="originSearch" type="search" maxlength="200" placeholder="Enter starting address or city">
-    <button id="originButton" type="button">Find Starting Location</button>
-    <small id="originStatus" role="status"></small>
-    <div id="originResults" class="search-results"></div>
-    <p id="originLabel" class="muted">Start: Not selected</p>
-    <label for="destinationSearch">Destination</label>
-    <input id="destinationSearch" type="search" maxlength="200" placeholder="Enter address, city or business">
-    <button id="destinationButton" type="button">Find Destination</button>
-    <small id="destinationStatus" role="status"></small>
-    <div id="destinationResults" class="search-results"></div>
-    <p id="destinationLabel" class="muted">Destination: Not selected</p>
-    <button id="calculateRoute" type="button" disabled>Calculate Route</button>
-    <p id="routeStatus" role="status"></p>
-    <small>Standard car routes only. Trailer clearance, dimensions, weight and road hazards are not verified. Search terms and selected coordinates are sent to the mapping provider. Map tiles are loaded from OpenStreetMap.</small>
-  </div>
-  <div id="horizon-map" style="width:100%;height:450px;border-radius:12px;border:1px solid #334155;overflow:hidden;"></div>
-</section>
-<style>
-#livePlanner input[type=search]{font:inherit;color:#eef8f6;background:#18333e;border:1px solid #45626b;border-radius:12px;width:100%;padding:10px;min-height:46px}
-#livePlanner label{margin-top:12px}#livePlanner label:first-child{margin-top:0}
-#livePlanner button{margin-top:7px}#livePlanner small{display:block;margin-top:6px}
-#livePlanner .search-results button{background:#18333e;color:#eef8f6;border:1px solid #45626b;text-align:left}
-#routeStatus{color:#6ce5c7;font-weight:700}
-</style>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script>
-(function () {
-  const $ = id => document.getElementById(id);
-  const routeButton = $('calculateRoute');
-  const routeStatus = $('routeStatus');
-  if (typeof L === 'undefined') {
-    routeStatus.textContent = 'Map unavailable. Reload the page to try again.';
-    $('originButton').disabled = true;
-    $('destinationButton').disabled = true;
-    return;
-  }
-  const scoutMap = L.map('horizon-map').setView([44.9778, -93.2650], 11);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-  }).addTo(scoutMap);
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self,*args):
+        pass  # Avoid logging private information.
 
-  const points = {origin: null, destination: null};
-  const markers = {origin: null, destination: null};
-  let routeLayer = null;
-  let version = 0;
-  let routing = false;
+    def send_data(self,data,status=200,mime='application/json; charset=utf-8',download=None):
+        if isinstance(data,str):
+            data=data.encode()
+        self.send_response(status)
+        self.send_header('Content-Type',mime)
+        self.send_header('Content-Length',str(len(data)))
+        self.send_header('Cache-Control','no-store')
+        self.send_header('X-Content-Type-Options','nosniff')
 
-  async function api(path, payload) {
-    const code = $('mapCode').value.trim();
-    if (!code) throw new Error('Enter your pilot invitation code.');
-    const response = await fetch(path, {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json', 'X-Pilot-Code': code},
-      body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(30000)
-    });
-    if (response.status === 403) throw new Error('Invitation code rejected or access denied (403).');
-    if (response.status === 429) throw new Error('Request limit reached (429). Try again later.');
-    if (!response.ok) throw new Error('Server error (' + response.status + ').');
-    return response.json();
-  }
+        self.send_header('Referrer-Policy','strict-origin-when-cross-origin')
+        self.send_header('X-Frame-Options','DENY')
+        self.send_header('Permissions-Policy','geolocation=(self), camera=(), microphone=()')
+        self.send_header('Content-Security-Policy',"default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/; style-src 'self' 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/; img-src 'self' data: blob: https://tile.openstreetmap.org https://unpkg.com/leaflet@1.9.4/; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
 
-  function updateRouteButton() {
-    routeButton.disabled = routing || !points.origin || !points.destination;
-  }
+        if download:
+            self.send_header('Content-Disposition',f'attachment; filename="{download}"')
+        self.end_headers()
+        self.wfile.write(data)
 
-  function clearRoute() {
-    version++;
-    if (routeLayer) { scoutMap.removeLayer(routeLayer); routeLayer = null; }
-    routeStatus.textContent = '';
-  }
+    def auth(self,header,secret):
+        return hmac.compare_digest(self.headers.get(header,'').encode(),secret.encode())
 
-  function setupSearch(type) {
-    const input = $(type + 'Search');
-    const button = $(type + 'Button');
-    const status = $(type + 'Status');
-    const results = $(type + 'Results');
-    const label = $(type + 'Label');
-    const prefix = type === 'origin' ? 'Start: ' : 'Destination: ';
-    let searchVersion = 0;
-    input.addEventListener('input', () => {
-      searchVersion++;
-      results.replaceChildren();
-      status.textContent = '';
-      if (points[type]) {
-        points[type] = null;
-        if (markers[type]) { scoutMap.removeLayer(markers[type]); markers[type] = null; }
-        label.textContent = prefix + 'Not selected';
-        clearRoute();
-        updateRouteButton();
-      }
-    });
-    button.onclick = async () => {
-      const q = input.value.trim();
-      if (!q) { status.textContent = 'Enter a location.'; return; }
-      const current = ++searchVersion;
-      button.disabled = true;
-      status.textContent = 'Searching...';
-      results.replaceChildren();
-      try {
-        const data = await api('/api/maps/geocode', {q});
-        if (current !== searchVersion) return;
-        const items = (Array.isArray(data.items) ? data.items : []).filter(item =>
-          typeof item.title === 'string' && Number.isFinite(item.position?.lat) && Number.isFinite(item.position?.lng));
-        status.textContent = items.length ? 'Select your location:' : 'No locations found.';
-        items.forEach(item => {
-          const choice = document.createElement('button');
-          choice.type = 'button';
-          choice.textContent = item.title;
-          choice.onclick = () => {
-            const location = [item.position.lat, item.position.lng];
-            clearRoute();
-            points[type] = location;
-            if (markers[type]) scoutMap.removeLayer(markers[type]);
-            markers[type] = L.circleMarker(location, {
-              radius: 10, color: '#ffffff', fillColor: type === 'origin' ? '#2563eb' : '#16a34a', fillOpacity: 1
-            }).addTo(scoutMap);
-            label.textContent = prefix + item.title;
-            input.value = item.title;
-            if (points.origin && points.destination) {
-              scoutMap.fitBounds([points.origin, points.destination], {padding: [35,35], maxZoom: 15});
-            } else { scoutMap.setView(location, 14); }
-            results.replaceChildren();
-            status.textContent = 'Location selected.';
-            updateRouteButton();
-            if (type === 'origin') $('destinationSearch').focus();
-          };
-          results.appendChild(choice);
-        });
-      } catch (error) {
-        if (current === searchVersion) status.textContent = error.message || 'Search failed.';
-      } finally { button.disabled = false; }
-    };
-    input.addEventListener('keydown', event => {
-      if (event.key === 'Enter') { event.preventDefault(); if (!button.disabled) button.click(); }
-    });
-  }
-  setupSearch('origin');
-  setupSearch('destination');
+    def read_json(self):
+        n=int(self.headers.get('Content-Length','0'))
+        if not 0<n<=8192:
+            raise ValueError()
+        p=json.loads(self.rfile.read(n))
+        if not isinstance(p,dict):
+            raise ValueError()
+        return p
 
-  routeButton.onclick = async () => {
-    if (!points.origin || !points.destination || routing) return;
-    clearRoute();
-    const current = version;
-    routing = true;
-    updateRouteButton();
-    routeStatus.textContent = 'Calculating route...';
-    try {
-      const data = await api('/api/maps/route', {
-        origin: points.origin.join(','), destination: points.destination.join(',')
-      });
-      if (current !== version) return;
-      const feature = data.features?.[0];
-      const summary = feature?.properties?.summary;
-      if (!feature || !Number.isFinite(summary?.distance) || !Number.isFinite(summary?.duration)) {
-        throw new Error('No valid route returned.');
-      }
-      routeLayer = L.geoJSON(feature, {style: {color:'#2563eb',weight:6,opacity:0.9}}).addTo(scoutMap);
-      scoutMap.fitBounds(routeLayer.getBounds(), {padding:[30,30], maxZoom:16});
-      const miles = (summary.distance / 1609.344).toFixed(1);
-      const minutes = Math.round(summary.duration / 60);
-      routeStatus.textContent = 'Distance: ' + miles + ' miles | Estimated time: ' + minutes + ' minutes';
-    } catch (error) {
-      if (current === version) {
-        if (routeLayer) { scoutMap.removeLayer(routeLayer); routeLayer = null; }
-        routeStatus.textContent = error.message || 'Route calculation failed.';
-      }
-    } finally { routing = false; updateRouteButton(); }
-  };
-})();
-</script>
-<!-- End HorizonScout Interactive Map -->
+    def do_GET(self):
+        path=urlparse(self.path).path
+        pages={'/':'index.html','/dashboard':'dashboard.html','/privacy':'privacy.html'}
+        if path in pages:
+            return self.send_data((ROOT/pages[path]).read_bytes(),mime='text/html; charset=utf-8')
+        if path=='/health':
+            return self.send_data('{"ok":true}')
+        if path=='/api/maps/status':
+            enabled=ENABLE and self.auth('X-Pilot-Code',CODE)
+            return self.send_data('{"enabled":true}' if enabled else '{}',200 if enabled else 403)
+        if path in ('/api/results','/api/export'):
+            if not self.auth('X-Admin-Key',ADMIN):
+                return self.send_data('{}',403)
+            try:
+                data=rows()
+            except psycopg.Error:
+                return self.send_data('{}',503)
+            if path.endswith('results'):
+                return self.send_data(json.dumps(data))
+            f=io.StringIO()
+            w=csv.DictWriter(f,fieldnames=['received']+FIELDS)
+            w.writeheader()
+            w.writerows({k:cell(r.get(k)) for k in w.fieldnames} for r in data)
+            return self.send_data('\ufeff'+f.getvalue(),mime='text/csv; charset=utf-8',download='HorizonScout-feedback.csv')
+        return self.send_data('{}',404)
+
+    def do_POST(self):
+        path=urlparse(self.path).path
+        if path not in ('/api/feedback','/api/maps/geocode','/api/maps/route'):
+            return self.send_data('{}',404)
+        if not self.auth('X-Pilot-Code',CODE):
+            return self.send_data('{}',403)
+        if not allow('feedback' if path=='/api/feedback' else 'maps',120 if path=='/api/feedback' else 20):
+            return self.send_data('{}',429)
+        try:
+            p=self.read_json()
+            if path=='/api/feedback':
+                p={k:p[k] for k in FIELDS}
+                if any(not isinstance(p[k],str) or len(p[k])>(1000 if k=='note' else 160) for k in FIELDS) or not p['note'].strip() or not p['id'] or not p['session'] or p['rating'] not in ('','1','2','3','4','5'):
+                    raise ValueError()
+                datetime.fromisoformat(p['time'].replace('Z','+00:00'))
+                with connect() as db:
+                    db.execute('INSERT INTO feedback VALUES (%s,%s,%s) ON CONFLICT (id) DO NOTHING',(p['id'],datetime.now(timezone.utc).isoformat(),json.dumps(p)))
+                return self.send_data('{"received":true}')
+            
+            if path.endswith('geocode'):
+                if not isinstance(p.get('q'), str) or not 1 <= len(p['q']) <= 200:
+                    raise ValueError()
+
+                key = os.getenv('ORS_API_KEY', '')
+                if not key:
+                    return self.send_data('{}', 503)
+
+                if not quota():
+                    return self.send_data('{}', 429)
+
+                url = 'https://api.heigit.org/pelias/v1/search'
+                params = {
+                    'api_key': key,
+                    'text': p['q'],
+                    'size': 5
+                }
+
+                with urlopen(url + '?' + urlencode(params), timeout=15) as r:
+                    body = r.read(4_000_001)
+                    if len(body) > 4_000_000:
+                        raise ValueError()
+
+                results = json.loads(body)
+                items = []
+
+                for feature in results.get('features', []):
+                    coords = feature['geometry']['coordinates']
+                    items.append({
+                        'title': feature['properties'].get('label', ''),
+                        'position': {
+                            'lat': coords[1],
+                            'lng': coords[0]
+                        }
+                    })
+
+                return self.send_data(json.dumps({'items': items}))
+
+            if path == '/api/maps/route':
+                from urllib.request import Request
+
+                key = os.getenv('ORS_API_KEY', '')
+                if not key:
+                    return self.send_data('{}', 503)
+
+                if set(p) != {'origin', 'destination'}:
+                    raise ValueError()
+
+                coordinates = []
+
+                for field in ('origin', 'destination'):
+                    if not isinstance(p[field], str):
+                        raise ValueError()
+
+                    lat, lng = map(float, p[field].split(','))
+
+                    if not (-90 <= lat <= 90 and -180 <= lng <= 180):
+                        raise ValueError()
+
+                    coordinates.append([lng, lat])
+
+                if not quota():
+                    return self.send_data('{}', 429)
+
+                url = 'https://api.heigit.org/openrouteservice/v2/directions/driving-car/geojson'
+
+                payload = {
+                    'coordinates': coordinates,
+                    'instructions': True
+                }
+
+                request = Request(
+                    url,
+                    data=json.dumps(payload).encode('utf-8'),
+                    headers={
+                        'Authorization': key,
+                        'Content-Type': 'application/json'
+                    },
+                    method='POST'
+                )
+
+                with urlopen(request, timeout=20) as r:
+                    body = r.read(4_000_001)
+
+                    if len(body) > 4_000_000:
+                        raise ValueError()
+
+                return self.send_data(body)
+
+            return self.send_data('{}', 404)
+
+        except (ValueError,KeyError,TypeError,UnicodeError):
+            return self.send_data('{}',400)
+        except psycopg.Error:
+            return self.send_data('{}',503)
+       
+        except (OSError, HTTPError) as e:
+            print(f"Mapping error: {type(e).__name__}, status: {getattr(e, 'code', 'unknown')}", flush=True)
+            return self.send_data('{}',502)
 
 
-<label for="rig">Your truck &amp; trailer</label><select id="rig"><option value="work">Work truck &amp; equipment trailer</option><option value="camper">Truck &amp; camper</option><option value="boat">Truck &amp; boat trailer</option><option value="cargo">Truck &amp; enclosed trailer</option></select><details class="panel"><summary>Rig dimensions (ft)</summary><p class="muted">Fictional restrictions only.</p><div class="dims"><label>Overall length<input type="number" id="length" min="10" max="100" step="0.5" value="42"></label><label>Overall height<input type="number" id="height" min="4" max="16" step="0.1" value="10"></label></div></details><p id="fitWarning" role="status"></p><div class="map"><svg viewBox="0 0 340 240" role="img" aria-label="Sample map with two routes to a worksite and a hazard marker"><rect width="340" height="240" fill="#203a3c"/><g fill="#294649"><rect x="12" y="12" width="40" height="216" rx="7"/><rect x="68" y="12" width="40" height="216" rx="7"/><rect x="124" y="12" width="40" height="216" rx="7"/><rect x="180" y="12" width="40" height="216" rx="7"/><rect x="236" y="12" width="40" height="216" rx="7"/><rect x="292" y="12" width="40" height="216" rx="7"/></g><path d="M290 -10 Q230 70 282 145 T285 260" stroke="#376779" stroke-width="28" fill="none"/><path d="M0 45H340 M0 103H340 M0 169H340 M0 218H340 M35 0V240 M110 0V240 M190 0V240 M312 0V240" stroke="#718182" stroke-width="9"/><path d="M35 218V45H190V103H312" stroke="#9daba9" stroke-width="15" fill="none" stroke-linejoin="round"/><path id="shortPath" d="M35 218V169H110V103H312" stroke="#f0ab52" stroke-width="3" stroke-dasharray="6 5" fill="none" stroke-linejoin="round"/><path id="widePath" d="M35 218V45H190V103H312" stroke="#61e6c4" stroke-width="8" fill="none" stroke-linejoin="round"/><circle cx="110" cy="169" r="12" fill="#e3a544"/><text x="110" y="174" text-anchor="middle" fill="#182422" font-weight="bold" font-size="15">!</text><circle cx="312" cy="103" r="12" fill="#b8fbd9" stroke="#14282a" stroke-width="3"/><text x="305" y="82" text-anchor="end" fill="white" font-size="11">Worksite</text><circle id="reportPin" cx="190" cy="103" r="9" fill="#eb7867" stroke="white" stroke-width="2"/><g id="vehicle" transform="translate(35 218)"><circle r="15" fill="#0e252a" stroke="white" stroke-width="2"/><path d="M0 -10 L8 8 L0 4 L-8 8Z" fill="#65e4c4"/></g><text x="12" y="15" font-size="9" fill="white">SAMPLE MAP · NOT LIVE</text></svg></div>
-<label class="route"><input type="radio" name="route" value="wide" checked><span><strong>Scouted route · 24 min</strong><small>Example limits: 65 ft length / 14 ft height</small></span></label><label class="route"><input type="radio" name="route" value="short"><span><strong>Short route · 19 min</strong><small class="amber">Example limits: 35 ft length / 11 ft height</small></span></label>
-<section class="panel" aria-live="polite"><h2 id="instruction">Ready to navigate</h2><small id="stepLabel">Simulated navigation · 0 of 4 steps</small></section><div class="actions"><button id="drive">Start demo drive</button><button id="hazard" class="secondary" aria-pressed="false">⚠ Report a road hazard</button></div><div id="status" class="notice" role="status"></div>
-<details class="panel" open><summary>Give the developer feedback</summary><form id="feedback" class="feedback"><small>Save feedback locally or submit to the pilot organizer using an invitation code. No account required.</small><label for="rating">How useful would this be at work?</label><select id="rating" required><option value="">Choose rating</option><option value="5">5 · Extremely useful</option><option value="4">4 · Useful</option><option value="3">3 · Somewhat useful</option><option value="2">2 · Not very useful</option><option value="1">1 · Not useful</option></select><label for="comment">What would you change or add?</label><textarea id="comment" maxlength="750" placeholder="Example: jobsite entrances, tight corners, road widths…"></textarea><button type="submit">Save feedback on this device</button><div id="onlinePanel"><label for="code">Pilot invitation code</label><input id="code" type="password" autocomplete="off" placeholder="Code from organizer"><label class="fine"><input type="checkbox" id="consent"> I agree to send my rig type, demo results and feedback to the organizer. <a href="/privacy" target="_blank" rel="noopener">Privacy notice</a>.</label><button type="button" id="send" disabled>Submit saved feedback online</button><small id="connection" role="status"></small></div><button type="button" id="share" class="secondary" disabled>Share feedback with developer</button><button type="button" id="download" class="secondary" disabled>Download feedback file</button><small id="feedbackStatus" role="status"></small></form></details><p class="fine">HorizonScout preview · Not a live GPS, road safety assessment or verified route. Do not operate while driving. No location permissions or personal mapping API key needed. Searches and route coordinates are sent through the pilot server to the mapping provider; map tiles are loaded from OpenStreetMap. Feedback is sent only when you explicitly submit it.</p></main>
-<script>
-(()=>{const $=id=>document.getElementById(id);let route='wide',step=0,reported=false,record=null;let hosted=false;const newId=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);let session=newId();try{session=localStorage.getItem("hs7session")||session;localStorage.setItem("hs7session",session)}catch{};const points={wide:[[35,218],[35,45],[190,45],[190,103],[312,103]],short:[[35,218],[35,169],[110,169],[110,103],[312,103]]};const labels=['Ready to navigate','Continue along sample road','Approaching intersection','Approaching destination','Arrived at worksite'];function fits(r){const l=Number($('length').value),h=Number($('height').value);return $('length').checkValidity()&&$('height').checkValidity()&&l>0&&h>0&&l<=(r==='wide'?65:35)&&h<=(r==='wide'?14:11)}function render(){$('drive').disabled=!fits(route);$('fitWarning').textContent=!fits('wide')&&!fits('short')?'Neither example route fits these dimensions.':!fits(route)?'Selected example route exceeds your rig limits. Select the other route.':'Selected example route fits the sample dimension limits.';const [x,y]=points[route][step];$('vehicle').setAttribute('transform',`translate(${x} ${y})`);$('widePath').setAttribute('stroke-width',route==='wide'?8:4);$('widePath').setAttribute('stroke',route==='wide'?'#61e6c4':'#73958e');$('shortPath').setAttribute('stroke-width',route==='short'?7:3);$('shortPath').setAttribute('stroke-dasharray',route==='short'?'0':'6 5');$('instruction').textContent=route==='short'&&step===2?'Caution: example tight turn':labels[step];$('stepLabel').textContent=`Simulated navigation · ${step} of 4 steps`;$('drive').textContent=step===0?'Start demo drive':step===4?'Restart demo':'Next navigation step';$('reportPin').style.display=reported?'block':'none';$('hazard').textContent=reported?'Remove example report':'⚠ Report a road hazard';$('hazard').setAttribute('aria-pressed',String(reported));$('status').textContent=reported?'Example hazard pin added. Not shared with other drivers.':''}document.querySelectorAll('[name=route]').forEach(el=>el.addEventListener('change',()=>{route=el.value;step=0;render()}));$('rig').addEventListener('change',()=>{const d={work:[42,10],camper:[48,12],boat:[32,9],cargo:[38,10]}[$('rig').value];$('length').value=d[0];$('height').value=d[1];step=0;render()});['length','height'].forEach(id=>$(id).addEventListener('input',()=>{step=0;render()}));$('drive').onclick=()=>{step=step===4?0:step+1;render()};$('hazard').onclick=()=>{reported=!reported;render()};function ready(){ $('share').disabled=!record;$('download').disabled=!record;$('send').disabled=!record||!hosted||!!record.sent}try{record=JSON.parse(localStorage.getItem('horizonscout_v7_feedback')||'null');if(record){$('rating').value=record.rating;$('comment').value=record.comment;$('feedbackStatus').textContent='Previous saved feedback loaded.'}}catch{}ready();$('feedback').onsubmit=e=>{e.preventDefault();record={id:newId(),session,length:$('length').value,height:$('height').value,timestamp:new Date().toISOString(),rig:$('rig').selectedOptions[0].textContent,route,step,reported,rating:$('rating').value,comment:$('comment').value.trim()};try{localStorage.setItem('horizonscout_v7_feedback',JSON.stringify(record));$('feedbackStatus').textContent='Saved locally. Use Share to send it to the developer.'}catch{$('feedbackStatus').textContent='Feedback ready to share, but this browser blocks local storage.'}ready()};function message(){return `HorizonScout demo feedback\nDate: ${record.timestamp}\nRig: ${record.rig}\nRoute: ${record.route}\nRig size: ${record.length} ft long / ${record.height} ft tall\nDemo steps: ${record.step}/4\nHazard report: ${record.reported?'Yes':'No'}\nUsefulness: ${record.rating}/5\nComments: ${record.comment||'(none)'}`} $('share').onclick=async()=>{try{if(navigator.share){await navigator.share({title:'HorizonScout feedback',text:message()});$('feedbackStatus').textContent='Share completed.'}else if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(message());$('feedbackStatus').textContent='Copied. Paste into a text message or email.'}else{window.prompt('Copy this feedback and send it to the developer:',message())}}catch(e){if(e.name!=='AbortError')$('feedbackStatus').textContent='Sharing unavailable. Use Download feedback file instead.'}};$('download').onclick=()=>{const url=URL.createObjectURL(new Blob([message()],{type:'text/plain'}));const a=document.createElement('a');a.href=url;a.download='HorizonScout-feedback.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)};async function checkHost(){try{const r=await fetch('/health',{cache:'no-store'});hosted=r.ok&&(await r.json()).ok===true}catch{hosted=false}$('connection').textContent=hosted?'Pilot server reachable.':'Offline or standalone preview. Save and share feedback manually.';ready()}if(location.protocol==='file:'){$('onlinePanel').hidden=true}else{checkHost();window.addEventListener('online',checkHost)}$('send').onclick=async()=>{if(!$('consent').checked||!$('code').value.trim()){$('connection').textContent='Enter invitation code and confirm consent.';return}if(!record||record.sent)return;$('send').disabled=true;const sending=record;try{const detail=`Rig: ${sending.length} ft long / ${sending.height} ft tall; route ${sending.route}; steps ${sending.step}/4; hazard ${sending.reported?'yes':'no'}. ${sending.comment||'(no comment)'}`;const r=await fetch('/api/feedback',{method:'POST',headers:{'Content-Type':'application/json','X-Pilot-Code':$('code').value.trim()},body:JSON.stringify({id:sending.id,session:sending.session,time:sending.timestamp,trailer:sending.rig,task:'Mobile route demo',kind:'Tester feedback',rating:sending.rating,note:detail.slice(0,1000)}),signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error(r.status===403?'Invitation code rejected.':'Could not submit. Try again.');if(!(await r.json()).received)throw Error('No server receipt. Try again.');sending.sent=true;if(record===sending){try{localStorage.setItem('horizonscout_v7_feedback',JSON.stringify(record))}catch{}}$('connection').textContent='Received by the pilot server. Thank you!'}catch(e){$('connection').textContent=(e.message||'Connection interrupted.')+' Saved feedback can be retried or shared manually.'}finally{ready()}};render()})();
-</script></body></html>
+if __name__=='__main__':
+    try:
+        init_db()
+    except psycopg.Error:
+        raise SystemExit('Database initialization failed. Check the Neon DATABASE_URL and connectivity.') from None
+    port=int(os.getenv('PORT','8765'))
+    print(f'HorizonScout beta listening on port {port}',flush=True)
+    ThreadingHTTPServer(('0.0.0.0',port),Handler).serve_forever()
