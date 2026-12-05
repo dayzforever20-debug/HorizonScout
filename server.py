@@ -207,9 +207,11 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_data('{}',400)
         except psycopg.Error:
             return self.send_data('{}',503)
+       
         except (OSError, HTTPError) as e:
-    print(f"Mapping error: {type(e).__name__}, status: {getattr(e, 'code', 'unknown')}", flush=True)
-    return self.send_data('{}',502)
+            print(f"Mapping error: {type(e).__name__}, status: {getattr(e, 'code', 'unknown')}", flush=True)
+            return self.send_data('{}',502)
+
 
 if __name__=='__main__':
     try:
