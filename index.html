@@ -53,9 +53,28 @@
 <link rel="stylesheet"
  href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
+
 <section style="margin:20px 0;">
   <h2>HorizonScout Live Map</h2>
-  <p>Explore the Twin Cities and surrounding areas.</p>
+  <p>Explore and search for your destination.</p>
+
+  <div class="panel">
+    <label for="mapCode">Pilot invitation code</label>
+    <input id="mapCode" type="password"
+      autocomplete="off" placeholder="Enter pilot code">
+
+    <label for="destinationSearch">Search destination</label>
+    <input id="destinationSearch" type="search"
+      maxlength="200"
+      placeholder="Enter address, city or business">
+
+    <button id="destinationButton" type="button">
+      Search Destination
+    </button>
+
+    <small id="destinationStatus" role="status"></small>
+    <div id="destinationResults"></div>
+  </div>
 
   <div id="horizon-map" style="
     width:100%;
@@ -70,20 +89,109 @@
 
 <script>
 (function () {
-  const scoutMap = L.map('horizon-map').setView(
-    [44.9778, -93.2650], 11
-  );
+  const scoutMap = L.map('horizon-map')
+    .setView([44.9778, -93.2650], 11);
 
   L.tileLayer(
     'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
     {
       maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+      attribution: '&copy; OpenStreetMap contributors'
     }
   ).addTo(scoutMap);
+
+  let marker;
+
+  const input = document.getElementById('destinationSearch');
+  const button = document.getElementById('destinationButton');
+  const status = document.getElementById('destinationStatus');
+  const results = document.getElementById('destinationResults');
+
+  button.onclick = async function () {
+    const q = input.value.trim();
+    const code = document.getElementById('mapCode').value.trim();
+
+    if (!q || !code) {
+      status.textContent = 'Enter your pilot code and destination.';
+      return;
+    }
+
+    button.disabled = true;
+    status.textContent = 'Searching...';
+    results.replaceChildren();
+
+    try {
+      const response = await fetch('/api/maps/geocode', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Pilot-Code': code
+        },
+        body: JSON.stringify({ q }),
+        signal: AbortSignal.timeout(25000)
+      });
+
+      if (response.status === 403)
+        throw new Error('Invitation code rejected.');
+
+      if (response.status === 429)
+        throw new Error('Search limit reached.');
+
+      if (!response.ok)
+        throw new Error('Search temporarily unavailable.');
+
+      const data = await response.json();
+      const items = data.items || [];
+
+      status.textContent = items.length
+        ? 'Select your destination:'
+        : 'No destinations found.';
+
+      items.forEach(item => {
+        const choice = document.createElement('button');
+        choice.type = 'button';
+        choice.textContent = item.title;
+
+        choice.onclick = function () {
+          const location = [
+            item.position.lat,
+            item.position.lng
+          ];
+
+          if (marker) scoutMap.removeLayer(marker);
+
+          marker = L.circleMarker(location, {
+            radius: 10,
+            color: '#ffffff',
+            fillColor: '#16a34a',
+            fillOpacity: 1
+          }).addTo(scoutMap);
+
+          scoutMap.setView(location, 16);
+          status.textContent = item.title;
+          results.replaceChildren();
+        };
+
+        results.appendChild(choice);
+      });
+
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  };
+
+  input.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      if (!button.disabled) button.click();
+    }
+  });
 })();
 </script>
 <!-- End HorizonScout Interactive Map -->
+
 
 <label for="rig">Your truck &amp; trailer</label><select id="rig"><option value="work">Work truck &amp; equipment trailer</option><option value="camper">Truck &amp; camper</option><option value="boat">Truck &amp; boat trailer</option><option value="cargo">Truck &amp; enclosed trailer</option></select><details class="panel"><summary>Rig dimensions (ft)</summary><p class="muted">Fictional restrictions only.</p><div class="dims"><label>Overall length<input type="number" id="length" min="10" max="100" step="0.5" value="42"></label><label>Overall height<input type="number" id="height" min="4" max="16" step="0.1" value="10"></label></div></details><p id="fitWarning" role="status"></p><div class="map"><svg viewBox="0 0 340 240" role="img" aria-label="Sample map with two routes to a worksite and a hazard marker"><rect width="340" height="240" fill="#203a3c"/><g fill="#294649"><rect x="12" y="12" width="40" height="216" rx="7"/><rect x="68" y="12" width="40" height="216" rx="7"/><rect x="124" y="12" width="40" height="216" rx="7"/><rect x="180" y="12" width="40" height="216" rx="7"/><rect x="236" y="12" width="40" height="216" rx="7"/><rect x="292" y="12" width="40" height="216" rx="7"/></g><path d="M290 -10 Q230 70 282 145 T285 260" stroke="#376779" stroke-width="28" fill="none"/><path d="M0 45H340 M0 103H340 M0 169H340 M0 218H340 M35 0V240 M110 0V240 M190 0V240 M312 0V240" stroke="#718182" stroke-width="9"/><path d="M35 218V45H190V103H312" stroke="#9daba9" stroke-width="15" fill="none" stroke-linejoin="round"/><path id="shortPath" d="M35 218V169H110V103H312" stroke="#f0ab52" stroke-width="3" stroke-dasharray="6 5" fill="none" stroke-linejoin="round"/><path id="widePath" d="M35 218V45H190V103H312" stroke="#61e6c4" stroke-width="8" fill="none" stroke-linejoin="round"/><circle cx="110" cy="169" r="12" fill="#e3a544"/><text x="110" y="174" text-anchor="middle" fill="#182422" font-weight="bold" font-size="15">!</text><circle cx="312" cy="103" r="12" fill="#b8fbd9" stroke="#14282a" stroke-width="3"/><text x="305" y="82" text-anchor="end" fill="white" font-size="11">Worksite</text><circle id="reportPin" cx="190" cy="103" r="9" fill="#eb7867" stroke="white" stroke-width="2"/><g id="vehicle" transform="translate(35 218)"><circle r="15" fill="#0e252a" stroke="white" stroke-width="2"/><path d="M0 -10 L8 8 L0 4 L-8 8Z" fill="#65e4c4"/></g><text x="12" y="15" font-size="9" fill="white">SAMPLE MAP · NOT LIVE</text></svg></div>
 <label class="route"><input type="radio" name="route" value="wide" checked><span><strong>Scouted route · 24 min</strong><small>Example limits: 65 ft length / 14 ft height</small></span></label><label class="route"><input type="radio" name="route" value="short"><span><strong>Short route · 19 min</strong><small class="amber">Example limits: 35 ft length / 11 ft height</small></span></label>
