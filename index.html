@@ -135,6 +135,12 @@
       <div id="routeChoiceButtons"></div>
     </section>
     <div id="hazardStatus" role="status" aria-live="polite" class="pilot-hazard" hidden></div>
+    <section id="workZoneAlerts" hidden aria-labelledby="workZoneTitle">
+      <h3 id="workZoneTitle">Minnesota 511 work zones</h3>
+      <p id="workZoneStatus" role="status"></p>
+      <ul id="workZoneList"></ul>
+      <small><a href="https://511mn.org/" target="_blank" rel="noopener noreferrer">Check the official Minnesota 511 map</a></small>
+    </section>
     <section id="routeReports" hidden aria-labelledby="routeReportsTitle">
       <h3 id="routeReportsTitle">Recent Minnesota driver reports near this route</h3>
       <p id="narrowStreetAlert" class="pilot-hazard" role="status" hidden></p>
@@ -213,10 +219,12 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
 #routeChoices h3{margin:0}
 #routeChoiceButtons button{text-align:left}
 #routeChoiceButtons button[aria-pressed=true]{border-color:#6ce5c7}
-#routeReports{margin-top:.75rem;padding:.65rem .8rem;border:1px solid #45626b;border-radius:12px}
-#routeReports h3{font-size:1rem;margin:.15rem 0}
-#routeReportsList{padding-inline-start:1.25rem;margin:.4rem 0}
-#routeReportsList li+li{margin-top:.4rem}
+#routeReports,#workZoneAlerts{margin-top:.75rem;padding:.65rem .8rem;border:1px solid #45626b;border-radius:12px}
+#routeReports h3,#workZoneAlerts h3{font-size:1rem;margin:.15rem 0}
+#routeReportsList,#workZoneList{padding-inline-start:1.25rem;margin:.4rem 0}
+#routeReportsList li+li,#workZoneList li+li{margin-top:.4rem}
+#workZoneAlerts[data-matched=true]{border-color:#f9b55c}
+#workZoneAlerts a{color:#8bead5}
 #reportLocationStatus,#roadReportStatus{overflow-wrap:anywhere}
 #roadReportForm [hidden],.planner-grid [hidden]{display:none}
 .practice{max-width:520px;margin:36px auto 0}
@@ -336,6 +344,12 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
       `${Math.floor(hazard.clearanceIn/12)} ft ${hazard.clearanceIn%12} in`;
   }
 
+  function pointSegmentDistance(point, a, b) {
+    const dx=b[0]-a[0], dy=b[1]-a[1], length=dx*dx+dy*dy;
+    const t=length ? Math.max(0,Math.min(1,((point[0]-a[0])*dx+(point[1]-a[1])*dy)/length)) : 0;
+    return Math.hypot(a[0]+t*dx-point[0],a[1]+t*dy-point[1]);
+  }
+
   // Distance from hazard center to any segment of a GeoJSON route, not just its vertices.
   function routeNearHazard(geometry, hazard) {
     const lines = geometry?.type === 'LineString' ? [geometry.coordinates] :
@@ -349,9 +363,7 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
     for (const line of lines) {
       for (let i=1;i<line.length;i++) {
         const a=project(line[i-1]), b=project(line[i]);
-        const dx=b[0]-a[0], dy=b[1]-a[1], len=dx*dx+dy*dy;
-        const t=len ? Math.max(0,Math.min(1,-(a[0]*dx+a[1]*dy)/len)) : 0;
-        if (Math.hypot(a[0]+t*dx,a[1]+t*dy)<=hazard.radiusM) return true;
+        if (pointSegmentDistance([0,0],a,b)<=hazard.radiusM) return true;
       }
     }
     return false;
@@ -463,6 +475,14 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
   const routeChoices = $('routeChoices');
   const choiceButtons = $('routeChoiceButtons');
   const compareRoutes = $('compareRoutes');
+  const workZoneAlerts = $('workZoneAlerts');
+  const workZoneLayer = L.layerGroup().addTo(scoutMap);
+  const workZoneImpacts = new Map([
+    ['all-lanes-closed','All lanes closed'], ['some-lanes-closed','Lane closure'],
+    ['alternating-one-way','Alternating one-way traffic'], ['flagging','Flagging']
+  ]);
+  const workZoneBufferM = 60;
+  let workZoneResults = null;
   let reportMarkers = L.layerGroup().addTo(scoutMap);
   const pendingSearches = new Set();
   const swapLocations = $('swapLocations');
@@ -716,6 +736,117 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
   reportFromOrigin.onclick = () => selectReportPoint(L.latLng(points.origin));
   reportFromDestination.onclick = () => selectReportPoint(L.latLng(points.destination));
 
+  function workZoneSegments(geometry) {
+    const lines = geometry.type === 'MultiLineString' ? geometry.coordinates
+      : geometry.type === 'MultiPoint' ? geometry.coordinates.map(point => [point,point])
+      : [geometry.coordinates];
+    // Project to approximate meters around central Minnesota for the proximity check.
+    const project = ([lng,lat]) => [(lng+94)*76500,(lat-46)*111195];
+    const segments = [];
+    for (const line of lines) {
+      let start = project(line[0]);
+      for (let i=1; i<line.length; i++) {
+        const end = project(line[i]);
+        segments.push({start,end,minX:Math.min(start[0],end[0]),maxX:Math.max(start[0],end[0]),
+          minY:Math.min(start[1],end[1]),maxY:Math.max(start[1],end[1])});
+        start = end;
+      }
+    }
+    return segments;
+  }
+
+  function workZoneBoundsOverlap(a, b) {
+    const buffer = workZoneBufferM;
+    return a.minX <= b.maxX+buffer && b.minX <= a.maxX+buffer &&
+      a.minY <= b.maxY+buffer && b.minY <= a.maxY+buffer;
+  }
+
+  function workZoneSegmentsNear(route, zone) {
+    if (!workZoneBoundsOverlap(route,zone)) return false;
+    const {start:a,end:b} = route;
+    const {start:c,end:d} = zone;
+    const side = (u,v,p) => (v[0]-u[0])*(p[1]-u[1]) - (v[1]-u[1])*(p[0]-u[0]);
+    if (side(a,b,c)*side(a,b,d)<0 && side(c,d,a)*side(c,d,b)<0) return true;
+    return Math.min(pointSegmentDistance(a,c,d),pointSegmentDistance(b,c,d),
+      pointSegmentDistance(c,a,b),pointSegmentDistance(d,a,b)) <= workZoneBufferM;
+  }
+
+  function matchWorkZones(routes, zones) {
+    const areas = zones.map(zone => {
+      const segments = workZoneSegments(zone.geometry);
+      const bounds = segments.reduce((area,segment) => ({
+        minX:Math.min(area.minX,segment.minX), maxX:Math.max(area.maxX,segment.maxX),
+        minY:Math.min(area.minY,segment.minY), maxY:Math.max(area.maxY,segment.maxY)
+      }));
+      return {zone,segments,bounds};
+    });
+    return routes.map(route => {
+      const segments = workZoneSegments(route.geometry);
+      return areas.filter(area => segments.some(segment => workZoneBoundsOverlap(segment,area.bounds) &&
+        area.segments.some(work => workZoneSegmentsNear(segment,work)))).map(area => area.zone);
+    });
+  }
+
+  function showWorkZones() {
+    workZoneAlerts.hidden = false;
+    workZoneAlerts.dataset.matched = 'false';
+    const status = $('workZoneStatus');
+    const list = $('workZoneList');
+    list.replaceChildren();
+    workZoneLayer.clearLayers();
+    if (!workZoneResults?.matches) {
+      status.textContent = workZoneResults ? 'Work-zone alerts are temporarily unavailable.' : 'Checking for nearby work zones…';
+      return;
+    }
+    const nearby = workZoneResults.matches[selectedRoute];
+    workZoneAlerts.dataset.matched = String(nearby.length > 0);
+    const updated = new Date(workZoneResults.updatedAt).toLocaleString('en-US', {
+      month:'short', day:'numeric', hour:'numeric', minute:'2-digit', timeZone:'America/Chicago', timeZoneName:'short'
+    });
+    status.textContent = (nearby.length
+      ? `${nearby.length} nearby work ${nearby.length === 1 ? 'zone' : 'zones'}. Check the affected road and direction.`
+      : 'The feed shows no active work zones near this route.') + ` Feed updated ${updated}.`;
+    const closure = zone => zone.impact === 'all-lanes-closed';
+    const prioritized = nearby.filter(closure).concat(nearby.filter(zone => !closure(zone)));
+    for (const zone of prioritized.slice(0,8)) {
+      const item = document.createElement('li');
+      const title = document.createElement('strong');
+      const impact = workZoneImpacts.get(zone.impact) || 'Work zone';
+      title.textContent = [impact,zone.road,zone.direction].filter(Boolean).join(' · ');
+      item.append(title);
+      if (zone.description) item.append(document.createElement('br'),zone.description);
+      list.appendChild(item);
+      const popup = document.createElement('span');
+      popup.textContent = [title.textContent,zone.description].filter(Boolean).join(' · ');
+      L.geoJSON(zone.geometry,{style:{color:'#b45309',weight:5,dashArray:'6 5'},
+        pointToLayer:(_feature,point) => L.circleMarker(point,{radius:7,color:'#fff',fillColor:'#b45309',fillOpacity:1})})
+        .bindPopup(popup).addTo(workZoneLayer);
+    }
+    if (nearby.length > 8) {
+      status.textContent += ` Showing 8 of ${nearby.length}.`;
+    }
+  }
+
+  async function loadWorkZones(current) {
+    try {
+      const response = await fetch('/api/work-zones',{signal:AbortSignal.timeout(9000)});
+      if (!response.ok) throw Error();
+      const {updated_at,zones} = await response.json();
+      if (current !== version) return;
+      if (!Array.isArray(zones) || !Number.isFinite(Date.parse(updated_at))) throw Error();
+      const matches = matchWorkZones(routeOptions,zones);
+      workZoneResults = {updatedAt:updated_at,matches};
+      matches.forEach((nearby,index) => {
+        const count = choiceButtons.querySelector(`[data-work-zone-index="${index}"]`);
+        if (count) count.textContent = ` · ${nearby.length} nearby 511 work ${nearby.length === 1 ? 'zone' : 'zones'}`;
+      });
+    } catch {
+      if (current !== version) return;
+      workZoneResults = {};
+    }
+    showWorkZones();
+  }
+
   function reportsNear(geometry,reports) {
     return reports.filter(report => Object.hasOwn(reportLabels,report?.condition) &&
       Number.isFinite(report.lat) && Number.isFinite(report.lng) && routeNearHazard(geometry,{
@@ -953,6 +1084,9 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
     hazardStatus.hidden = true;
     hazardStatus.textContent = '';
     activeGeometry = null;
+    workZoneAlerts.hidden = true;
+    workZoneResults = null;
+    workZoneLayer.clearLayers();
     routeReports.hidden = true;
     routeChoices.hidden = true;
     choiceButtons.replaceChildren();
@@ -1097,6 +1231,7 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
     for (const choice of choiceButtons.querySelectorAll('button')) {
       choice.setAttribute('aria-pressed',String(Number(choice.dataset.routeIndex) === selectedRoute));
     }
+    showWorkZones();
     showRoadReports(feature.geometry);
   }
 
@@ -1104,7 +1239,7 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
     routeChoices.hidden = !requested;
     choiceButtons.replaceChildren();
     $('routeChoicesHelp').textContent = routeOptions.length > 1
-      ? 'Compare estimated times, bridge warnings and nearby driver reports. Estimates exclude live traffic.'
+      ? 'Compare estimated times, bridge warnings, 511 work zones and driver reports. Estimates exclude live traffic.'
       : 'The mapping provider returned one route for these locations and vehicle settings.';
     if (routeOptions.length < 2) return;
     const labels = {blocked:'Bridge stop warning',verify:'Verify clearance if using lower road',near:'Near bridge warning area',
@@ -1119,7 +1254,9 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
       button.textContent = `Route ${index+1} · ${(summary.distance/1609.344).toFixed(1)} mi · ${Math.round(summary.duration/60)} min · ${labels[assessment]}`;
       const reports = document.createElement('span');
       reports.dataset.reportIndex = index;
-      button.appendChild(reports);
+      const workZones = document.createElement('span');
+      workZones.dataset.workZoneIndex = index;
+      button.append(workZones,reports);
       button.onclick = () => {
         if (index !== selectedRoute) drawRoute(index,rig);
       };
@@ -1155,6 +1292,7 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
       if (!routeOptions.length) throw Error('No valid route returned.');
       showRouteChoices(rig,requested);
       drawRoute(0,rig);
+      loadWorkZones(current);
     } catch (error) {
       if (current === version) {
         if (routeLayer) { scoutMap.removeLayer(routeLayer); routeLayer = null; }

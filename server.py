@@ -11,6 +11,7 @@ import psycopg
 import accounts
 import road_reports
 import vehicle_profiles
+import work_zones
 
 ROOT = Path(__file__).resolve().parent
 DATABASE_URL = os.environ.get('DATABASE_URL', '')
@@ -287,6 +288,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_data('{}',503)
         if path=='/health':
             return self.send_data('{"ok":true}')
+        if path=='/api/work-zones':
+            data = work_zones.current()
+            if data is None:
+                return self.send_data('{"error":"Minnesota 511 work-zone data is temporarily unavailable."}',503)
+            return self.send_data(data)
         if path=='/api/maps/status':
             status = {'enabled':bool(MAPS_KEY),'access':'account' if FREE_TIER else 'pilot'}
             if not MAPS_KEY:
