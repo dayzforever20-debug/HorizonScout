@@ -137,6 +137,7 @@
     <div id="hazardStatus" role="status" aria-live="polite" class="pilot-hazard" hidden></div>
     <section id="routeReports" hidden aria-labelledby="routeReportsTitle">
       <h3 id="routeReportsTitle">Recent Minnesota driver reports near this route</h3>
+      <p id="narrowStreetAlert" class="pilot-hazard" role="status" hidden></p>
       <p id="routeReportsStatus" role="status"></p>
       <ul id="routeReportsList"></ul>
     </section>
@@ -167,6 +168,8 @@
           <option value="ice">Ice or slippery road</option>
           <option value="snow">Snow-covered road</option>
           <option value="traffic">Traffic backup</option>
+          <option value="narrow">Narrow street</option>
+          <option value="narrow_parking">Narrow street with cars parked on both sides</option>
           <option value="hazard">Other road hazard</option>
         </select>
         <fieldset class="planner-fields">
@@ -471,8 +474,13 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
   const reportFromDestination = $('useReportDestination');
   const roadReportStatus = $('roadReportStatus');
   const routeReports = $('routeReports');
+  const narrowStreetAlert = $('narrowStreetAlert');
+  const roadCondition = $('roadCondition');
+  const narrowReportTypes = new Set(['narrow','narrow_parking']);
+  const narrowStreetRadiusM = 35;
   const reportLabels = {ice:'Ice or slippery road',snow:'Snow-covered road',
-    hazard:'Other road hazard',traffic:'Traffic backup'};
+    hazard:'Other road hazard',traffic:'Traffic backup',narrow:'Narrow street',
+    narrow_parking:'Narrow street with cars parked on both sides'};
   let reportPoint = null;
   let reportMarker = null;
   let choosingReport = false;
@@ -693,7 +701,9 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
   pickReport.onclick = () => {
     setPicking(!choosingReport);
     if (choosingReport) {
-      roadReportStatus.textContent = 'Select the location on the map.';
+      roadReportStatus.textContent = narrowReportTypes.has(roadCondition.value)
+        ? 'Zoom in and select a point on the narrow part of the street.'
+        : 'Select the location on the map.';
       $('horizon-map').scrollIntoView({block:'nearest'});
     } else roadReportStatus.textContent = '';
   };
@@ -707,8 +717,10 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
   reportFromDestination.onclick = () => selectReportPoint(L.latLng(points.destination));
 
   function reportsNear(geometry,reports) {
-    return reports.filter(report => reportLabels[report.condition] &&
-      routeNearHazard(geometry,{center:[report.lat,report.lng],radiusM:350}) === true);
+    return reports.filter(report => Object.hasOwn(reportLabels,report?.condition) &&
+      Number.isFinite(report.lat) && Number.isFinite(report.lng) && routeNearHazard(geometry,{
+        center:[report.lat,report.lng],radiusM:narrowReportTypes.has(report.condition) ? narrowStreetRadiusM : 350
+      }) === true);
   }
 
   async function showRoadReports(geometry) {
@@ -720,6 +732,8 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
     routeReports.hidden = false;
     list.replaceChildren();
     reportMarkers.clearLayers();
+    narrowStreetAlert.hidden = true;
+    narrowStreetAlert.textContent = '';
     status.textContent = 'Checking recent driver reports…';
     try {
       const response = await fetch('/api/road-reports',{cache:'no-store'});
@@ -727,15 +741,25 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
       const {reports} = await response.json();
       if (current !== version || request !== reportRefresh) return;
       const nearby = reportsNear(geometry,reports);
+      const narrow = nearby.filter(report => narrowReportTypes.has(report.condition));
+      if (narrow.length) {
+        narrowStreetAlert.textContent = `Narrow streets reported nearby (${narrow.length}). Allow extra room and check that your vehicle can pass before entering.`;
+        narrowStreetAlert.hidden = false;
+      }
       routeOptions.forEach((option,index) => {
-        const backups = reportsNear(option.geometry,reports).filter(report => report.condition === 'traffic').length;
-        const count = choiceButtons.querySelector(`[data-traffic-index="${index}"]`);
-        if (count) count.textContent = ` · ${backups} nearby traffic ${backups === 1 ? 'report' : 'reports'}`;
+        const count = choiceButtons.querySelector(`[data-report-index="${index}"]`);
+        if (!count) return;
+        const matches = option.geometry === geometry ? nearby : reportsNear(option.geometry,reports);
+        const backups = matches.filter(report => report.condition === 'traffic').length;
+        const tightStreets = matches.filter(report => narrowReportTypes.has(report.condition)).length;
+        count.textContent = ` · ${backups} nearby traffic ${backups === 1 ? 'report' : 'reports'}` +
+          (tightStreets ? ` · ${tightStreets} nearby narrow-street ${tightStreets === 1 ? 'report' : 'reports'}` : '');
       });
       status.textContent = nearby.length
         ? 'Driver reports are unverified and may change. Check Minnesota 511 for official conditions.'
         : 'No recent driver reports were found near this route. Conditions may still be hazardous.';
-      for (const report of nearby.slice(0,12)) {
+      const prioritized = narrow.concat(nearby.filter(report => !narrowReportTypes.has(report.condition)));
+      for (const report of prioritized.slice(0,12)) {
         const item = document.createElement('li');
         const age = Math.max(0,Math.floor((Date.now()-Date.parse(report.reported_at))/60000));
         const when = age < 1 ? 'just now' : age < 60 ? `${age} min ago` : `${Math.floor(age/60)} hr ago`;
@@ -756,7 +780,7 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
     submitReport.disabled = true;
     roadReportStatus.textContent = 'Sharing report…';
     try {
-      const payload = {condition:$('roadCondition').value,lat:reportPoint.lat,lng:reportPoint.lng};
+      const payload = {condition:roadCondition.value,lat:reportPoint.lat,lng:reportPoint.lng};
       const response = await fetch('/api/road-reports',{
         method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)
       });
@@ -1093,9 +1117,9 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
       button.className = 'secondary';
       button.dataset.routeIndex = index;
       button.textContent = `Route ${index+1} · ${(summary.distance/1609.344).toFixed(1)} mi · ${Math.round(summary.duration/60)} min · ${labels[assessment]}`;
-      const traffic = document.createElement('span');
-      traffic.dataset.trafficIndex = index;
-      button.appendChild(traffic);
+      const reports = document.createElement('span');
+      reports.dataset.reportIndex = index;
+      button.appendChild(reports);
       button.onclick = () => {
         if (index !== selectedRoute) drawRoute(index,rig);
       };

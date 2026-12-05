@@ -5,7 +5,7 @@ from pathlib import Path
 
 # U.S. Census Bureau 2024 cartographic state boundary, 1:20,000,000, FIPS 27.
 MINNESOTA = json.loads(Path(__file__).with_name('minnesota.geojson').read_text())['coordinates'][0]
-REPORT_HOURS = {'ice': 6, 'snow': 6, 'hazard': 4, 'traffic': 2}
+REPORT_HOURS = {'ice': 6, 'snow': 6, 'hazard': 4, 'traffic': 2, 'narrow': 4, 'narrow_parking': 4}
 
 
 def init(db):
