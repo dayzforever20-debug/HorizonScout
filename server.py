@@ -17,7 +17,9 @@ DATABASE_URL = os.environ.get('DATABASE_URL', '')
 CODE = os.getenv('PILOT_CODE', '')
 ADMIN = os.getenv('ADMIN_KEY', '')
 HERE = os.getenv('HERE_API_KEY', '')
-ENABLE = False  # Retain the legacy pilot status response.
+MAPS_KEY = os.getenv('ORS_API_KEY','').strip()
+MAPS_UNAVAILABLE = '{"error":"Live mapping is not configured on this server."}'
+MAX_GEOCODER_BYTES = 4_000_000
 FREE_TIER = os.getenv('HORIZONSCOUT_FREE_TIER') == '1'
 PROFILE_PREVIEW = FREE_TIER and os.getenv('HORIZONSCOUT_PROFILE_PREVIEW') == '1'
 TRUSTED_PROXIES = tuple(ipaddress.ip_network(item.strip()) for item in
@@ -68,6 +70,36 @@ def rows():
 def cell(v):
     v = str(v or '')
     return "'"+v if v.lstrip().startswith(('=','+','-','@')) or v.startswith(('\t','\r')) else v
+
+def geocode_items(body):
+    if len(body) > MAX_GEOCODER_BYTES:
+        return None
+    try:
+        data = json.loads(body)
+    except (ValueError, RecursionError):
+        return None
+    if not isinstance(data,dict) or not isinstance(data.get('features'),list):
+        return None
+
+    items = []
+    for feature in data['features']:
+        if not isinstance(feature,dict):
+            continue
+        geometry, properties = feature.get('geometry'), feature.get('properties')
+        if not isinstance(geometry,dict) or not isinstance(properties,dict):
+            continue
+        coords, label = geometry.get('coordinates'), properties.get('label')
+        label = label.strip() if isinstance(label,str) else ''
+        if (geometry.get('type') != 'Point' or not isinstance(coords,list) or len(coords) < 2
+                or not label or not label.isprintable()):
+            continue
+        lng, lat = coords[:2]
+        if (type(lng) not in (int,float) or not -180 <= lng <= 180
+                or type(lat) not in (int,float) or not -90 <= lat <= 90):
+            continue
+        items.append({'title':label,'position':{'lat':lat,'lng':lng}})
+    return items if items or not data['features'] else None
+
 
 def valid_route_response(body):
     try:
@@ -256,8 +288,10 @@ class Handler(BaseHTTPRequestHandler):
         if path=='/health':
             return self.send_data('{"ok":true}')
         if path=='/api/maps/status':
-            enabled=ENABLE and self.auth('X-Pilot-Code',CODE)
-            return self.send_data('{"enabled":true}' if enabled else '{}',200 if enabled else 403)
+            status = {'enabled':bool(MAPS_KEY),'access':'account' if FREE_TIER else 'pilot'}
+            if not MAPS_KEY:
+                status['reason'] = 'not_configured'
+            return self.send_data(json.dumps(status))
         if path in ('/api/results','/api/export'):
             if not self.auth('X-Admin-Key',ADMIN):
                 return self.send_data('{}',403)
@@ -333,46 +367,30 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(p.get('q'), str) or not 1 <= len(p['q']) <= 200:
                     raise ValueError()
 
-                key = os.getenv('ORS_API_KEY', '')
-                if not key:
-                    return self.send_data('{}', 503)
+                if not MAPS_KEY:
+                    return self.send_data(MAPS_UNAVAILABLE,503)
 
                 if not quota():
                     return self.send_data('{}', 429)
 
                 url = 'https://api.heigit.org/pelias/v1/search'
                 params = {
-                    'api_key': key,
+                    'api_key': MAPS_KEY,
                     'text': p['q'],
                     'size': 5
                 }
 
-                with urlopen(url + '?' + urlencode(params), timeout=15) as r:
-                    body = r.read(4_000_001)
-                    if len(body) > 4_000_000:
-                        raise ValueError()
-
-                results = json.loads(body)
-                items = []
-
-                for feature in results.get('features', []):
-                    coords = feature['geometry']['coordinates']
-                    items.append({
-                        'title': feature['properties'].get('label', ''),
-                        'position': {
-                            'lat': coords[1],
-                            'lng': coords[0]
-                        }
-                    })
-
+                with urlopen(url + '?' + urlencode(params), timeout=15) as response:
+                    items = geocode_items(response.read(MAX_GEOCODER_BYTES+1))
+                if items is None:
+                    return self.send_data('{"error":"The mapping provider returned an invalid address search response. Try again shortly."}',502)
                 return self.send_data(json.dumps({'items': items}))
 
             if path == '/api/maps/route':
                 from urllib.request import Request
 
-                key = os.getenv('ORS_API_KEY', '')
-                if not key:
-                    return self.send_data('{}', 503)
+                if not MAPS_KEY:
+                    return self.send_data(MAPS_UNAVAILABLE,503)
 
                 fields = {'origin', 'destination'}
                 if not fields <= p.keys() or p.keys() - fields - {'rig','alternatives'}:
@@ -419,7 +437,7 @@ class Handler(BaseHTTPRequestHandler):
                 def fetch_route():
                     request = Request(
                         url,data=json.dumps(payload).encode('utf-8'),
-                        headers={'Authorization':key,'Content-Type':'application/json'},method='POST'
+                        headers={'Authorization':MAPS_KEY,'Content-Type':'application/json'},method='POST'
                     )
                     with urlopen(request, timeout=20) as response:
                         return response.read(4_000_001)

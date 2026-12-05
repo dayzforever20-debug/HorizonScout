@@ -21,6 +21,8 @@
   <p class="muted">Search for both locations, select the results, then choose your vehicle.</p>
   <div class="planner-grid">
   <div class="panel" id="livePlanner">
+    <p id="mapsAvailability" role="status">Checking live mapping…</p>
+    <button id="retryMapStatus" type="button" class="secondary" hidden>Check live mapping again</button>
     <div id="plannerAccount" hidden>
       <h3>Free live route checks</h3>
       <p id="plannerAllowance">Create an account or sign in for 3 free live routes each month.</p>
@@ -61,21 +63,21 @@
       </div>
       <small id="plannerAccountStatus" role="status"></small>
     </div>
-    <div id="plannerPilotCode">
+    <div id="plannerPilotCode" hidden>
       <label for="mapCode">Pilot invitation code</label>
       <input id="mapCode" type="password" autocomplete="off" placeholder="Enter pilot code">
     </div>
     <fieldset class="planner-fields">
     <legend>Start and destination</legend>
     <label for="originSearch">Starting location</label>
-    <input id="originSearch" type="search" maxlength="200" placeholder="Enter starting address or city">
-    <button id="originButton" type="button">Find Starting Location</button>
+    <input id="originSearch" type="search" disabled maxlength="200" placeholder="Enter starting address or city">
+    <button id="originButton" type="button" disabled>Find Starting Location</button>
     <small id="originStatus" role="status"></small>
     <div id="originResults" class="search-results"></div>
     <p id="originLabel" class="muted">Start: Not selected</p>
     <label for="destinationSearch">Destination</label>
-    <input id="destinationSearch" type="search" maxlength="200" placeholder="Enter address, city or business">
-    <button id="destinationButton" type="button">Find Destination</button>
+    <input id="destinationSearch" type="search" disabled maxlength="200" placeholder="Enter address, city or business">
+    <button id="destinationButton" type="button" disabled>Find Destination</button>
     <small id="destinationStatus" role="status"></small>
     <div id="destinationResults" class="search-results"></div>
     <p id="destinationLabel" class="muted">Destination: Not selected</p>
@@ -123,7 +125,7 @@
       <p class="fine amber">Uses the mapping provider’s truck profile. Verify posted limits, axle loads and turning clearance independently.</p>
     </div>
     </fieldset>
-    <label class="compare-toggle"><input type="checkbox" id="compareRoutes"> Compare route options</label>
+    <label class="compare-toggle"><input type="checkbox" id="compareRoutes" disabled> Compare route options</label>
     <button id="calculateRoute" type="button" aria-describedby="routeHelp" disabled>Calculate Route</button>
     <p id="routeHelp" class="muted">Select a start and destination to calculate a route.</p>
     <p id="routeStatus" role="status"></p>
@@ -144,7 +146,7 @@
       <label for="pilotBridge">Bridge to view or test</label>
       <select id="pilotBridge"></select>
       <button id="showPilotHazard" type="button">Show selected low-bridge area</button>
-      <button id="loadBridgeSample" type="button" class="secondary" hidden>Load live test trip</button>
+      <button id="loadBridgeSample" type="button" class="secondary" hidden disabled>Load live test trip</button>
       <button id="testPilotHazard" type="button" class="secondary">Test height warning (simulation)</button>
       <p id="hazardTestStatus" role="status" class="muted"></p>
       <small><a id="bridgeSource" target="_blank" rel="noopener noreferrer"></a></small>
@@ -313,6 +315,8 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
   const $ = id => document.getElementById(id);
   const routeButton = $('calculateRoute');
   const routeStatus = $('routeStatus');
+  const mapsAvailability = $('mapsAvailability');
+  const retryMapStatus = $('retryMapStatus');
   // The marked areas include nearby roads and do not confirm a crossing.
   const hazards = JSON.parse($('pilotBridges').textContent);
   const bridgeSelector = $('pilotBridge');
@@ -417,7 +421,7 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
   };
 
   if (typeof L === 'undefined') {
-    routeStatus.textContent = 'Map unavailable. Reload the page to try again.';
+    mapsAvailability.textContent = 'The map could not load. Reload the page to retry. The practice drive and bridge simulations are available.';
     $('originButton').disabled = true;
     $('destinationButton').disabled = true;
     $('showPilotHazard').disabled = true;
@@ -487,6 +491,10 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
   const recoveryResult = $('plannerRecoveryResult');
   const recoveryValue = $('plannerRecoveryValue');
   let accountMode = false;
+  let accountState = 'checking';
+  let mapState = 'checking';
+  let mapAccess;
+  const mapCode = $('mapCode');
 
   function showAllowance(remaining, limit = 3) {
     allowance.textContent = remaining === 0
@@ -496,14 +504,22 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
 
   async function refreshAccount() {
     if (location.protocol === 'file:') return;
-    const response = await fetch('/api/account', {cache:'no-store'});
-    if (!response.ok) return;
-    const account = await response.json();
+    let account;
+    try {
+      const response = await fetch('/api/account', {cache:'no-store',signal:AbortSignal.timeout(8000)});
+      if (!response.ok) throw Error('Could not check your account. Try again.');
+      account = await response.json();
+    } catch (error) {
+      accountState = 'error';
+      updateRouteButton();
+      throw error;
+    }
+    accountState = !account.enabled ? 'disabled' : account.username ? 'signed-in' : 'signed-out';
+    updateRouteButton();
     if (!account.enabled) return;
     accountMode = true;
     accountPanel.hidden = false;
     reportPanel.hidden = false;
-    $('plannerPilotCode').hidden = true;
     accountForm.hidden = Boolean(account.username);
     signOut.hidden = !account.username;
     resetDetails.hidden = Boolean(account.username);
@@ -558,21 +574,81 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
     recoveryValue.value = '';
     recoveryResult.hidden = true;
   };
-  refreshAccount().catch(() => {});
+  function canUseMaps() {
+    if (mapState !== 'ready') return false;
+    return mapAccess === 'account' ? accountState === 'signed-in' : Boolean(mapCode.value.trim());
+  }
+
+  async function checkMapAvailability() {
+    mapState = 'checking';
+    updateRouteButton();
+    try {
+      if (location.protocol === 'file:') {
+        mapState = 'offline';
+        return;
+      }
+      const response = await fetch('/api/maps/status',{cache:'no-store',signal:AbortSignal.timeout(8000)});
+      if (response.status === 404) {
+        mapState = 'offline';
+        return;
+      }
+      if (!response.ok) throw Error('Status unavailable.');
+      const status = await response.json();
+      if (typeof status.enabled !== 'boolean' || !['account','pilot'].includes(status.access)) {
+        throw Error('Unexpected mapping status.');
+      }
+      mapAccess = status.access;
+      mapState = status.enabled ? 'ready' : 'not-configured';
+    } catch {
+      mapState = 'error';
+    } finally {
+      updateRouteButton();
+    }
+  }
+
+  function showMapAvailability() {
+    const messages = {
+      checking:'Checking live mapping…',
+      offline:'Live mapping is unavailable in this copy. The practice drive and bridge simulations are available.',
+      'not-configured':'Live mapping is not configured on this server. The practice drive and bridge simulations are available.',
+      error:'Could not check live mapping. Try again. The practice drive and bridge simulations are available.'
+    };
+    const accountError = mapAccess === 'account' && ['error','disabled'].includes(accountState);
+    let message = messages[mapState];
+    if (mapState === 'ready') {
+      if (accountError) message = 'Live mapping is configured, but your account status could not be checked.';
+      else if (mapAccess === 'account' && accountState === 'checking') message = 'Checking your access to live mapping…';
+      else if (canUseMaps()) message = 'Live address search and routing are available.';
+      else message = mapAccess === 'account'
+        ? 'Sign in or create an account to search addresses and calculate live routes.'
+        : 'Enter your pilot invitation code to search addresses and calculate live routes.';
+    }
+    if (mapsAvailability.textContent !== message) mapsAvailability.textContent = message;
+    $('plannerPilotCode').hidden = mapState !== 'ready' || mapAccess !== 'pilot';
+    retryMapStatus.hidden = mapState !== 'error' && !(mapState === 'ready' && accountError);
+  }
 
   async function api(path, payload) {
-    const code = $('mapCode').value.trim();
-    if (!accountMode && !code) throw new Error('Enter your pilot invitation code.');
+    const headers = {'Content-Type':'application/json'};
+    if (mapAccess === 'pilot') headers['X-Pilot-Code'] = mapCode.value.trim();
     const response = await fetch(path, {
       method: 'POST',
-      headers: accountMode ? {'Content-Type':'application/json'} : {'Content-Type':'application/json','X-Pilot-Code':code},
+      headers,
       body: JSON.stringify(payload),
       signal: AbortSignal.timeout(payload.alternatives ? 50000 : 30000)
     });
     if (response.status === 400) throw new Error('Invalid route or location parameters (400).');
-    if (response.status === 502) throw new Error('Mapping provider could not complete this request (502). No fallback route was used.');
+    if (response.status === 502 || response.status === 503) {
+      const body = await response.json().catch(() => ({}));
+      throw Error(body.error || (path.endsWith('/geocode')
+        ? 'Live address search is temporarily unavailable. Try again shortly.'
+        : 'Live routing is temporarily unavailable. Try again shortly.'));
+    }
     if (response.status === 403) throw new Error('Invitation code rejected or access denied (403).');
-    if (response.status === 401) throw new Error('Sign in to use live routing.');
+    if (response.status === 401) {
+      refreshAccount().catch(() => {});
+      throw Error('Sign in to use live routing.');
+    }
     if (response.status === 429) {
       const body = await response.json().catch(() => ({}));
       if (body.error && accountMode) showAllowance(0);
@@ -828,13 +904,20 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
   function updateRouteButton() {
     const bothSelected = Boolean(points.origin && points.destination);
     const needsDimensions = usesTruckProfile() && !readRig();
-    routeButton.disabled = routing || !bothSelected || needsDimensions;
-    compareRoutes.disabled = routing;
-    swapLocations.disabled = !bothSelected || pendingSearches.size > 0;
-    loadBridgeSample.disabled = routing || pendingSearches.size > 0;
+    const canRoute = canUseMaps();
+    routeButton.disabled = !canRoute || routing || !bothSelected || needsDimensions;
+    compareRoutes.disabled = !canRoute || routing;
+    swapLocations.disabled = !canRoute || !bothSelected || pendingSearches.size > 0;
+    loadBridgeSample.disabled = !canRoute || routing || pendingSearches.size > 0;
+    for (const type of ['origin','destination']) {
+      $(type + 'Search').disabled = !canRoute;
+      $(type + 'Button').disabled = !canRoute || pendingSearches.has(type);
+    }
+    showMapAvailability();
     reportFromOrigin.disabled = !points.origin;
     reportFromDestination.disabled = !points.destination;
-    $('routeHelp').textContent = !bothSelected ? 'Select a start and destination to calculate a route.'
+    $('routeHelp').textContent = !canRoute ? ''
+      : !bothSelected ? 'Select a start and destination to calculate a route.'
       : needsDimensions ? 'Enter all four loaded vehicle measurements to calculate a route.' : '';
     updateProfileControls();
   }
@@ -911,10 +994,10 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
       }
     });
     button.onclick = async () => {
+      if (button.disabled) return;
       const q = input.value.trim();
       if (!q) { status.textContent = 'Enter a location.'; return; }
       const current = ++searchVersion;
-      button.disabled = true;
       pendingSearches.add(type);
       updateRouteButton();
       status.textContent = 'Searching...';
@@ -944,7 +1027,6 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
       } catch (error) {
         if (current === searchVersion) status.textContent = error.message || 'Search failed.';
       } finally {
-        button.disabled = false;
         pendingSearches.delete(type);
         updateRouteButton();
       }
@@ -1022,7 +1104,7 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
   }
 
   routeButton.onclick = async () => {
-    if (!points.origin || !points.destination || routing) return;
+    if (routeButton.disabled) return;
     const trailer = usesTruckProfile();
     const rig = trailer ? readRig() : null;
     if (trailer && !rig) {
@@ -1057,6 +1139,14 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
       }
     } finally { routing = false; updateRouteButton(); }
   };
+
+  mapCode.oninput = updateRouteButton;
+  function refreshPlannerAccess() {
+    checkMapAvailability();
+    refreshAccount().catch(() => {});
+  }
+  retryMapStatus.onclick = refreshPlannerAccess;
+  refreshPlannerAccess();
 })();
 </script>
 <!-- End HorizonScout Interactive Map -->
