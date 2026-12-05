@@ -135,20 +135,17 @@ class Handler(BaseHTTPRequestHandler):
                 with connect() as db:
                     db.execute('INSERT INTO feedback VALUES (%s,%s,%s) ON CONFLICT (id) DO NOTHING',(p['id'],datetime.now(timezone.utc).isoformat(),json.dumps(p)))
                 return self.send_data('{"received":true}')
-            if not ENABLE and path != '/api/maps/geocode':
-                return self.send_data('{}',403)
+            
             if path.endswith('geocode'):
-                if not isinstance(p.get('q'),str) or not 1<=len(p['q'])<=200:
+                if not isinstance(p.get('q'), str) or not 1 <= len(p['q']) <= 200:
                     raise ValueError()
-               
-               
 
                 key = os.getenv('ORS_API_KEY', '')
                 if not key:
-                    return self.send_data('{}',503)
+                    return self.send_data('{}', 503)
 
                 if not quota():
-                    return self.send_data('{}',429)
+                    return self.send_data('{}', 429)
 
                 url = 'https://api.heigit.org/pelias/v1/search'
                 params = {
@@ -157,10 +154,9 @@ class Handler(BaseHTTPRequestHandler):
                     'size': 5
                 }
 
-
-                with urlopen(url+'?'+urlencode(params),timeout=15) as r:
+                with urlopen(url + '?' + urlencode(params), timeout=15) as r:
                     body = r.read(4_000_001)
-                    if len(body)>4_000_000:
+                    if len(body) > 4_000_000:
                         raise ValueError()
 
                 results = json.loads(body)
@@ -168,42 +164,69 @@ class Handler(BaseHTTPRequestHandler):
 
                 for feature in results.get('features', []):
                     coords = feature['geometry']['coordinates']
-                    label = feature['properties'].get('label', '')
                     items.append({
-                        'title': label,
+                        'title': feature['properties'].get('label', ''),
                         'position': {
                             'lat': coords[1],
                             'lng': coords[0]
                         }
                     })
 
-                return self.send_data(
-                    json.dumps({'items': items}).encode('utf-8')
+                return self.send_data(json.dumps({'items': items}))
+
+            if path == '/api/maps/route':
+                from urllib.request import Request
+
+                key = os.getenv('ORS_API_KEY', '')
+                if not key:
+                    return self.send_data('{}', 503)
+
+                if set(p) != {'origin', 'destination'}:
+                    raise ValueError()
+
+                coordinates = []
+
+                for field in ('origin', 'destination'):
+                    if not isinstance(p[field], str):
+                        raise ValueError()
+
+                    lat, lng = map(float, p[field].split(','))
+
+                    if not (-90 <= lat <= 90 and -180 <= lng <= 180):
+                        raise ValueError()
+
+                    coordinates.append([lng, lat])
+
+                if not quota():
+                    return self.send_data('{}', 429)
+
+                url = 'https://api.heigit.org/openrouteservice/v2/directions/driving-car/geojson'
+
+                payload = {
+                    'coordinates': coordinates,
+                    'instructions': True
+                }
+
+                request = Request(
+                    url,
+                    data=json.dumps(payload).encode('utf-8'),
+                    headers={
+                        'Authorization': key,
+                        'Content-Type': 'application/json'
+                    },
+                    method='POST'
                 )
-            else:
-                url='https://router.hereapi.com/v8/routes'
-                allowed={'origin','destination','transportMode','routingMode','alternatives','return','vehicle[trailerCount]','vehicle[height]','vehicle[width]','vehicle[length]','vehicle[currentWeight]','vehicle[commercial]','vehicle[grossWeight]'}
-                if set(p)-allowed or any(not isinstance(v,str) or len(v)>100 for v in p.values()):
-                    raise ValueError()
-                for k in ('origin','destination'):
-                    lat,lng=map(float,p[k].split(','))
-                    if not(-90<=lat<=90 and -180<=lng<=180):
+
+                with urlopen(request, timeout=20) as r:
+                    body = r.read(4_000_001)
+
+                    if len(body) > 4_000_000:
                         raise ValueError()
-                if p.get('transportMode') not in ('car','truck'):
-                    raise ValueError()
-                for k,hi in [('vehicle[height]',1000),('vehicle[width]',600),('vehicle[length]',5000),('vehicle[currentWeight]',100000),('vehicle[grossWeight]',100000)]:
-                    if k in p and not 0<int(p[k])<=hi:
-                        raise ValueError()
-                p.update(routingMode='fast',alternatives='2',return_='polyline,summary,actions,instructions')
-                p['return']=p.pop('return_')
-                p['vehicle[trailerCount]']='1'
-            if not quota():
-                return self.send_data('{}',429)
-            with urlopen(url+'?'+urlencode(dict(p,apiKey=HERE)),timeout=15) as r:
-                body=r.read(4_000_001)
-                if len(body)>4_000_000:
-                    raise ValueError()
+
                 return self.send_data(body)
+
+            return self.send_data('{}', 404)
+
         except (ValueError,KeyError,TypeError,UnicodeError):
             return self.send_data('{}',400)
         except psycopg.Error:
