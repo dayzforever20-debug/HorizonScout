@@ -135,13 +135,50 @@ class Handler(BaseHTTPRequestHandler):
                 with connect() as db:
                     db.execute('INSERT INTO feedback VALUES (%s,%s,%s) ON CONFLICT (id) DO NOTHING',(p['id'],datetime.now(timezone.utc).isoformat(),json.dumps(p)))
                 return self.send_data('{"received":true}')
-            if not ENABLE:
+            if not ENABLE and path != '/api/maps/geocode':
                 return self.send_data('{}',403)
             if path.endswith('geocode'):
                 if not isinstance(p.get('q'),str) or not 1<=len(p['q'])<=200:
                     raise ValueError()
-                url='https://geocode.search.hereapi.com/v1/geocode'
-                p={'q':p['q'],'limit':'5'}
+               
+               
+
+                key = os.getenv('ORS_API_KEY', '')
+                if not key:
+                    return self.send_data('{}',503)
+
+                if not quota():
+                    return self.send_data('{}',429)
+
+                url = 'https://api.openrouteservice.org/geocode/search'
+                params = {
+                    'api_key': key,
+                    'text': p['q'],
+                    'size': 5
+                }
+
+                with urlopen(url+'?'+urlencode(params),timeout=15) as r:
+                    body = r.read(4_000_001)
+                    if len(body)>4_000_000:
+                        raise ValueError()
+
+                results = json.loads(body)
+                items = []
+
+                for feature in results.get('features', []):
+                    coords = feature['geometry']['coordinates']
+                    label = feature['properties'].get('label', '')
+                    items.append({
+                        'title': label,
+                        'position': {
+                            'lat': coords[1],
+                            'lng': coords[0]
+                        }
+                    })
+
+                return self.send_data(
+                    json.dumps({'items': items}).encode('utf-8')
+                )
             else:
                 url='https://router.hereapi.com/v8/routes'
                 allowed={'origin','destination','transportMode','routingMode','alternatives','return','vehicle[trailerCount]','vehicle[height]','vehicle[width]','vehicle[length]','vehicle[currentWeight]','vehicle[commercial]','vehicle[grossWeight]'}
