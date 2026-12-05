@@ -150,7 +150,7 @@ class Handler(BaseHTTPRequestHandler):
                 if not quota():
                     return self.send_data('{}',429)
 
-                url = 'https://api.openrouteservice.org/geocode/search'
+              url = 'https://api.heigit.org/pelias/v1/search'
                 params = {
                     'api_key': key,
                     'text': p['q'],
