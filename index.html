@@ -90,7 +90,6 @@
       <option value="car">Standard car (no trailer)</option>
       <option value="trailer">Truck or truck and trailer</option>
       <option value="delivery">Delivery van or box truck</option>
-      <option value="emergency">Emergency vehicle planning</option>
       <option value="winter">Plow or winter maintenance truck</option>
     </select>
     <p id="vehicleHelp" class="muted"></p>
@@ -446,6 +445,7 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
   const scoutMap = L.map('horizon-map').setView([44.9778, -93.2650], 11);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
+    referrerPolicy: 'origin',
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
   }).addTo(scoutMap);
 
@@ -695,7 +695,6 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
     car:'Uses the standard car profile.',
     trailer:'Use the full loaded dimensions of your vehicle and any trailer.',
     delivery:'Enter the loaded van or box truck dimensions. The route uses the truck profile.',
-    emergency:'For advance planning. Follow dispatch and local procedures for emergency response.',
     winter:'Include attached equipment in its travel position. Check official winter conditions and your assigned plow route.'
   };
 
