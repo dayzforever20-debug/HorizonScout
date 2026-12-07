@@ -2,83 +2,111 @@
 *{box-sizing:border-box}body{margin:0;background:#0c2028;color:#eef8f6;font:16px system-ui,sans-serif}main{max-width:510px;margin:auto;padding:14px 16px 28px}header{display:flex;gap:12px;align-items:center;margin-bottom:14px}h1{font-size:25px;letter-spacing:-.7px;margin:0}h2{font-size:17px;margin:0 0 10px}small,.muted{color:#a9c5c7;font-size:13px;line-height:1.45}label{display:block;font-weight:650;font-size:13px;margin:0 0 6px}select,button,textarea{font:inherit;width:100%;border-radius:12px;min-height:47px}select,textarea{color:#eef8f6;background:#18333e;border:1px solid #45626b;padding:10px}button{cursor:pointer;background:#6ce5c7;border:0;font-weight:750;color:#102b2b;padding:11px}button.secondary{color:#e9faf7;background:#18333e;border:1px solid #45626b}button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #ffc475;outline-offset:2px}.map{margin:12px 0 8px;border-radius:16px;overflow:hidden;border:1px solid #3b5d60}.map svg{display:block;width:100%}.route{display:flex;gap:10px;align-items:center;border:1px solid #45626b;background:#142c36;border-radius:12px;padding:10px;margin:8px 0;cursor:pointer}.route:has(input:checked){border:2px solid #6ce5c7;padding:9px}.route input{accent-color:#6ce5c7;min-width:18px;height:18px}.route strong{display:block}.amber{color:#ffc475}.panel{padding:13px;background:#142c36;border-radius:14px;margin:12px 0;border:1px solid #36515b}.actions{display:grid;gap:8px}.fine{font-size:12px;line-height:1.5;color:#a9c5c7;margin:14px 0}.pill{font-size:11px;font-weight:800;color:#ffd69a;background:#4b3a24;padding:5px 8px;border-radius:6px;display:inline-block}.metrics{display:flex;justify-content:space-between;gap:10px;margin:8px 0}.metrics span{font-size:13px;color:#a9c5c7}.metrics b{color:#eef8f6}.feedback{display:grid;gap:9px}.feedback label{margin:0}.notice{padding:8px 0;color:#6ce5c7;font-size:13px;min-height:18px}textarea{resize:vertical;min-height:84px}details summary{cursor:pointer;padding:5px 0;font-weight:700}button:disabled{opacity:.5;cursor:default}#reportPin{display:none}input[type=password],input[type=number]{font:inherit;color:#eef8f6;background:#18333e;border:1px solid #45626b;border-radius:12px;width:100%;padding:10px;min-height:46px}.dims{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fine a{color:#6ce5c7}#fitWarning{margin:8px 0;color:#ffc475}</style></head><body><main>
 <header><svg style="width:43px;flex:none" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="#18333e" stroke="#6ce5c7" stroke-width="2"/><path d="M31 11 27 28 15 37 20 20Z" fill="#6ce5c7"/><path d="M24 5V9M24 39V43M5 24H9M39 24H43" stroke="#6ce5c7" stroke-width="2"/></svg><div><h1>HorizonScout</h1><small>Real drivers. Real routes. Safer routes.</small></div></header>
 
-<!-- HorizonScout Welcome Section -->
-<section id="welcome" style="
-  background:linear-gradient(145deg,#183b46,#10272f);
-  border:1px solid #45626b;
-  border-radius:18px;
-  padding:28px 20px;
-  margin:18px 0 24px;
-  text-align:center;
-">
-  <div style="font-size:13px;color:#6ce5c7;
-    letter-spacing:2px;font-weight:700;">
-    WELCOME TO HORIZONSCOUT
-  </div>
-
-  <h2 style="font-size:34px;line-height:1.15;
-    margin:18px 0;color:#eef8f6;">
-    Scout Ahead,<br>
-    <span style="color:#6ce5c7;">Tow Smarter.</span>
-  </h2>
-
-  <p style="color:#a9c5c7;line-height:1.6;">
-    Built for drivers who haul more than just
-    themselves. HorizonScout is being developed
-    to help truck and trailer drivers discover
-    better routes, avoid difficult turns, and
-    identify potential road hazards.
-  </p>
-
-  <p style="color:#eef8f6;line-height:1.6;">
-    From work trailers and construction equipment
-    to campers and boats, our mission is to make
-    towing smarter through real driver experiences.
-  </p>
-
-  <button onclick="document.getElementById('rig')
-    .scrollIntoView({behavior:'smooth',block:'start'})">
-    Explore the Interactive Demo
-  </button>
-
-  <p style="font-size:12px;color:#a9c5c7;
-    margin-bottom:0;">
-    Real drivers. Real routes. Safer routes.
-  </p>
+<section class="welcome" aria-labelledby="welcomeTitle">
+  <h2 id="welcomeTitle">Plan the route for the vehicle you drive.</h2>
+  <p>Check a route before you head out, with vehicle dimensions, the Minnesota low-bridge pilot, and recent Minnesota road reports.</p>
+  <nav aria-label="HorizonScout tools">
+    <a href="#planner">Plan a route</a>
+    <a class="secondary" href="#practice">Try the practice drive</a>
+  </nav>
 </section>
-<!-- End HorizonScout Welcome Section -->
-<span class="pill">INTERACTIVE DEMO · PARKED TESTING ONLY</span><p class="muted">Choose a rig, compare routes, step through a drive and report a hazard. All roads and restrictions shown are fictional.</p>
 
 <!-- HorizonScout Interactive Map -->
 <link rel="stylesheet"
  href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
 
-<section style="margin:20px 0;">
-  <h2>HorizonScout Live Route Planner</h2>
-  <p>Find your starting location and destination, then calculate a driving route.</p>
+<section id="planner" aria-labelledby="plannerTitle">
+  <h2 id="plannerTitle">HorizonScout Live Route Planner</h2>
+  <p class="muted">Search for both locations, select the results, then choose your vehicle.</p>
+  <div class="planner-grid">
   <div class="panel" id="livePlanner">
-    <label for="mapCode">Pilot invitation code</label>
-    <input id="mapCode" type="password" autocomplete="off" placeholder="Enter pilot code">
+    <p id="mapsAvailability" role="status">Checking live mapping…</p>
+    <button id="retryMapStatus" type="button" class="secondary" hidden>Check live mapping again</button>
+    <div id="plannerAccount" hidden>
+      <h3>Free live route checks</h3>
+      <p id="plannerAllowance">Create an account or sign in for 3 free live routes each month.</p>
+      <form id="plannerSignIn">
+        <label for="plannerUser">Username</label>
+        <input id="plannerUser" autocomplete="username" required minlength="3" maxlength="32">
+        <label for="plannerPassword">Password</label>
+        <input id="plannerPassword" type="password" autocomplete="current-password" required maxlength="128">
+        <button type="submit">Sign in</button>
+        <button type="submit" value="register" class="secondary">Create free account</button>
+      </form>
+      <button id="plannerSignOut" type="button" class="secondary" hidden>Sign out</button>
+      <details id="plannerReset">
+        <summary>Forgot your password?</summary>
+        <form id="plannerResetForm">
+          <label for="plannerResetUser">Account username</label>
+          <input id="plannerResetUser" autocomplete="username" required maxlength="32">
+          <label for="plannerResetCode">Your recovery code</label>
+          <input id="plannerResetCode" type="password" autocomplete="off" required maxlength="80">
+          <label for="plannerNewPassword">New password</label>
+          <input id="plannerNewPassword" type="password" autocomplete="new-password" required minlength="12" maxlength="128">
+          <button type="submit">Reset password</button>
+        </form>
+      </details>
+      <details id="plannerRecovery" hidden>
+        <summary>Get a new recovery code</summary>
+        <form id="plannerRecoveryForm">
+          <label for="plannerCurrentPassword">Current password</label>
+          <input id="plannerCurrentPassword" type="password" autocomplete="current-password" required maxlength="128">
+          <button type="submit">Replace recovery code</button>
+        </form>
+      </details>
+      <div id="plannerRecoveryResult" hidden>
+        <label for="plannerRecoveryValue">Save this one-time recovery code</label>
+        <input id="plannerRecoveryValue" readonly autocomplete="off">
+        <small>Your password manager is a good place to keep it. This code is shown once.</small>
+        <button id="plannerRecoveryDone" type="button" class="secondary">I saved it</button>
+      </div>
+      <small id="plannerAccountStatus" role="status"></small>
+    </div>
+    <div id="plannerPilotCode" hidden>
+      <label for="mapCode">Pilot invitation code</label>
+      <input id="mapCode" type="password" autocomplete="off" placeholder="Enter pilot code">
+    </div>
+    <fieldset class="planner-fields">
+    <legend>Start and destination</legend>
     <label for="originSearch">Starting location</label>
-    <input id="originSearch" type="search" maxlength="200" placeholder="Enter starting address or city">
-    <button id="originButton" type="button">Find Starting Location</button>
+    <input id="originSearch" type="search" disabled maxlength="200" placeholder="Enter starting address or city">
+    <button id="originButton" type="button" disabled>Find Starting Location</button>
     <small id="originStatus" role="status"></small>
     <div id="originResults" class="search-results"></div>
     <p id="originLabel" class="muted">Start: Not selected</p>
     <label for="destinationSearch">Destination</label>
-    <input id="destinationSearch" type="search" maxlength="200" placeholder="Enter address, city or business">
-    <button id="destinationButton" type="button">Find Destination</button>
+    <input id="destinationSearch" type="search" disabled maxlength="200" placeholder="Enter address, city or business">
+    <button id="destinationButton" type="button" disabled>Find Destination</button>
     <small id="destinationStatus" role="status"></small>
     <div id="destinationResults" class="search-results"></div>
     <p id="destinationLabel" class="muted">Destination: Not selected</p>
-    <label for="liveRouteMode">Routing mode</label>
-    <select id="liveRouteMode">
-      <option value="car">Standard car route (no trailer)</option>
-      <option value="trailer">Truck &amp; trailer (beta)</option>
+    <button id="swapLocations" type="button" class="secondary" disabled>Swap start and destination</button>
+    </fieldset>
+    <fieldset class="planner-fields">
+    <legend>Vehicle</legend>
+    <label for="liveRouteMode">Vehicle type</label>
+    <select id="liveRouteMode" aria-describedby="vehicleHelp">
+      <option value="car">Standard car (no trailer)</option>
+      <option value="trailer">Truck or truck and trailer</option>
+      <option value="delivery">Delivery van or box truck</option>
+      <option value="winter">Plow or winter maintenance truck</option>
     </select>
+    <p id="vehicleHelp" class="muted"></p>
+    <details id="vehicleProfiles" hidden>
+      <summary>Saved vehicles</summary>
+      <label for="vehicleProfilePicker">Saved vehicle</label>
+      <select id="vehicleProfilePicker"><option value="">Choose a vehicle</option></select>
+      <button id="loadVehicleProfile" class="secondary" type="button" disabled>Load vehicle</button>
+      <label for="vehicleProfileName">Profile name</label>
+      <input id="vehicleProfileName" type="text" autocomplete="off" maxlength="48" placeholder="e.g. Delivery van">
+      <button id="saveVehicleProfile" type="button" disabled>Save current vehicle</button>
+      <button id="updateVehicleProfile" class="secondary" type="button" disabled>Update selected vehicle</button>
+      <button id="deleteVehicleProfile" class="secondary" type="button" disabled>Delete selected vehicle</button>
+      <p id="vehicleProfileStatus" class="muted" role="status"></p>
+    </details>
     <div id="liveRigFields" hidden>
-      <p class="muted">Enter actual loaded truck and trailer measurements, not the fictional demo values below. Include the hitch, load and highest/widest points.</p>
+      <p class="muted">Enter the full loaded length, height, width and weight, including any trailer, hitch, mounted equipment or plow blade in its travel position.</p>
       <div class="dims">
         <label for="liveLength">Overall length (ft)
           <input id="liveLength" type="number" min="10" max="100" step="any" inputmode="decimal" placeholder="e.g. 42" required>
@@ -93,62 +121,233 @@
           <input id="liveWeight" type="number" min="500" max="150000" step="any" inputmode="decimal" placeholder="e.g. 12000" required>
         </label>
       </div>
-      <p class="fine amber">Beta: uses a heavy-vehicle routing profile as an approximation for towing. Mapped limits may be missing or wrong. Axle loads, turning clearance, trailer-specific laws and live hazards are not checked. Follow posted signs and verify restrictions independently.</p>
+      <p class="fine amber">Uses the mapping provider’s truck profile. Verify posted limits, axle loads and turning clearance independently.</p>
     </div>
-    <button id="calculateRoute" type="button" disabled>Calculate Route</button>
+    </fieldset>
+    <label class="compare-toggle"><input type="checkbox" id="compareRoutes" disabled> Compare route options</label>
+    <button id="calculateRoute" type="button" aria-describedby="routeHelp" disabled>Calculate Route</button>
+    <p id="routeHelp" class="muted">Select a start and destination to calculate a route.</p>
     <p id="routeStatus" role="status"></p>
+    <section id="routeChoices" aria-labelledby="routeChoicesTitle" hidden>
+      <h3 id="routeChoicesTitle">Compare routes</h3>
+      <p id="routeChoicesHelp" class="muted">Travel times are estimates without live traffic. Driver reports may be incomplete.</p>
+      <div id="routeChoiceButtons"></div>
+    </section>
     <div id="hazardStatus" role="status" aria-live="polite" class="pilot-hazard" hidden></div>
-    <p class="muted">HorizonScout hazard pilot: one documented bridge, approximate search area only. No route is certified clear.</p>
-    <button id="showPilotHazard" type="button">Show Cottage Grove low-bridge area</button>
-    <button id="testPilotHazard" type="button">Test height warning (simulation)</button>
-    <p id="hazardTestStatus" role="status" class="muted"></p>
-    <small>Source: <a href="https://www.cottagegrovemn.gov/DocumentCenter/View/926/2040-Comprehensive-Plan?bidId=" target="_blank" rel="noopener noreferrer">Cottage Grove 2040 Comprehensive Plan</a>; railroad crossing 061130N. Bridge position and current clearance must be verified.</small>
+    <section id="workZoneAlerts" hidden aria-labelledby="workZoneTitle">
+      <h3 id="workZoneTitle">Minnesota 511 work zones</h3>
+      <p id="workZoneStatus" role="status"></p>
+      <ul id="workZoneList"></ul>
+      <small><a href="https://511mn.org/" target="_blank" rel="noopener noreferrer">Check the official Minnesota 511 map</a></small>
+    </section>
+    <section id="routeReports" hidden aria-labelledby="routeReportsTitle">
+      <h3 id="routeReportsTitle">Recent Minnesota driver reports near this route</h3>
+      <p id="narrowStreetAlert" class="pilot-hazard" role="status" hidden></p>
+      <p id="routeReportsStatus" role="status"></p>
+      <ul id="routeReportsList"></ul>
+    </section>
+    <fieldset class="planner-fields">
+      <legend>Low-bridge pilot</legend>
+      <p class="muted">Documented underpasses with approximate map locations. Check the lower road and current signs.</p>
+      <label for="pilotBridge">Bridge to view or test</label>
+      <select id="pilotBridge"></select>
+      <button id="showPilotHazard" type="button">Show selected low-bridge area</button>
+      <button id="loadBridgeSample" type="button" class="secondary" hidden disabled>Load live test trip</button>
+      <button id="testPilotHazard" type="button" class="secondary">Test height warning (simulation)</button>
+      <p id="hazardTestStatus" role="status" class="muted"></p>
+      <small><a id="bridgeSource" target="_blank" rel="noopener noreferrer"></a></small>
+    </fieldset>
     <small>Route estimates only, not a clearance or safety guarantee. Search terms, selected coordinates and trailer measurements (when entered) are sent to the mapping provider. Map tiles are loaded from OpenStreetMap.</small>
   </div>
-  <div id="horizon-map" style="width:100%;height:450px;border-radius:12px;border:1px solid #334155;overflow:hidden;"></div>
+  <div class="planner-map">
+    <h3 id="mapTitle">Route map</h3>
+    <div id="horizon-map" role="region" aria-labelledby="mapTitle"></div>
+    <p class="official-traffic"><a href="https://511mn.org/" target="_blank" rel="noopener noreferrer">Check the official Minnesota 511 map</a><br>
+      <small>Traffic speeds, closures, cameras and winter road conditions.</small></p>
+    <details id="reportPanel" class="panel" hidden>
+      <summary>Report a Minnesota road condition</summary>
+      <form id="roadReportForm">
+        <p>Choose a condition and select where you saw it while parked. Other drivers will see the report type, approximate location and time.</p>
+        <label for="roadCondition">Road condition</label>
+        <select id="roadCondition">
+          <option value="ice">Ice or slippery road</option>
+          <option value="snow">Snow-covered road</option>
+          <option value="traffic">Traffic backup</option>
+          <option value="narrow">Narrow street</option>
+          <option value="narrow_parking">Narrow street with cars parked on both sides</option>
+          <option value="hazard">Other road hazard</option>
+        </select>
+        <fieldset class="planner-fields">
+          <legend>Report location</legend>
+          <button id="pickReportLocation" class="secondary" type="button" aria-pressed="false">Choose a point on the map</button>
+          <button id="useReportOrigin" class="secondary" type="button" disabled>Use selected starting location</button>
+          <button id="useReportDestination" class="secondary" type="button" disabled>Use selected destination</button>
+          <p id="reportLocationStatus" class="muted" role="status">No location selected.</p>
+        </fieldset>
+        <button id="submitRoadReport" type="submit" disabled>Share road report</button>
+        <p id="roadReportStatus" role="status"></p>
+      </form>
+    </details>
+  </div>
+  </div>
 </section>
 <style>
-#livePlanner input[type=search]{font:inherit;color:#eef8f6;background:#18333e;border:1px solid #45626b;border-radius:12px;width:100%;padding:10px;min-height:46px}
+main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
+.welcome{padding:clamp(20px,5vw,48px);margin:16px 0 28px;border:1px solid #45626b;border-radius:18px;background:linear-gradient(135deg,#183b46,#10272f)}
+.welcome h2{font-size:clamp(1.7rem,4vw,2.7rem);line-height:1.15;margin:0 0 .65rem}
+.welcome p{max-width:58ch;margin:0 0 1.1rem;color:#d0e2e4}
+.welcome nav{display:flex;flex-wrap:wrap;gap:.65rem}
+.welcome a{border:1px solid #6ce5c7;border-radius:10px;padding:.6rem .85rem;background:#6ce5c7;color:#102b2b;font-weight:750;text-decoration:none}
+.welcome a.secondary{background:transparent;color:#eef8f6;border-color:#8baaa9}
+#planner{scroll-margin-top:1rem}
+.planner-grid{display:grid;gap:16px;align-items:start}
+.planner-grid>*{min-width:0}
+#livePlanner,.planner-map>.panel{margin:0}
+.planner-map>h3{margin:0 0 .55rem}
+#horizon-map{width:100%;height:clamp(290px,56vh,520px);border-radius:12px;border:1px solid #45626b;overflow:hidden;background:#18333e}
+.planner-map>.panel{margin-top:12px}
+.official-traffic a{color:#8bead5;font-weight:700}
+#horizon-map.picking-report{cursor:crosshair}
+.planner-fields{display:block;border:1px solid #45626b;border-radius:12px;margin:14px 0;padding:10px;min-width:0}
+.planner-fields legend{padding:0 .35rem;font-weight:750}
+.planner-grid label{font-size:.9rem}
+.planner-grid p,.planner-grid li{line-height:1.5}
+.compare-toggle{display:flex;align-items:center;gap:.55rem;min-height:44px}
+.compare-toggle input{width:18px;height:18px;accent-color:#6ce5c7}
+#routeChoices,.official-traffic{margin-top:.75rem}
+#routeChoices h3{margin:0}
+#routeChoiceButtons button{text-align:left}
+#routeChoiceButtons button[aria-pressed=true]{border-color:#6ce5c7}
+#routeReports,#workZoneAlerts{margin-top:.75rem;padding:.65rem .8rem;border:1px solid #45626b;border-radius:12px}
+#routeReports h3,#workZoneAlerts h3{font-size:1rem;margin:.15rem 0}
+#routeReportsList,#workZoneList{padding-inline-start:1.25rem;margin:.4rem 0}
+#routeReportsList li+li,#workZoneList li+li{margin-top:.4rem}
+#workZoneAlerts[data-matched=true]{border-color:#f9b55c}
+#workZoneAlerts a{color:#8bead5}
+#reportLocationStatus,#roadReportStatus{overflow-wrap:anywhere}
+#roadReportForm [hidden],.planner-grid [hidden]{display:none}
+.practice{max-width:520px;margin:36px auto 0}
+@media (min-width:840px){.planner-grid{grid-template-columns:minmax(360px, .95fr) minmax(0,1.05fr)}}
+@media (max-width:380px){#liveRigFields .dims{grid-template-columns:1fr}}
+#livePlanner input[type=search],#vehicleProfileName,#plannerAccount input:not([type=password]){font:inherit;color:#eef8f6;background:#18333e;border:1px solid #45626b;border-radius:12px;width:100%;padding:10px;min-height:46px}
+#plannerAccount [hidden]{display:none}
+#vehicleProfiles{margin:.7rem 0;border:1px solid #45626b;border-radius:12px;padding:.65rem}
 #livePlanner label{margin-top:12px}#livePlanner label:first-child{margin-top:0}
 #livePlanner button{margin-top:7px}#livePlanner small{display:block;margin-top:6px}
 #livePlanner .search-results button{background:#18333e;color:#eef8f6;border:1px solid #45626b;text-align:left}
 #routeStatus{color:#6ce5c7;font-weight:700}
 .pilot-hazard{border:2px solid #f9b55c;background:#34251e;color:#fff2d5;border-radius:10px;padding:12px;margin:10px 0;font-weight:700;line-height:1.5}
-.pilot-hazard[data-level="blocked"]{border-color:#ff7373;background:#431c22;color:#fff1f1}
+.pilot-hazard[data-level="blocked"],.pilot-hazard[data-level="verify"]{border-color:#ff7373;background:#431c22;color:#fff1f1}
 .pilot-hazard[hidden]{display:none}
 #liveRigFields[hidden]{display:none}#liveRigFields .dims label{margin-top:0}#liveRigFields .dims input{margin-top:5px}
 </style>
+<script type="application/json" id="pilotBridges">
+[
+  {
+    "id": "cottage-grove",
+    "name": "103rd Street South railroad bridge, Cottage Grove",
+    "center": [
+      44.8012739368,
+      -92.9732155693
+    ],
+    "radiusM": 1000,
+    "clearanceIn": 124,
+    "label": "Cottage Grove \u00b7 103rd Street South",
+    "source": "https://www.cottagegrovemn.gov/DocumentCenter/View/926/2040-Comprehensive-Plan?bidId=",
+    "sample": {
+      "origin": [
+        44.8013,
+        -92.985
+      ],
+      "destination": [
+        44.8013,
+        -92.961
+      ]
+    }
+  },
+  {
+    "id": "howard-lake",
+    "name": "BNSF railroad bridge over County Road 6 / 10th Avenue, Howard Lake",
+    "center": [
+      45.0622657376,
+      -94.0737590171
+    ],
+    "radiusM": 55,
+    "clearanceIn": 139,
+    "label": "Howard Lake \u00b7 County Road 6 / 10th Avenue",
+    "source": "https://www.howard-lake.mn.us/DocumentCenter/View/601/BNSF-Bridge-Study-Presentation?bidId=#page=2",
+    "sample": {
+      "origin": [
+        45.0635,
+        -94.07374
+      ],
+      "destination": [
+        45.0611,
+        -94.07376
+      ]
+    }
+  },
+  {
+    "id": "mn-5194",
+    "label": "Winona County \u00b7 Township Road 322",
+    "name": "US 14 over Township Road 322, Winona County",
+    "center": [
+      44.008011,
+      -91.808586
+    ],
+    "radiusM": 55,
+    "clearanceIn": 141.73228346456693,
+    "clearanceLabel": "3.60 m (about 11 ft 10 in)",
+    "source": "https://www.arcgis.com/home/item.html?id=bd1b6ee967134ea68fac351cef461b5e",
+    "sourceLabel": "2025 National Bridge Inventory \u00b7 5194",
+    "proximityOnly": true
+  },
+  {
+    "id": "mn-l8477",
+    "label": "Duluth \u00b7 Lincoln Park Drive",
+    "name": "West 10th Street over Lincoln Park Drive, Duluth",
+    "center": [
+      46.770631,
+      -92.139414
+    ],
+    "radiusM": 75,
+    "clearanceIn": 142.91338582677164,
+    "clearanceLabel": "3.63 m (about 11 ft 11 in)",
+    "source": "https://www.arcgis.com/home/item.html?id=bd1b6ee967134ea68fac351cef461b5e",
+    "sourceLabel": "2025 National Bridge Inventory \u00b7 L8477",
+    "proximityOnly": true
+  }
+]
+</script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 (function () {
   const $ = id => document.getElementById(id);
   const routeButton = $('calculateRoute');
   const routeStatus = $('routeStatus');
-  if (typeof L === 'undefined') {
-    routeStatus.textContent = 'Map unavailable. Reload the page to try again.';
-    $('originButton').disabled = true;
-    $('destinationButton').disabled = true;
-    return;
-  }
-  const scoutMap = L.map('horizon-map').setView([44.9778, -93.2650], 11);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-  }).addTo(scoutMap);
-
-  // Pilot inventory. Center is the documented nearby intersection vicinity, not a verified bridge pin.
-  // The broad radius is intentionally conservative; nearby parallel roads may also trigger it.
-  const hazards = [{id:'061130N', name:'103rd Street South railroad bridge, Cottage Grove',
-    center:[44.8012739368,-92.9732155693], radiusM:1000, clearanceIn:124, locationApproximate:true}];
+  const mapsAvailability = $('mapsAvailability');
+  const retryMapStatus = $('retryMapStatus');
+  // The marked areas include nearby roads and do not confirm a crossing.
+  const hazards = JSON.parse($('pilotBridges').textContent);
+  const bridgeSelector = $('pilotBridge');
   const hazardStatus = $('hazardStatus');
-  const pilotHazard = hazards[0];
-  const hazardCircle = L.circle(pilotHazard.center, {radius:pilotHazard.radiusM, color:'#dc2626',
-    fillColor:'#f87171', fillOpacity:0.12, weight:2, dashArray:'6 5'}).addTo(scoutMap);
-  hazardCircle.bindPopup('Low bridge search area (approximate) | Reported clearance: 10 ft 4 in. Exact bridge position not verified.');
-  $('showPilotHazard').onclick = () => {
-    scoutMap.fitBounds(hazardCircle.getBounds(), {padding:[25,25], maxZoom:15});
-    hazardCircle.openPopup();
-  };
+
+  const loadBridgeSample = $('loadBridgeSample');
+  const bridgeSource = $('bridgeSource');
+  for (const hazard of hazards) {
+    bridgeSelector.add(new Option(hazard.label,hazard.id));
+  }
+
+  function clearanceText(hazard) {
+    return hazard.clearanceLabel ||
+      `${Math.floor(hazard.clearanceIn/12)} ft ${hazard.clearanceIn%12} in`;
+  }
+
+  function pointSegmentDistance(point, a, b) {
+    const dx=b[0]-a[0], dy=b[1]-a[1], length=dx*dx+dy*dy;
+    const t=length ? Math.max(0,Math.min(1,((point[0]-a[0])*dx+(point[1]-a[1])*dy)/length)) : 0;
+    return Math.hypot(a[0]+t*dx-point[0],a[1]+t*dy-point[1]);
+  }
 
   // Distance from hazard center to any segment of a GeoJSON route, not just its vertices.
   function routeNearHazard(geometry, hazard) {
@@ -163,9 +362,7 @@
     for (const line of lines) {
       for (let i=1;i<line.length;i++) {
         const a=project(line[i-1]), b=project(line[i]);
-        const dx=b[0]-a[0], dy=b[1]-a[1], len=dx*dx+dy*dy;
-        const t=len ? Math.max(0,Math.min(1,-(a[0]*dx+a[1]*dy)/len)) : 0;
-        if (Math.hypot(a[0]+t*dx,a[1]+t*dy)<=hazard.radiusM) return true;
+        if (pointSegmentDistance([0,0],a,b)<=hazard.radiusM) return true;
       }
     }
     return false;
@@ -175,34 +372,96 @@
     if (near===null) return 'unchecked';
     if (!near) return 'outside';
     if (!rig) return 'near';
-    if (rig.height_ft*12 >= hazard.clearanceIn) return 'blocked';
+    if (rig.height_ft >= hazard.clearanceIn/12) return hazard.proximityOnly ? 'verify' : 'blocked';
     return 'near';
   }
-  function showHazards(geometry, rig) {
-    const assessment=hazardAssessment(geometry,rig,pilotHazard);
-    hazardStatus.hidden=false;
-    hazardStatus.dataset.level=assessment;
-    const prefix='HorizonScout pilot: ';
-    const place=pilotHazard.name+' (reported 10 ft 4 in clearance; approximate location). ';
-    if (assessment==='blocked') {
-      hazardStatus.textContent=prefix+'DO NOT USE THIS ROUTE WITHOUT INDEPENDENT VERIFICATION. It enters the low-bridge search area and your entered height meets or exceeds the reported clearance. '+place+'The actual crossing is not confirmed; no automatic detour has been calculated.';
-    } else if (assessment==='near') {
-      hazardStatus.textContent=prefix+'Route enters the low-bridge search area. '+place+'Verify posted clearance and your loaded height before travel. No clearance guarantee.';
-    } else if (assessment==='outside') {
-      hazardStatus.textContent=prefix+'Route does not intersect this one approximate hazard area. Other hazards are not checked. This is not a safe-route certification.';
-    } else {
-      hazardStatus.textContent=prefix+'Hazard check unavailable. Do not rely on this route for clearance.';
-    }
-    return assessment;
+  function bridgeWarnings(geometry, rig) {
+    const checked = hazards.map(hazard => ({hazard,level:hazardAssessment(geometry,rig,hazard)}));
+    const matches = checked.filter(entry => ['blocked','verify','near'].includes(entry.level));
+    const level = checked[0].level === 'unchecked' ? 'unchecked'
+      : matches.some(entry => entry.level === 'blocked') ? 'blocked'
+      : matches.some(entry => entry.level === 'verify') ? 'verify'
+      : matches.length ? 'near' : 'outside';
+    return {level,matches};
   }
+
+  function showHazards(geometry, rig) {
+    const {level,matches} = bridgeWarnings(geometry,rig);
+    hazardStatus.hidden = false;
+    hazardStatus.dataset.level = level;
+    const prefix = 'HorizonScout pilot: ';
+    if (matches.length) {
+      const places = matches.map(({hazard,level}) =>
+        `${hazard.name} (reported clearance ${clearanceText(hazard)}${level === 'blocked' || level === 'verify' ? ', entered height meets or exceeds it' : ''})`
+      ).join(' · ');
+      const alert = level === 'blocked' ? 'DO NOT USE THIS ROUTE WITHOUT INDEPENDENT VERIFICATION. '
+        : level === 'verify' ? 'CLEARANCE CHECK REQUIRED if you use the road beneath the bridge. '
+        : 'Route enters a low-bridge warning area. ';
+      hazardStatus.textContent = prefix + alert + places +
+        '. The warning areas are approximate and the actual crossings are unconfirmed. Verify posted clearance and loaded height.';
+    } else if (level === 'outside') {
+      hazardStatus.textContent = prefix + 'Route is outside the mapped pilot warning areas. Other hazards may be present.';
+    } else {
+      hazardStatus.textContent = prefix + 'Hazard check unavailable. Verify clearance before travel.';
+    }
+    return level;
+  }
+
+  function selectedBridge() {
+    return hazards.find(hazard => hazard.id === bridgeSelector.value);
+  }
+
+  function updateSelectedBridge() {
+    const hazard = selectedBridge();
+    bridgeSource.href = hazard.source;
+    bridgeSource.textContent = hazard.sourceLabel || 'Bridge clearance source';
+    loadBridgeSample.hidden = !hazard.sample;
+    $('hazardTestStatus').textContent = '';
+  }
+  bridgeSelector.onchange = updateSelectedBridge;
+  updateSelectedBridge();
   $('testPilotHazard').onclick = () => {
-    const [lat,lng]=pilotHazard.center;
-    const synthetic={type:'LineString',coordinates:[[lng-0.02,lat],[lng+0.02,lat]]};
-    const short=hazardAssessment(synthetic,{height_ft:8},pilotHazard);
-    const tall=hazardAssessment(synthetic,{height_ft:13.5},pilotHazard);
-    const exact=hazardAssessment(synthetic,{height_ft:124/12},pilotHazard);
-    const pass=short==='near' && tall==='blocked' && exact==='blocked';
-    $('hazardTestStatus').textContent=pass ? 'SIMULATION PASSED: 8 ft = caution; 13.5 ft and posted limit = stop warning. No actual route tested.' : 'SIMULATION FAILED: do not rely on hazard checks.';
+    const hazard = selectedBridge();
+    const [lat,lng] = hazard.center;
+    const synthetic = {type:'LineString',coordinates:[[lng-0.02,lat],[lng+0.02,lat]]};
+    const short = hazardAssessment(synthetic,{height_ft:8},hazard);
+    const tall = hazardAssessment(synthetic,{height_ft:13.5},hazard);
+    const exact = hazardAssessment(synthetic,{height_ft:hazard.clearanceIn/12},hazard);
+    const expected = hazard.proximityOnly ? 'verify' : 'blocked';
+    const pass = short === 'near' && tall === expected && exact === expected;
+    $('hazardTestStatus').textContent = pass
+      ? `SIMULATION PASSED for ${hazard.name}. 8 ft = caution. 13.5 ft and the reported limit (${clearanceText(hazard)}) = ${hazard.proximityOnly ? 'clearance check' : 'stop warning'}. No actual route tested.`
+      : 'SIMULATION FAILED. Verify posted clearance independently.';
+  };
+
+  if (typeof L === 'undefined') {
+    mapsAvailability.textContent = 'The map could not load. Reload the page to retry. The practice drive and bridge simulations are available.';
+    $('originButton').disabled = true;
+    $('destinationButton').disabled = true;
+    $('showPilotHazard').disabled = true;
+    loadBridgeSample.disabled = true;
+    return;
+  }
+  const scoutMap = L.map('horizon-map').setView([44.9778, -93.2650], 11);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    referrerPolicy: 'origin',
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+  }).addTo(scoutMap);
+
+  const bridgeCircles = new Map(hazards.map(hazard => {
+    const circle = L.circle(hazard.center,{radius:hazard.radiusM,color:'#dc2626',
+      fillColor:'#f87171',fillOpacity:0.12,weight:2,dashArray:'6 5'}).addTo(scoutMap);
+    const marker = L.circleMarker(hazard.center,{radius:6,color:'#fff',weight:2,
+      fillColor:'#dc2626',fillOpacity:1}).addTo(scoutMap);
+    marker.bindPopup(`${hazard.name} · Reported clearance: ${clearanceText(hazard)}. Approximate warning area.`);
+    return [hazard.id,{circle,marker}];
+  }));
+  $('showPilotHazard').onclick = () => {
+    const {circle,marker} = bridgeCircles.get(bridgeSelector.value);
+    scoutMap.closePopup();
+    scoutMap.fitBounds(circle.getBounds(),{padding:[25,25],maxZoom:16});
+    marker.openPopup();
   };
 
   const points = {origin: null, destination: null};
@@ -210,26 +469,464 @@
   let routeLayer = null;
   let version = 0;
   let routing = false;
+  let activeGeometry = null;
+  let routeOptions = [];
+  let selectedRoute = 0;
+  const routeChoices = $('routeChoices');
+  const choiceButtons = $('routeChoiceButtons');
+  const compareRoutes = $('compareRoutes');
+  const workZoneAlerts = $('workZoneAlerts');
+  const workZoneLayer = L.layerGroup().addTo(scoutMap);
+  const workZoneImpacts = new Map([
+    ['all-lanes-closed','All lanes closed'], ['some-lanes-closed','Lane closure'],
+    ['alternating-one-way','Alternating one-way traffic'], ['flagging','Flagging']
+  ]);
+  const workZoneBufferM = 60;
+  let workZoneResults = null;
+  let reportMarkers = L.layerGroup().addTo(scoutMap);
+  const pendingSearches = new Set();
+  const swapLocations = $('swapLocations');
+  const reportPanel = $('reportPanel');
+  const reportForm = $('roadReportForm');
+  const pickReport = $('pickReportLocation');
+  const submitReport = $('submitRoadReport');
+  const reportFromOrigin = $('useReportOrigin');
+  const reportFromDestination = $('useReportDestination');
+  const roadReportStatus = $('roadReportStatus');
+  const routeReports = $('routeReports');
+  const narrowStreetAlert = $('narrowStreetAlert');
+  const roadCondition = $('roadCondition');
+  const narrowReportTypes = new Set(['narrow','narrow_parking']);
+  const narrowStreetRadiusM = 35;
+  const reportLabels = {ice:'Ice or slippery road',snow:'Snow-covered road',
+    hazard:'Other road hazard',traffic:'Traffic backup',narrow:'Narrow street',
+    narrow_parking:'Narrow street with cars parked on both sides'};
+  let reportPoint = null;
+  let reportMarker = null;
+  let choosingReport = false;
+  let sendingReport = false;
+  let reportRefresh = 0;
+
+  const accountPanel = $('plannerAccount');
+  const accountForm = $('plannerSignIn');
+  const accountStatus = $('plannerAccountStatus');
+  const allowance = $('plannerAllowance');
+  const signOut = $('plannerSignOut');
+  const resetDetails = $('plannerReset');
+  const resetForm = $('plannerResetForm');
+  const recoveryDetails = $('plannerRecovery');
+  const recoveryForm = $('plannerRecoveryForm');
+  const recoveryResult = $('plannerRecoveryResult');
+  const recoveryValue = $('plannerRecoveryValue');
+  let accountMode = false;
+  let accountState = 'checking';
+  let mapState = 'checking';
+  let mapAccess;
+  const mapCode = $('mapCode');
+
+  function showAllowance(remaining, limit = 3) {
+    allowance.textContent = remaining === 0
+      ? 'You have used all your free routes this month.'
+      : `${remaining} of ${limit} free routes left this month.`;
+  }
+
+  async function refreshAccount() {
+    if (location.protocol === 'file:') return;
+    let account;
+    try {
+      const response = await fetch('/api/account', {cache:'no-store',signal:AbortSignal.timeout(8000)});
+      if (!response.ok) throw Error('Could not check your account. Try again.');
+      account = await response.json();
+    } catch (error) {
+      accountState = 'error';
+      updateRouteButton();
+      throw error;
+    }
+    accountState = !account.enabled ? 'disabled' : account.username ? 'signed-in' : 'signed-out';
+    updateRouteButton();
+    if (!account.enabled) return;
+    accountMode = true;
+    accountPanel.hidden = false;
+    reportPanel.hidden = false;
+    accountForm.hidden = Boolean(account.username);
+    signOut.hidden = !account.username;
+    resetDetails.hidden = Boolean(account.username);
+    recoveryDetails.hidden = !account.username;
+    setProfileAccount(account.vehicle_profiles ? account.username : null);
+    if (account.username) showAllowance(account.remaining, account.limit);
+    else allowance.textContent = 'Create an account or sign in for 3 free live routes each month.';
+  }
+
+  async function changeAccount(action, payload) {
+    const buttons = accountPanel.querySelectorAll('button');
+    buttons.forEach(button => { button.disabled = true; });
+    accountStatus.textContent = '';
+    try {
+      const response = await fetch('/api/account/' + action, {
+        method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)
+      });
+      const result = await response.json();
+      if (!response.ok) throw Error(result.error || 'Could not update your account.');
+      accountForm.reset();
+      resetForm.reset();
+      recoveryForm.reset();
+      resetDetails.open = recoveryDetails.open = false;
+      clearRoute();
+      recoveryValue.value = result.recovery_code || '';
+      recoveryResult.hidden = !result.recovery_code;
+      if (action === 'reset') accountStatus.textContent = 'Password reset. Save the new recovery code, then sign in.';
+      await refreshAccount();
+    } catch (error) {
+      accountStatus.textContent = error.message;
+    } finally {
+      buttons.forEach(button => { button.disabled = false; });
+    }
+  }
+
+  accountForm.onsubmit = event => {
+    event.preventDefault();
+    const action = event.submitter?.value === 'register' ? 'register' : 'login';
+    changeAccount(action, {username:$('plannerUser').value, password:$('plannerPassword').value});
+  };
+  signOut.onclick = () => changeAccount('logout', {});
+  resetForm.onsubmit = event => {
+    event.preventDefault();
+    changeAccount('reset', {username:$('plannerResetUser').value,
+      recovery_code:$('plannerResetCode').value, password:$('plannerNewPassword').value});
+  };
+  recoveryForm.onsubmit = event => {
+    event.preventDefault();
+    changeAccount('recovery-code', {password:$('plannerCurrentPassword').value});
+  };
+  $('plannerRecoveryDone').onclick = () => {
+    recoveryValue.value = '';
+    recoveryResult.hidden = true;
+  };
+  function canUseMaps() {
+    if (mapState !== 'ready') return false;
+    return mapAccess === 'account' ? accountState === 'signed-in' : Boolean(mapCode.value.trim());
+  }
+
+  async function checkMapAvailability() {
+    mapState = 'checking';
+    updateRouteButton();
+    try {
+      if (location.protocol === 'file:') {
+        mapState = 'offline';
+        return;
+      }
+      const response = await fetch('/api/maps/status',{cache:'no-store',signal:AbortSignal.timeout(8000)});
+      if (response.status === 404) {
+        mapState = 'offline';
+        return;
+      }
+      if (!response.ok) throw Error('Status unavailable.');
+      const status = await response.json();
+      if (typeof status.enabled !== 'boolean' || !['account','pilot'].includes(status.access)) {
+        throw Error('Unexpected mapping status.');
+      }
+      mapAccess = status.access;
+      mapState = status.enabled ? 'ready' : 'not-configured';
+    } catch {
+      mapState = 'error';
+    } finally {
+      updateRouteButton();
+    }
+  }
+
+  function showMapAvailability() {
+    const messages = {
+      checking:'Checking live mapping…',
+      offline:'Live mapping is unavailable in this copy. The practice drive and bridge simulations are available.',
+      'not-configured':'Live mapping is not configured on this server. The practice drive and bridge simulations are available.',
+      error:'Could not check live mapping. Try again. The practice drive and bridge simulations are available.'
+    };
+    const accountError = mapAccess === 'account' && ['error','disabled'].includes(accountState);
+    let message = messages[mapState];
+    if (mapState === 'ready') {
+      if (accountError) message = 'Live mapping is configured, but your account status could not be checked.';
+      else if (mapAccess === 'account' && accountState === 'checking') message = 'Checking your access to live mapping…';
+      else if (canUseMaps()) message = 'Live address search and routing are available.';
+      else message = mapAccess === 'account'
+        ? 'Sign in or create an account to search addresses and calculate live routes.'
+        : 'Enter your pilot invitation code to search addresses and calculate live routes.';
+    }
+    if (mapsAvailability.textContent !== message) mapsAvailability.textContent = message;
+    $('plannerPilotCode').hidden = mapState !== 'ready' || mapAccess !== 'pilot';
+    retryMapStatus.hidden = mapState !== 'error' && !(mapState === 'ready' && accountError);
+  }
 
   async function api(path, payload) {
-    const code = $('mapCode').value.trim();
-    if (!code) throw new Error('Enter your pilot invitation code.');
+    const headers = {'Content-Type':'application/json'};
+    if (mapAccess === 'pilot') headers['X-Pilot-Code'] = mapCode.value.trim();
     const response = await fetch(path, {
       method: 'POST',
-      headers: {'Content-Type': 'application/json', 'X-Pilot-Code': code},
+      headers,
       body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(30000)
+      signal: AbortSignal.timeout(payload.alternatives ? 50000 : 30000)
     });
     if (response.status === 400) throw new Error('Invalid route or location parameters (400).');
-    if (response.status === 502) throw new Error('Mapping provider could not complete this request (502). No fallback route was used.');
+    if (response.status === 502 || response.status === 503) {
+      const body = await response.json().catch(() => ({}));
+      throw Error(body.error || (path.endsWith('/geocode')
+        ? 'Live address search is temporarily unavailable. Try again shortly.'
+        : 'Live routing is temporarily unavailable. Try again shortly.'));
+    }
     if (response.status === 403) throw new Error('Invitation code rejected or access denied (403).');
-    if (response.status === 429) throw new Error('Request limit reached (429). Try again later.');
+    if (response.status === 401) {
+      refreshAccount().catch(() => {});
+      throw Error('Sign in to use live routing.');
+    }
+    if (response.status === 429) {
+      const body = await response.json().catch(() => ({}));
+      if (body.error && accountMode) showAllowance(0);
+      throw new Error(body.error || 'Request limit reached (429). Try again later.');
+    }
     if (!response.ok) throw new Error('Server error (' + response.status + ').');
+    const remaining = response.headers.get('X-Routes-Remaining');
+    if (remaining !== null) showAllowance(Number(remaining));
     return response.json();
   }
 
   const mode = $('liveRouteMode');
   const rigInputs = {length_ft: $('liveLength'), height_ft: $('liveHeight'), width_ft: $('liveWidth'), weight_lb: $('liveWeight')};
+
+  const vehicleHelp = {
+    car:'Uses the standard car profile.',
+    trailer:'Use the full loaded dimensions of your vehicle and any trailer.',
+    delivery:'Enter the loaded van or box truck dimensions. The route uses the truck profile.',
+    winter:'Include attached equipment in its travel position. Check official winter conditions and your assigned plow route.'
+  };
+
+  function usesTruckProfile() {
+    return mode.value !== 'car';
+  }
+
+  function setPicking(active) {
+    choosingReport = active;
+    pickReport.setAttribute('aria-pressed', String(active));
+    $('horizon-map').classList.toggle('picking-report', active);
+  }
+
+  function selectReportPoint(location) {
+    setPicking(false);
+    reportPoint = location;
+    $('reportLocationStatus').textContent = `Selected location: ${location.lat.toFixed(4)}, ${location.lng.toFixed(4)}.`;
+    if (reportMarker) reportMarker.remove();
+    reportMarker = L.circleMarker(location,{radius:7,color:'#fff',fillColor:'#d97706',fillOpacity:1}).addTo(scoutMap);
+    submitReport.disabled = sendingReport;
+  }
+
+  pickReport.onclick = () => {
+    setPicking(!choosingReport);
+    if (choosingReport) {
+      roadReportStatus.textContent = narrowReportTypes.has(roadCondition.value)
+        ? 'Zoom in and select a point on the narrow part of the street.'
+        : 'Select the location on the map.';
+      $('horizon-map').scrollIntoView({block:'nearest'});
+    } else roadReportStatus.textContent = '';
+  };
+  scoutMap.on('click', event => {
+    if (choosingReport) {
+      selectReportPoint(event.latlng);
+      roadReportStatus.textContent = 'Location selected. Review it, then share your report.';
+    }
+  });
+  reportFromOrigin.onclick = () => selectReportPoint(L.latLng(points.origin));
+  reportFromDestination.onclick = () => selectReportPoint(L.latLng(points.destination));
+
+  function workZoneSegments(geometry) {
+    const lines = geometry.type === 'MultiLineString' ? geometry.coordinates
+      : geometry.type === 'MultiPoint' ? geometry.coordinates.map(point => [point,point])
+      : [geometry.coordinates];
+    // Project to approximate meters around central Minnesota for the proximity check.
+    const project = ([lng,lat]) => [(lng+94)*76500,(lat-46)*111195];
+    const segments = [];
+    for (const line of lines) {
+      let start = project(line[0]);
+      for (let i=1; i<line.length; i++) {
+        const end = project(line[i]);
+        segments.push({start,end,minX:Math.min(start[0],end[0]),maxX:Math.max(start[0],end[0]),
+          minY:Math.min(start[1],end[1]),maxY:Math.max(start[1],end[1])});
+        start = end;
+      }
+    }
+    return segments;
+  }
+
+  function workZoneBoundsOverlap(a, b) {
+    const buffer = workZoneBufferM;
+    return a.minX <= b.maxX+buffer && b.minX <= a.maxX+buffer &&
+      a.minY <= b.maxY+buffer && b.minY <= a.maxY+buffer;
+  }
+
+  function workZoneSegmentsNear(route, zone) {
+    if (!workZoneBoundsOverlap(route,zone)) return false;
+    const {start:a,end:b} = route;
+    const {start:c,end:d} = zone;
+    const side = (u,v,p) => (v[0]-u[0])*(p[1]-u[1]) - (v[1]-u[1])*(p[0]-u[0]);
+    if (side(a,b,c)*side(a,b,d)<0 && side(c,d,a)*side(c,d,b)<0) return true;
+    return Math.min(pointSegmentDistance(a,c,d),pointSegmentDistance(b,c,d),
+      pointSegmentDistance(c,a,b),pointSegmentDistance(d,a,b)) <= workZoneBufferM;
+  }
+
+  function matchWorkZones(routes, zones) {
+    const areas = zones.map(zone => {
+      const segments = workZoneSegments(zone.geometry);
+      const bounds = segments.reduce((area,segment) => ({
+        minX:Math.min(area.minX,segment.minX), maxX:Math.max(area.maxX,segment.maxX),
+        minY:Math.min(area.minY,segment.minY), maxY:Math.max(area.maxY,segment.maxY)
+      }));
+      return {zone,segments,bounds};
+    });
+    return routes.map(route => {
+      const segments = workZoneSegments(route.geometry);
+      return areas.filter(area => segments.some(segment => workZoneBoundsOverlap(segment,area.bounds) &&
+        area.segments.some(work => workZoneSegmentsNear(segment,work)))).map(area => area.zone);
+    });
+  }
+
+  function showWorkZones() {
+    workZoneAlerts.hidden = false;
+    workZoneAlerts.dataset.matched = 'false';
+    const status = $('workZoneStatus');
+    const list = $('workZoneList');
+    list.replaceChildren();
+    workZoneLayer.clearLayers();
+    if (!workZoneResults?.matches) {
+      status.textContent = workZoneResults ? 'Work-zone alerts are temporarily unavailable.' : 'Checking for nearby work zones…';
+      return;
+    }
+    const nearby = workZoneResults.matches[selectedRoute];
+    workZoneAlerts.dataset.matched = String(nearby.length > 0);
+    const updated = new Date(workZoneResults.updatedAt).toLocaleString('en-US', {
+      month:'short', day:'numeric', hour:'numeric', minute:'2-digit', timeZone:'America/Chicago', timeZoneName:'short'
+    });
+    status.textContent = (nearby.length
+      ? `${nearby.length} nearby work ${nearby.length === 1 ? 'zone' : 'zones'}. Check the affected road and direction.`
+      : 'The feed shows no active work zones near this route.') + ` Feed updated ${updated}.`;
+    const closure = zone => zone.impact === 'all-lanes-closed';
+    const prioritized = nearby.filter(closure).concat(nearby.filter(zone => !closure(zone)));
+    for (const zone of prioritized.slice(0,8)) {
+      const item = document.createElement('li');
+      const title = document.createElement('strong');
+      const impact = workZoneImpacts.get(zone.impact) || 'Work zone';
+      title.textContent = [impact,zone.road,zone.direction].filter(Boolean).join(' · ');
+      item.append(title);
+      if (zone.description) item.append(document.createElement('br'),zone.description);
+      list.appendChild(item);
+      const popup = document.createElement('span');
+      popup.textContent = [title.textContent,zone.description].filter(Boolean).join(' · ');
+      L.geoJSON(zone.geometry,{style:{color:'#b45309',weight:5,dashArray:'6 5'},
+        pointToLayer:(_feature,point) => L.circleMarker(point,{radius:7,color:'#fff',fillColor:'#b45309',fillOpacity:1})})
+        .bindPopup(popup).addTo(workZoneLayer);
+    }
+    if (nearby.length > 8) {
+      status.textContent += ` Showing 8 of ${nearby.length}.`;
+    }
+  }
+
+  async function loadWorkZones(current) {
+    try {
+      const response = await fetch('/api/work-zones',{signal:AbortSignal.timeout(9000)});
+      if (!response.ok) throw Error();
+      const {updated_at,zones} = await response.json();
+      if (current !== version) return;
+      if (!Array.isArray(zones) || !Number.isFinite(Date.parse(updated_at))) throw Error();
+      const matches = matchWorkZones(routeOptions,zones);
+      workZoneResults = {updatedAt:updated_at,matches};
+      matches.forEach((nearby,index) => {
+        const count = choiceButtons.querySelector(`[data-work-zone-index="${index}"]`);
+        if (count) count.textContent = ` · ${nearby.length} nearby 511 work ${nearby.length === 1 ? 'zone' : 'zones'}`;
+      });
+    } catch {
+      if (current !== version) return;
+      workZoneResults = {};
+    }
+    showWorkZones();
+  }
+
+  function reportsNear(geometry,reports) {
+    return reports.filter(report => Object.hasOwn(reportLabels,report?.condition) &&
+      Number.isFinite(report.lat) && Number.isFinite(report.lng) && routeNearHazard(geometry,{
+        center:[report.lat,report.lng],radiusM:narrowReportTypes.has(report.condition) ? narrowStreetRadiusM : 350
+      }) === true);
+  }
+
+  async function showRoadReports(geometry) {
+    if (!accountMode) return;
+    const current = version;
+    const request = ++reportRefresh;
+    const status = $('routeReportsStatus');
+    const list = $('routeReportsList');
+    routeReports.hidden = false;
+    list.replaceChildren();
+    reportMarkers.clearLayers();
+    narrowStreetAlert.hidden = true;
+    narrowStreetAlert.textContent = '';
+    status.textContent = 'Checking recent driver reports…';
+    try {
+      const response = await fetch('/api/road-reports',{cache:'no-store'});
+      if (!response.ok) throw Error();
+      const {reports} = await response.json();
+      if (current !== version || request !== reportRefresh) return;
+      const nearby = reportsNear(geometry,reports);
+      const narrow = nearby.filter(report => narrowReportTypes.has(report.condition));
+      if (narrow.length) {
+        narrowStreetAlert.textContent = `Narrow streets reported nearby (${narrow.length}). Allow extra room and check that your vehicle can pass before entering.`;
+        narrowStreetAlert.hidden = false;
+      }
+      routeOptions.forEach((option,index) => {
+        const count = choiceButtons.querySelector(`[data-report-index="${index}"]`);
+        if (!count) return;
+        const matches = option.geometry === geometry ? nearby : reportsNear(option.geometry,reports);
+        const backups = matches.filter(report => report.condition === 'traffic').length;
+        const tightStreets = matches.filter(report => narrowReportTypes.has(report.condition)).length;
+        count.textContent = ` · ${backups} nearby traffic ${backups === 1 ? 'report' : 'reports'}` +
+          (tightStreets ? ` · ${tightStreets} nearby narrow-street ${tightStreets === 1 ? 'report' : 'reports'}` : '');
+      });
+      status.textContent = nearby.length
+        ? 'Driver reports are unverified and may change. Check Minnesota 511 for official conditions.'
+        : 'No recent driver reports were found near this route. Conditions may still be hazardous.';
+      const prioritized = narrow.concat(nearby.filter(report => !narrowReportTypes.has(report.condition)));
+      for (const report of prioritized.slice(0,12)) {
+        const item = document.createElement('li');
+        const age = Math.max(0,Math.floor((Date.now()-Date.parse(report.reported_at))/60000));
+        const when = age < 1 ? 'just now' : age < 60 ? `${age} min ago` : `${Math.floor(age/60)} hr ago`;
+        item.textContent = `${reportLabels[report.condition]} · ${when} · ${report.lat.toFixed(4)}, ${report.lng.toFixed(4)}`;
+        list.appendChild(item);
+        L.circleMarker([report.lat,report.lng],{radius:6,color:'#fff',fillColor:'#d97706',fillOpacity:1})
+          .bindPopup(item.textContent).addTo(reportMarkers);
+      }
+    } catch {
+      if (current === version && request === reportRefresh) status.textContent = 'Driver reports are temporarily unavailable.';
+    }
+  }
+
+  reportForm.onsubmit = async event => {
+    event.preventDefault();
+    if (sendingReport || !reportPoint) return;
+    sendingReport = true;
+    submitReport.disabled = true;
+    roadReportStatus.textContent = 'Sharing report…';
+    try {
+      const payload = {condition:roadCondition.value,lat:reportPoint.lat,lng:reportPoint.lng};
+      const response = await fetch('/api/road-reports',{
+        method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)
+      });
+      if (!response.ok) throw Error((await response.json()).error || 'Could not share your report.');
+      roadReportStatus.textContent = 'Driver report shared. It will expire automatically.';
+      reportPoint = null;
+      if (reportMarker) { reportMarker.remove(); reportMarker = null; }
+      $('reportLocationStatus').textContent = 'No location selected.';
+      if (activeGeometry) await showRoadReports(activeGeometry);
+    } catch (error) {
+      roadReportStatus.textContent = error.message;
+    } finally {
+      sendingReport = false;
+      submitReport.disabled = !reportPoint;
+    }
+  };
 
   function readRig() {
     const rig = {};
@@ -240,9 +937,143 @@
     return rig;
   }
 
+  const profilesPanel = $('vehicleProfiles');
+  const profilePicker = $('vehicleProfilePicker');
+  const profileName = $('vehicleProfileName');
+  const profileStatus = $('vehicleProfileStatus');
+  const loadProfile = $('loadVehicleProfile');
+  const saveProfile = $('saveVehicleProfile');
+  const updateProfile = $('updateVehicleProfile');
+  const deleteProfile = $('deleteVehicleProfile');
+  let profileAccount = null;
+  let profileRevision = 0;
+  let profileBusy = false;
+  let savedProfiles = [];
+
+  function selectedProfile() {
+    return savedProfiles.find(profile => profile.id === profilePicker.value);
+  }
+
+  function updateProfileControls() {
+    const selected = Boolean(selectedProfile());
+    const unavailable = !profileAccount || profileBusy;
+    const canSave = !unavailable && usesTruckProfile() && Boolean(readRig()) && profileName.value.trim().length >= 2;
+    loadProfile.disabled = unavailable || !selected;
+    deleteProfile.disabled = unavailable || !selected;
+    saveProfile.disabled = !canSave;
+    updateProfile.disabled = !canSave || !selected;
+    profilePicker.disabled = unavailable;
+  }
+
+  function showProfiles(profiles, selectedId = '') {
+    savedProfiles = profiles;
+    profilePicker.replaceChildren(new Option('Choose a vehicle',''));
+    for (const profile of profiles) profilePicker.add(new Option(profile.name,profile.id));
+    profilePicker.value = selectedId;
+    updateProfileControls();
+  }
+
+  async function fetchProfiles(revision, selectedId) {
+    const response = await fetch('/api/vehicle-profiles',{cache:'no-store'});
+    if (!response.ok) throw Error('Saved vehicles could not be loaded.');
+    const data = await response.json();
+    if (revision === profileRevision) showProfiles(data.profiles,selectedId);
+  }
+
+  function setProfileAccount(user) {
+    if (user === profileAccount) return;
+    profileAccount = user;
+    const revision = ++profileRevision;
+    profilesPanel.hidden = !user;
+    profileBusy = Boolean(user);
+    profileName.value = '';
+    showProfiles([]);
+    profileStatus.textContent = user ? 'Enter loaded vehicle dimensions to save a profile.' : '';
+    if (user) fetchProfiles(revision).catch(error => {
+      if (revision === profileRevision) profileStatus.textContent = error.message;
+    }).finally(() => {
+      if (revision === profileRevision) {
+        profileBusy = false;
+        updateProfileControls();
+      }
+    });
+  }
+
+  profilePicker.onchange = () => {
+    const profile = selectedProfile();
+    profileName.value = profile?.name || '';
+    if (profile) {
+      const {height_ft,length_ft,width_ft,weight_lb} = profile.rig;
+      profileStatus.textContent = `${length_ft} ft long · ${height_ft} ft high · ${width_ft} ft wide · ${weight_lb} lb loaded`;
+    } else profileStatus.textContent = 'Enter loaded vehicle dimensions to save a profile.';
+    updateProfileControls();
+  };
+  profileName.oninput = updateProfileControls;
+  loadProfile.onclick = () => {
+    const profile = selectedProfile();
+    if (!profile || loadProfile.disabled) return;
+    mode.value = profile.mode;
+    for (const [key,input] of Object.entries(rigInputs)) input.value = profile.rig[key];
+    updateMode();
+    profileStatus.textContent = 'Vehicle loaded. Check that these dimensions match today’s loaded vehicle.';
+  };
+
+  async function writeProfile(action) {
+    const profile = selectedProfile();
+    const rig = readRig();
+    if (!profileAccount || profileBusy) return;
+    if (action === 'delete') {
+      if (!profile || !confirm('Delete this saved vehicle profile?')) return;
+    } else if (!rig || !usesTruckProfile() || profileName.value.trim().length < 2 || (action === 'update' && !profile)) return;
+    const revision = profileRevision;
+    profileBusy = true;
+    updateProfileControls();
+    try {
+      const payload = action === 'delete' ? {action,id:profile.id}
+        : {action,id:action === 'update' ? profile.id : undefined,name:profileName.value,mode:mode.value,rig};
+      const response = await fetch('/api/vehicle-profiles',{
+        method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)
+      });
+      const result = await response.json();
+      if (!response.ok) throw Error(result.error || 'Could not save the vehicle.');
+      if (revision !== profileRevision) return;
+      await fetchProfiles(revision,result.id);
+      if (revision !== profileRevision) return;
+      profileName.value = selectedProfile()?.name || '';
+      profileStatus.textContent = action === 'delete' ? 'Vehicle deleted.' : 'Vehicle saved.';
+    } catch (error) {
+      if (revision === profileRevision) profileStatus.textContent = error.message;
+    } finally {
+      if (revision === profileRevision) {
+        profileBusy = false;
+        updateProfileControls();
+      }
+    }
+  }
+
+  saveProfile.onclick = () => writeProfile('create');
+  updateProfile.onclick = () => writeProfile('update');
+  deleteProfile.onclick = () => writeProfile('delete');
+
   function updateRouteButton() {
-    routeButton.disabled = routing || !points.origin || !points.destination ||
-      (mode.value === 'trailer' && !readRig());
+    const bothSelected = Boolean(points.origin && points.destination);
+    const needsDimensions = usesTruckProfile() && !readRig();
+    const canRoute = canUseMaps();
+    routeButton.disabled = !canRoute || routing || !bothSelected || needsDimensions;
+    compareRoutes.disabled = !canRoute || routing;
+    swapLocations.disabled = !canRoute || !bothSelected || pendingSearches.size > 0;
+    loadBridgeSample.disabled = !canRoute || routing || pendingSearches.size > 0;
+    for (const type of ['origin','destination']) {
+      $(type + 'Search').disabled = !canRoute;
+      $(type + 'Button').disabled = !canRoute || pendingSearches.has(type);
+    }
+    showMapAvailability();
+    reportFromOrigin.disabled = !points.origin;
+    reportFromDestination.disabled = !points.destination;
+    $('routeHelp').textContent = !canRoute ? ''
+      : !bothSelected ? 'Select a start and destination to calculate a route.'
+      : needsDimensions ? 'Enter all four loaded vehicle measurements to calculate a route.' : '';
+    updateProfileControls();
   }
 
   function clearRoute() {
@@ -251,18 +1082,53 @@
     routeStatus.textContent = '';
     hazardStatus.hidden = true;
     hazardStatus.textContent = '';
+    activeGeometry = null;
+    workZoneAlerts.hidden = true;
+    workZoneResults = null;
+    workZoneLayer.clearLayers();
+    routeReports.hidden = true;
+    routeChoices.hidden = true;
+    choiceButtons.replaceChildren();
+    routeOptions = [];
+    reportMarkers.clearLayers();
   }
 
   function updateMode() {
-    $('liveRigFields').hidden = mode.value !== 'trailer';
+    $('liveRigFields').hidden = !usesTruckProfile();
+    $('vehicleHelp').textContent = vehicleHelp[mode.value];
     clearRoute();
     updateRouteButton();
   }
   mode.addEventListener('change', updateMode);
+  compareRoutes.addEventListener('change', clearRoute);
   for (const field of Object.values(rigInputs)) {
     field.addEventListener('input', () => { clearRoute(); updateRouteButton(); });
   }
   updateMode();
+
+  function selectLocation(type, location, title) {
+    points[type] = location;
+    if (markers[type]) scoutMap.removeLayer(markers[type]);
+    markers[type] = L.circleMarker(location, {
+      radius:10,color:'#ffffff',fillColor:type === 'origin' ? '#2563eb' : '#16a34a',fillOpacity:1
+    }).addTo(scoutMap);
+    $(type + 'Label').textContent = (type === 'origin' ? 'Start: ' : 'Destination: ') + title;
+    $(type + 'Search').value = title;
+    $(type + 'Results').replaceChildren();
+    $(type + 'Status').textContent = 'Location selected.';
+  }
+
+  loadBridgeSample.onclick = () => {
+    if (loadBridgeSample.disabled) return;
+    const hazard = selectedBridge();
+    if (!hazard.sample) return;
+    clearRoute();
+    selectLocation('origin',hazard.sample.origin,hazard.label + ' test start');
+    selectLocation('destination',hazard.sample.destination,hazard.label + ' test destination');
+    scoutMap.fitBounds([points.origin,points.destination,hazard.center],{padding:[35,35],maxZoom:16});
+    routeStatus.textContent = 'Test trip loaded. Choose your vehicle and calculate when ready.';
+    updateRouteButton();
+  };
 
   function setupSearch(type) {
     const input = $(type + 'Search');
@@ -285,10 +1151,12 @@
       }
     });
     button.onclick = async () => {
+      if (button.disabled) return;
       const q = input.value.trim();
       if (!q) { status.textContent = 'Enter a location.'; return; }
       const current = ++searchVersion;
-      button.disabled = true;
+      pendingSearches.add(type);
+      updateRouteButton();
       status.textContent = 'Searching...';
       results.replaceChildren();
       try {
@@ -304,18 +1172,10 @@
           choice.onclick = () => {
             const location = [item.position.lat, item.position.lng];
             clearRoute();
-            points[type] = location;
-            if (markers[type]) scoutMap.removeLayer(markers[type]);
-            markers[type] = L.circleMarker(location, {
-              radius: 10, color: '#ffffff', fillColor: type === 'origin' ? '#2563eb' : '#16a34a', fillOpacity: 1
-            }).addTo(scoutMap);
-            label.textContent = prefix + item.title;
-            input.value = item.title;
+            selectLocation(type,location,item.title);
             if (points.origin && points.destination) {
               scoutMap.fitBounds([points.origin, points.destination], {padding: [35,35], maxZoom: 15});
             } else { scoutMap.setView(location, 14); }
-            results.replaceChildren();
-            status.textContent = 'Location selected.';
             updateRouteButton();
             if (type === 'origin') $('destinationSearch').focus();
           };
@@ -323,7 +1183,10 @@
         });
       } catch (error) {
         if (current === searchVersion) status.textContent = error.message || 'Search failed.';
-      } finally { button.disabled = false; }
+      } finally {
+        pendingSearches.delete(type);
+        updateRouteButton();
+      }
     };
     input.addEventListener('keydown', event => {
       if (event.key === 'Enter') { event.preventDefault(); if (!button.disabled) button.click(); }
@@ -332,9 +1195,77 @@
   setupSearch('origin');
   setupSearch('destination');
 
+  swapLocations.onclick = () => {
+    if (swapLocations.disabled) return;
+    const start = $('originSearch');
+    const destination = $('destinationSearch');
+    [points.origin,points.destination] = [points.destination,points.origin];
+    [start.value,destination.value] = [destination.value,start.value];
+    $('originLabel').textContent = 'Start: ' + start.value;
+    $('destinationLabel').textContent = 'Destination: ' + destination.value;
+    markers.origin.setLatLng(points.origin);
+    markers.destination.setLatLng(points.destination);
+    clearRoute();
+    routeStatus.textContent = 'Start and destination swapped. Calculate a new route when ready.';
+    updateRouteButton();
+  };
+
+  function drawRoute(index, rig) {
+    const feature = routeOptions[index];
+    if (routeLayer) scoutMap.removeLayer(routeLayer);
+    selectedRoute = index;
+    const assessment = showHazards(feature.geometry,rig);
+    activeGeometry = feature.geometry;
+    const color = ['blocked','verify'].includes(assessment) ? '#dc2626' :
+      assessment === 'near' || assessment === 'unchecked' ? '#d97706' : '#2563eb';
+    routeLayer = L.geoJSON(feature,{style:{color,weight:6,opacity:0.9}}).addTo(scoutMap);
+    scoutMap.fitBounds(routeLayer.getBounds(),{padding:[30,30],maxZoom:16});
+    const summary = feature.properties.summary;
+    const miles = (summary.distance/1609.344).toFixed(1);
+    const minutes = Math.round(summary.duration/60);
+    const warnings = Array.isArray(feature.properties.warnings) ? feature.properties.warnings : [];
+    const providerWarning = warnings.length ? ' | Mapping provider reported route warnings. Verify restrictions before travel.' : '';
+    const prefix = routeOptions.length > 1 ? `Route ${index+1}` : rig ? 'Truck route estimate' : 'Standard car route estimate';
+    routeStatus.textContent = `${prefix} | ${miles} mi | ${minutes} min estimated${providerWarning}`;
+    for (const choice of choiceButtons.querySelectorAll('button')) {
+      choice.setAttribute('aria-pressed',String(Number(choice.dataset.routeIndex) === selectedRoute));
+    }
+    showWorkZones();
+    showRoadReports(feature.geometry);
+  }
+
+  function showRouteChoices(rig, requested) {
+    routeChoices.hidden = !requested;
+    choiceButtons.replaceChildren();
+    $('routeChoicesHelp').textContent = routeOptions.length > 1
+      ? 'Compare estimated times, bridge warnings, 511 work zones and driver reports. Estimates exclude live traffic.'
+      : 'The mapping provider returned one route for these locations and vehicle settings.';
+    if (routeOptions.length < 2) return;
+    const labels = {blocked:'Bridge stop warning',verify:'Verify clearance if using lower road',near:'Near bridge warning area',
+      outside:'Outside pilot bridge warning area',unchecked:'Bridge check unavailable'};
+    routeOptions.forEach((option,index) => {
+      const summary = option.properties.summary;
+      const assessment = bridgeWarnings(option.geometry,rig).level;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'secondary';
+      button.dataset.routeIndex = index;
+      button.textContent = `Route ${index+1} · ${(summary.distance/1609.344).toFixed(1)} mi · ${Math.round(summary.duration/60)} min · ${labels[assessment]}`;
+      const reports = document.createElement('span');
+      reports.dataset.reportIndex = index;
+      const workZones = document.createElement('span');
+      workZones.dataset.workZoneIndex = index;
+      button.append(workZones,reports);
+      button.onclick = () => {
+        if (index !== selectedRoute) drawRoute(index,rig);
+      };
+      choiceButtons.appendChild(button);
+    });
+  }
+
   routeButton.onclick = async () => {
-    if (!points.origin || !points.destination || routing) return;
-    const trailer = mode.value === 'trailer';
+    if (routeButton.disabled) return;
+    const trailer = usesTruckProfile();
     const rig = trailer ? readRig() : null;
     if (trailer && !rig) {
       routeStatus.textContent = 'Enter all four actual rig measurements.';
@@ -346,24 +1277,21 @@
     updateRouteButton();
     routeStatus.textContent = 'Calculating route...';
     try {
+      const requested = compareRoutes.checked;
       const payload = {origin: points.origin.join(','), destination: points.destination.join(',')};
       if (trailer) payload.rig = rig;
+      if (requested) payload.alternatives = true;
       const data = await api('/api/maps/route', payload);
       if (current !== version) return;
-      const feature = data.features?.[0];
-      const summary = feature?.properties?.summary;
-      if (!feature || !Number.isFinite(summary?.distance) || !Number.isFinite(summary?.duration)) {
-        throw new Error('No valid route returned.');
-      }
-      const assessment = showHazards(feature.geometry, rig);
-      routeLayer = L.geoJSON(feature, {style: {color: assessment==='blocked' ? '#dc2626' : assessment==='near' || assessment==='unchecked' ? '#d97706' : '#2563eb',weight:6,opacity:0.9}}).addTo(scoutMap);
-      scoutMap.fitBounds(routeLayer.getBounds(), {padding:[30,30], maxZoom:16});
-      const miles = (summary.distance / 1609.344).toFixed(1);
-      const minutes = Math.round(summary.duration / 60);
-      const warnings = Array.isArray(feature.properties?.warnings) ? feature.properties.warnings : [];
-      const providerWarning = warnings.length ? ' | Mapping provider reported route warnings. Verify restrictions before travel.' : '';
-      routeStatus.textContent = (trailer ? 'Truck & trailer beta (heavy-vehicle profile)' : 'Standard car route') +
-        ' | Distance: ' + miles + ' miles | Estimated time: ' + minutes + ' minutes' + providerWarning;
+      routeOptions = (Array.isArray(data.features) ? data.features : []).filter(feature => {
+        const summary = feature?.properties?.summary;
+        return Number.isFinite(summary?.distance) && Number.isFinite(summary?.duration) &&
+          bridgeWarnings(feature.geometry,rig).level !== 'unchecked';
+      });
+      if (!routeOptions.length) throw Error('No valid route returned.');
+      showRouteChoices(rig,requested);
+      drawRoute(0,rig);
+      loadWorkZones(current);
     } catch (error) {
       if (current === version) {
         if (routeLayer) { scoutMap.removeLayer(routeLayer); routeLayer = null; }
@@ -372,15 +1300,26 @@
       }
     } finally { routing = false; updateRouteButton(); }
   };
+
+  mapCode.oninput = updateRouteButton;
+  function refreshPlannerAccess() {
+    checkMapAvailability();
+    refreshAccount().catch(() => {});
+  }
+  retryMapStatus.onclick = refreshPlannerAccess;
+  refreshPlannerAccess();
 })();
 </script>
 <!-- End HorizonScout Interactive Map -->
 
 
+<section id="practice" class="practice" aria-labelledby="practiceTitle">
+<h2 id="practiceTitle">Practice drive</h2>
+<p class="muted">Try the controls on a fictional route while parked.</p>
 <label for="rig">Your truck &amp; trailer</label><select id="rig"><option value="work">Work truck &amp; equipment trailer</option><option value="camper">Truck &amp; camper</option><option value="boat">Truck &amp; boat trailer</option><option value="cargo">Truck &amp; enclosed trailer</option></select><details class="panel"><summary>Rig dimensions (ft)</summary><p class="muted">Fictional restrictions only.</p><div class="dims"><label>Overall length<input type="number" id="length" min="10" max="100" step="0.5" value="42"></label><label>Overall height<input type="number" id="height" min="4" max="16" step="0.1" value="10"></label></div></details><p id="fitWarning" role="status"></p><div class="map"><svg viewBox="0 0 340 240" role="img" aria-label="Sample map with two routes to a worksite and a hazard marker"><rect width="340" height="240" fill="#203a3c"/><g fill="#294649"><rect x="12" y="12" width="40" height="216" rx="7"/><rect x="68" y="12" width="40" height="216" rx="7"/><rect x="124" y="12" width="40" height="216" rx="7"/><rect x="180" y="12" width="40" height="216" rx="7"/><rect x="236" y="12" width="40" height="216" rx="7"/><rect x="292" y="12" width="40" height="216" rx="7"/></g><path d="M290 -10 Q230 70 282 145 T285 260" stroke="#376779" stroke-width="28" fill="none"/><path d="M0 45H340 M0 103H340 M0 169H340 M0 218H340 M35 0V240 M110 0V240 M190 0V240 M312 0V240" stroke="#718182" stroke-width="9"/><path d="M35 218V45H190V103H312" stroke="#9daba9" stroke-width="15" fill="none" stroke-linejoin="round"/><path id="shortPath" d="M35 218V169H110V103H312" stroke="#f0ab52" stroke-width="3" stroke-dasharray="6 5" fill="none" stroke-linejoin="round"/><path id="widePath" d="M35 218V45H190V103H312" stroke="#61e6c4" stroke-width="8" fill="none" stroke-linejoin="round"/><circle cx="110" cy="169" r="12" fill="#e3a544"/><text x="110" y="174" text-anchor="middle" fill="#182422" font-weight="bold" font-size="15">!</text><circle cx="312" cy="103" r="12" fill="#b8fbd9" stroke="#14282a" stroke-width="3"/><text x="305" y="82" text-anchor="end" fill="white" font-size="11">Worksite</text><circle id="reportPin" cx="190" cy="103" r="9" fill="#eb7867" stroke="white" stroke-width="2"/><g id="vehicle" transform="translate(35 218)"><circle r="15" fill="#0e252a" stroke="white" stroke-width="2"/><path d="M0 -10 L8 8 L0 4 L-8 8Z" fill="#65e4c4"/></g><text x="12" y="15" font-size="9" fill="white">SAMPLE MAP · NOT LIVE</text></svg></div>
 <label class="route"><input type="radio" name="route" value="wide" checked><span><strong>Scouted route · 24 min</strong><small>Example limits: 65 ft length / 14 ft height</small></span></label><label class="route"><input type="radio" name="route" value="short"><span><strong>Short route · 19 min</strong><small class="amber">Example limits: 35 ft length / 11 ft height</small></span></label>
 <section class="panel" aria-live="polite"><h2 id="instruction">Ready to navigate</h2><small id="stepLabel">Simulated navigation · 0 of 4 steps</small></section><div class="actions"><button id="drive">Start demo drive</button><button id="hazard" class="secondary" aria-pressed="false">⚠ Report a road hazard</button></div><div id="status" class="notice" role="status"></div>
-<details class="panel" open><summary>Give the developer feedback</summary><form id="feedback" class="feedback"><small>Save feedback locally or submit to the pilot organizer using an invitation code. No account required.</small><label for="rating">How useful would this be at work?</label><select id="rating" required><option value="">Choose rating</option><option value="5">5 · Extremely useful</option><option value="4">4 · Useful</option><option value="3">3 · Somewhat useful</option><option value="2">2 · Not very useful</option><option value="1">1 · Not useful</option></select><label for="comment">What would you change or add?</label><textarea id="comment" maxlength="750" placeholder="Example: jobsite entrances, tight corners, road widths…"></textarea><button type="submit">Save feedback on this device</button><div id="onlinePanel"><label for="code">Pilot invitation code</label><input id="code" type="password" autocomplete="off" placeholder="Code from organizer"><label class="fine"><input type="checkbox" id="consent"> I agree to send my rig type, demo results and feedback to the organizer. <a href="/privacy" target="_blank" rel="noopener">Privacy notice</a>.</label><button type="button" id="send" disabled>Submit saved feedback online</button><small id="connection" role="status"></small></div><button type="button" id="share" class="secondary" disabled>Share feedback with developer</button><button type="button" id="download" class="secondary" disabled>Download feedback file</button><small id="feedbackStatus" role="status"></small></form></details><p class="fine">HorizonScout preview · Not a live GPS, road safety assessment or verified route. Do not operate while driving. No location permissions or personal mapping API key needed. Searches, route coordinates and trailer measurements (when entered) are sent through the pilot server to the mapping provider; map tiles are loaded from OpenStreetMap. Feedback is sent only when you explicitly submit it.</p></main>
+<details class="panel" open><summary>Give the developer feedback</summary><form id="feedback" class="feedback"><small>Save feedback locally or submit to the pilot organizer using an invitation code. No account required.</small><label for="rating">How useful would this be at work?</label><select id="rating" required><option value="">Choose rating</option><option value="5">5 · Extremely useful</option><option value="4">4 · Useful</option><option value="3">3 · Somewhat useful</option><option value="2">2 · Not very useful</option><option value="1">1 · Not useful</option></select><label for="comment">What would you change or add?</label><textarea id="comment" maxlength="750" placeholder="Example: jobsite entrances, tight corners, road widths…"></textarea><button type="submit">Save feedback on this device</button><div id="onlinePanel"><label for="code">Pilot invitation code</label><input id="code" type="password" autocomplete="off" placeholder="Code from organizer"><label class="fine"><input type="checkbox" id="consent"> I agree to send my rig type, demo results and feedback to the organizer. <a href="/privacy" target="_blank" rel="noopener">Privacy notice</a>.</label><button type="button" id="send" disabled>Submit saved feedback online</button><small id="connection" role="status"></small></div><button type="button" id="share" class="secondary" disabled>Share feedback with developer</button><button type="button" id="download" class="secondary" disabled>Download feedback file</button><small id="feedbackStatus" role="status"></small></form></details><p class="fine">HorizonScout preview · Not a live GPS, road safety assessment or verified route. Do not operate while driving. No location permissions or personal mapping API key needed. Searches, route coordinates and trailer measurements (when entered) are sent through the pilot server to the mapping provider; map tiles are loaded from OpenStreetMap. Feedback is sent only when you explicitly submit it.</p></section></main>
 <script>
 (()=>{const $=id=>document.getElementById(id);let route='wide',step=0,reported=false,record=null;let hosted=false;const newId=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);let session=newId();try{session=localStorage.getItem("hs7session")||session;localStorage.setItem("hs7session",session)}catch{};const points={wide:[[35,218],[35,45],[190,45],[190,103],[312,103]],short:[[35,218],[35,169],[110,169],[110,103],[312,103]]};const labels=['Ready to navigate','Continue along sample road','Approaching intersection','Approaching destination','Arrived at worksite'];function fits(r){const l=Number($('length').value),h=Number($('height').value);return $('length').checkValidity()&&$('height').checkValidity()&&l>0&&h>0&&l<=(r==='wide'?65:35)&&h<=(r==='wide'?14:11)}function render(){$('drive').disabled=!fits(route);$('fitWarning').textContent=!fits('wide')&&!fits('short')?'Neither example route fits these dimensions.':!fits(route)?'Selected example route exceeds your rig limits. Select the other route.':'Selected example route fits the sample dimension limits.';const [x,y]=points[route][step];$('vehicle').setAttribute('transform',`translate(${x} ${y})`);$('widePath').setAttribute('stroke-width',route==='wide'?8:4);$('widePath').setAttribute('stroke',route==='wide'?'#61e6c4':'#73958e');$('shortPath').setAttribute('stroke-width',route==='short'?7:3);$('shortPath').setAttribute('stroke-dasharray',route==='short'?'0':'6 5');$('instruction').textContent=route==='short'&&step===2?'Caution: example tight turn':labels[step];$('stepLabel').textContent=`Simulated navigation · ${step} of 4 steps`;$('drive').textContent=step===0?'Start demo drive':step===4?'Restart demo':'Next navigation step';$('reportPin').style.display=reported?'block':'none';$('hazard').textContent=reported?'Remove example report':'⚠ Report a road hazard';$('hazard').setAttribute('aria-pressed',String(reported));$('status').textContent=reported?'Example hazard pin added. Not shared with other drivers.':''}document.querySelectorAll('[name=route]').forEach(el=>el.addEventListener('change',()=>{route=el.value;step=0;render()}));$('rig').addEventListener('change',()=>{const d={work:[42,10],camper:[48,12],boat:[32,9],cargo:[38,10]}[$('rig').value];$('length').value=d[0];$('height').value=d[1];step=0;render()});['length','height'].forEach(id=>$(id).addEventListener('input',()=>{step=0;render()}));$('drive').onclick=()=>{step=step===4?0:step+1;render()};$('hazard').onclick=()=>{reported=!reported;render()};function ready(){ $('share').disabled=!record;$('download').disabled=!record;$('send').disabled=!record||!hosted||!!record.sent}try{record=JSON.parse(localStorage.getItem('horizonscout_v7_feedback')||'null');if(record){$('rating').value=record.rating;$('comment').value=record.comment;$('feedbackStatus').textContent='Previous saved feedback loaded.'}}catch{}ready();$('feedback').onsubmit=e=>{e.preventDefault();record={id:newId(),session,length:$('length').value,height:$('height').value,timestamp:new Date().toISOString(),rig:$('rig').selectedOptions[0].textContent,route,step,reported,rating:$('rating').value,comment:$('comment').value.trim()};try{localStorage.setItem('horizonscout_v7_feedback',JSON.stringify(record));$('feedbackStatus').textContent='Saved locally. Use Share to send it to the developer.'}catch{$('feedbackStatus').textContent='Feedback ready to share, but this browser blocks local storage.'}ready()};function message(){return `HorizonScout demo feedback\nDate: ${record.timestamp}\nRig: ${record.rig}\nRoute: ${record.route}\nRig size: ${record.length} ft long / ${record.height} ft tall\nDemo steps: ${record.step}/4\nHazard report: ${record.reported?'Yes':'No'}\nUsefulness: ${record.rating}/5\nComments: ${record.comment||'(none)'}`} $('share').onclick=async()=>{try{if(navigator.share){await navigator.share({title:'HorizonScout feedback',text:message()});$('feedbackStatus').textContent='Share completed.'}else if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(message());$('feedbackStatus').textContent='Copied. Paste into a text message or email.'}else{window.prompt('Copy this feedback and send it to the developer:',message())}}catch(e){if(e.name!=='AbortError')$('feedbackStatus').textContent='Sharing unavailable. Use Download feedback file instead.'}};$('download').onclick=()=>{const url=URL.createObjectURL(new Blob([message()],{type:'text/plain'}));const a=document.createElement('a');a.href=url;a.download='HorizonScout-feedback.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)};async function checkHost(){try{const r=await fetch('/health',{cache:'no-store'});hosted=r.ok&&(await r.json()).ok===true}catch{hosted=false}$('connection').textContent=hosted?'Pilot server reachable.':'Offline or standalone preview. Save and share feedback manually.';ready()}if(location.protocol==='file:'){$('onlinePanel').hidden=true}else{checkHost();window.addEventListener('online',checkHost)}$('send').onclick=async()=>{if(!$('consent').checked||!$('code').value.trim()){$('connection').textContent='Enter invitation code and confirm consent.';return}if(!record||record.sent)return;$('send').disabled=true;const sending=record;try{const detail=`Rig: ${sending.length} ft long / ${sending.height} ft tall; route ${sending.route}; steps ${sending.step}/4; hazard ${sending.reported?'yes':'no'}. ${sending.comment||'(no comment)'}`;const r=await fetch('/api/feedback',{method:'POST',headers:{'Content-Type':'application/json','X-Pilot-Code':$('code').value.trim()},body:JSON.stringify({id:sending.id,session:sending.session,time:sending.timestamp,trailer:sending.rig,task:'Mobile route demo',kind:'Tester feedback',rating:sending.rating,note:detail.slice(0,1000)}),signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error(r.status===403?'Invitation code rejected.':'Could not submit. Try again.');if(!(await r.json()).received)throw Error('No server receipt. Try again.');sending.sent=true;if(record===sending){try{localStorage.setItem('horizonscout_v7_feedback',JSON.stringify(record))}catch{}}$('connection').textContent='Received by the pilot server. Thank you!'}catch(e){$('connection').textContent=(e.message||'Connection interrupted.')+' Saved feedback can be retried or shared manually.'}finally{ready()}};render()})();
 </script></body></html>

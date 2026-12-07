@@ -5,15 +5,26 @@ from urllib.parse import urlparse, urlencode
 from urllib.request import urlopen
 from urllib.error import HTTPError
 from datetime import datetime, timezone
-import json, os, csv, io, hmac, threading, time
+import json, os, csv, io, hmac, ipaddress, threading, time
+from contextlib import nullcontext
 import psycopg
+import accounts
+import road_reports
+import vehicle_profiles
+import work_zones
 
 ROOT = Path(__file__).resolve().parent
 DATABASE_URL = os.environ.get('DATABASE_URL', '')
 CODE = os.getenv('PILOT_CODE', '')
 ADMIN = os.getenv('ADMIN_KEY', '')
 HERE = os.getenv('HERE_API_KEY', '')
-ENABLE = False  # Maps are not included in this pilot UI.
+MAPS_KEY = os.getenv('ORS_API_KEY','').strip()
+MAPS_UNAVAILABLE = '{"error":"Live mapping is not configured on this server."}'
+MAX_GEOCODER_BYTES = 4_000_000
+FREE_TIER = os.getenv('HORIZONSCOUT_FREE_TIER') == '1'
+PROFILE_PREVIEW = FREE_TIER and os.getenv('HORIZONSCOUT_PROFILE_PREVIEW') == '1'
+TRUSTED_PROXIES = tuple(ipaddress.ip_network(item.strip()) for item in
+                        os.getenv('HORIZONSCOUT_TRUSTED_PROXIES','').split(',') if item.strip())
 FIELDS = ['id', 'session', 'time', 'trailer', 'task', 'kind', 'rating', 'note']
 if len(CODE) < 12 or len(ADMIN) < 24 or CODE == ADMIN:
     raise SystemExit('Set distinct PILOT_CODE (12+ characters) and ADMIN_KEY (24+ characters).')
@@ -27,6 +38,11 @@ def init_db():
     with connect() as db:
         db.execute('CREATE TABLE IF NOT EXISTS feedback (id TEXT PRIMARY KEY, received TEXT NOT NULL, payload TEXT NOT NULL)')
         db.execute('CREATE TABLE IF NOT EXISTS quota (day TEXT PRIMARY KEY, calls INTEGER NOT NULL)')
+        if FREE_TIER:
+            accounts.init(db)
+            road_reports.init(db)
+        if PROFILE_PREVIEW:
+            vehicle_profiles.init(db)
 
 lock = threading.Lock()
 limits = {}
@@ -56,11 +72,69 @@ def cell(v):
     v = str(v or '')
     return "'"+v if v.lstrip().startswith(('=','+','-','@')) or v.startswith(('\t','\r')) else v
 
+def geocode_items(body):
+    if len(body) > MAX_GEOCODER_BYTES:
+        return None
+    try:
+        data = json.loads(body)
+    except (ValueError, RecursionError):
+        return None
+    if not isinstance(data,dict) or not isinstance(data.get('features'),list):
+        return None
+
+    items = []
+    for feature in data['features']:
+        if not isinstance(feature,dict):
+            continue
+        geometry, properties = feature.get('geometry'), feature.get('properties')
+        if not isinstance(geometry,dict) or not isinstance(properties,dict):
+            continue
+        coords, label = geometry.get('coordinates'), properties.get('label')
+        label = label.strip() if isinstance(label,str) else ''
+        if (geometry.get('type') != 'Point' or not isinstance(coords,list) or len(coords) < 2
+                or not label or not label.isprintable()):
+            continue
+        lng, lat = coords[:2]
+        if (type(lng) not in (int,float) or not -180 <= lng <= 180
+                or type(lat) not in (int,float) or not -90 <= lat <= 90):
+            continue
+        items.append({'title':label,'position':{'lat':lat,'lng':lng}})
+    return items if items or not data['features'] else None
+
+
+def valid_route_response(body):
+    try:
+        feature = json.loads(body)['features'][0]
+        summary = feature['properties']['summary']
+        geometry = feature['geometry']
+        route_type = geometry['type']
+        coordinates = geometry['coordinates']
+        if route_type == 'LineString':
+            lines = [coordinates]
+        elif route_type == 'MultiLineString':
+            lines = coordinates
+        else:
+            return False
+        return (
+            all(type(summary[key]) in (int,float) and 0 <= summary[key] < float('inf')
+                for key in ('distance','duration'))
+            and isinstance(lines,list) and bool(lines)
+            and all(isinstance(line,list) and len(line) >= 2 and all(
+                isinstance(point,list) and len(point) >= 2
+                and type(point[0]) in (int,float) and -180 <= point[0] <= 180
+                and type(point[1]) in (int,float) and -90 <= point[1] <= 90
+                for point in line
+            ) for line in lines)
+        )
+    except (ValueError, KeyError, TypeError, IndexError):
+        return False
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self,*args):
         pass  # Avoid logging private information.
 
-    def send_data(self,data,status=200,mime='application/json; charset=utf-8',download=None):
+    def send_data(self,data,status=200,mime='application/json; charset=utf-8',download=None,headers=()):
         if isinstance(data,str):
             data=data.encode()
         self.send_response(status)
@@ -76,6 +150,8 @@ class Handler(BaseHTTPRequestHandler):
 
         if download:
             self.send_header('Content-Disposition',f'attachment; filename="{download}"')
+        for name, value in headers:
+            self.send_header(name,value)
         self.end_headers()
         self.wfile.write(data)
 
@@ -91,16 +167,137 @@ class Handler(BaseHTTPRequestHandler):
             raise ValueError()
         return p
 
+    def account_token(self):
+        return accounts.get_token(self.headers.get('Cookie',''))
+
+    def account_status(self):
+        if not FREE_TIER:
+            return self.send_data('{"enabled":false}')
+        try:
+            with connect() as db:
+                user = accounts.session_user(db,self.account_token())
+                result = {'enabled':True,'username':user,'limit':accounts.FREE_ROUTES}
+                if user:
+                    result['remaining'] = accounts.remaining(db,user)
+                    result['vehicle_profiles'] = PROFILE_PREVIEW
+            return self.send_data(json.dumps(result))
+        except psycopg.Error:
+            return self.send_data('{}',503)
+
+    def update_account(self,path):
+        if not FREE_TIER:
+            return self.send_data('{}',404)
+        if self.headers.get_content_type() != 'application/json':
+            return self.send_data('{}',415)
+        if self.headers.get('Sec-Fetch-Site') == 'cross-site':
+            return self.send_data('{}',403)
+        network = accounts.network_address(
+            self.client_address[0], ','.join(self.headers.get_all('X-Forwarded-For',[])), TRUSTED_PROXIES
+        )
+        if path != '/api/account/logout' and (
+            not allow('account-auth',30) or not allow('account-auth:'+network,8)
+        ):
+            return self.send_data('{"error":"Too many attempts. Try again in a minute."}',429)
+        try:
+            if path == '/api/account/logout':
+                with connect() as db:
+                    accounts.revoke(db,self.account_token())
+                return self.send_data('{}',headers=(('Set-Cookie',accounts.cookie_header()),))
+            payload = self.read_json()
+            if path == '/api/account/recovery-code':
+                password = payload.get('password')
+                if not isinstance(password,str) or not 1 <= len(password) <= 128:
+                    raise ValueError('Enter your current password.')
+                with connect() as db:
+                    user = accounts.session_user(db,self.account_token())
+                    recovery = accounts.replace_recovery_code(db,user,password) if user else None
+                if not recovery:
+                    return self.send_data('{"error":"Sign in and enter your current password."}',401)
+                return self.send_data(json.dumps({'recovery_code':recovery}))
+            if path == '/api/account/reset':
+                user,password = accounts.credentials(payload,True)
+                with connect() as db:
+                    recovery = accounts.reset_password(db,user,payload.get('recovery_code'),password)
+                if not recovery:
+                    return self.send_data('{"error":"Incorrect username or recovery code."}',401)
+                return self.send_data(json.dumps({'recovery_code':recovery}),
+                                      headers=(('Set-Cookie',accounts.cookie_header()),))
+            creating = path == '/api/account/register'
+            user,password = accounts.credentials(payload,creating)
+            with connect() as db:
+                if creating and not accounts.reserve_signup(db,network,ADMIN):
+                    return self.send_data('{"error":"This network has reached its daily signup limit. Sign in or try again tomorrow (UTC)."}',429)
+                result = accounts.authenticate(db,user,password,creating)
+                if result:
+                    accounts.revoke(db,self.account_token())
+                elif creating:
+                    db.rollback()
+            if not result:
+                message = 'That username is unavailable.' if creating else 'Incorrect username or password.'
+                return self.send_data(json.dumps({'error':message}),409 if creating else 401)
+            token,recovery = result
+            return self.send_data(json.dumps({'recovery_code':recovery} if recovery else {}),
+                                  headers=(('Set-Cookie',accounts.cookie_header(token)),))
+        except ValueError as error:
+            return self.send_data(json.dumps({'error':str(error)}),400)
+        except psycopg.Error:
+            return self.send_data('{}',503)
+
+    def vehicle_profile_request(self,write=False):
+        if not PROFILE_PREVIEW:
+            return self.send_data('{}',404)
+        if write and (self.headers.get_content_type() != 'application/json'
+                      or self.headers.get('Sec-Fetch-Site') == 'cross-site'):
+            return self.send_data('{}',403)
+        try:
+            with connect() as db:
+                user = accounts.session_user(db,self.account_token())
+                if not user:
+                    return self.send_data('{"error":"Sign in to manage your vehicles."}',401)
+                if write:
+                    if not allow('vehicle-profiles:'+user,20):
+                        return self.send_data('{"error":"Please wait before making more profile changes."}',429)
+                    status,body = vehicle_profiles.save(db,user,self.read_json())
+                else:
+                    status,body = 200,{'profiles':vehicle_profiles.list_for_account(db,user)}
+            return self.send_data(json.dumps(body),status)
+        except psycopg.errors.UniqueViolation:
+            return self.send_data('{"error":"A vehicle with that name already exists."}',409)
+        except ValueError as error:
+            return self.send_data(json.dumps({'error':str(error)}),400)
+        except psycopg.Error:
+            return self.send_data('{}',503)
+
     def do_GET(self):
         path=urlparse(self.path).path
         pages={'/':'index.html','/dashboard':'dashboard.html','/privacy':'privacy.html'}
         if path in pages:
             return self.send_data((ROOT/pages[path]).read_bytes(),mime='text/html; charset=utf-8')
+        if path=='/api/vehicle-profiles':
+            return self.vehicle_profile_request()
+        if path=='/api/account':
+            return self.account_status()
+        if path=='/api/road-reports':
+            if not FREE_TIER:
+                return self.send_data('{}',404)
+            try:
+                with connect() as db:
+                    reports = road_reports.recent(db)
+                return self.send_data(json.dumps({'reports':reports}))
+            except psycopg.Error:
+                return self.send_data('{}',503)
         if path=='/health':
             return self.send_data('{"ok":true}')
+        if path=='/api/work-zones':
+            data = work_zones.current()
+            if data is None:
+                return self.send_data('{"error":"Minnesota 511 work-zone data is temporarily unavailable."}',503)
+            return self.send_data(data)
         if path=='/api/maps/status':
-            enabled=ENABLE and self.auth('X-Pilot-Code',CODE)
-            return self.send_data('{"enabled":true}' if enabled else '{}',200 if enabled else 403)
+            status = {'enabled':bool(MAPS_KEY),'access':'account' if FREE_TIER else 'pilot'}
+            if not MAPS_KEY:
+                status['reason'] = 'not_configured'
+            return self.send_data(json.dumps(status))
         if path in ('/api/results','/api/export'):
             if not self.auth('X-Admin-Key',ADMIN):
                 return self.send_data('{}',403)
@@ -119,13 +316,49 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path=urlparse(self.path).path
+        if path in ('/api/account/register','/api/account/login','/api/account/logout',
+                    '/api/account/recovery-code','/api/account/reset'):
+            return self.update_account(path)
+        if path == '/api/vehicle-profiles':
+            return self.vehicle_profile_request(write=True)
+        if path == '/api/road-reports':
+            if not FREE_TIER:
+                return self.send_data('{}',404)
+            if self.headers.get_content_type() != 'application/json':
+                return self.send_data('{}',415)
+            if self.headers.get('Sec-Fetch-Site') == 'cross-site':
+                return self.send_data('{}',403)
+            try:
+                with connect() as db:
+                    user = accounts.session_user(db,self.account_token())
+                    if not user:
+                        return self.send_data('{"error":"Sign in to share a road report."}',401)
+                    report = road_reports.parse_report(self.read_json())
+                    created = road_reports.create(db,user,*report)
+                if not created:
+                    return self.send_data('{"error":"Wait five minutes between reports. You can submit up to five in 24 hours."}',429)
+                return self.send_data('{"received":true}',201)
+            except ValueError as error:
+                return self.send_data(json.dumps({'error':str(error)}),400)
+            except psycopg.Error:
+                return self.send_data('{}',503)
         if path not in ('/api/feedback','/api/maps/geocode','/api/maps/route'):
             return self.send_data('{}',404)
-        if not self.auth('X-Pilot-Code',CODE):
-            return self.send_data('{}',403)
-        if not allow('feedback' if path=='/api/feedback' else 'maps',120 if path=='/api/feedback' else 20):
-            return self.send_data('{}',429)
+        user = None
         try:
+            if not self.auth('X-Pilot-Code',CODE):
+                if not FREE_TIER or path == '/api/feedback':
+                    return self.send_data('{}',403)
+                if self.headers.get_content_type() != 'application/json':
+                    return self.send_data('{}',415)
+                if self.headers.get('Sec-Fetch-Site') == 'cross-site':
+                    return self.send_data('{}',403)
+                with connect() as db:
+                    user = accounts.session_user(db,self.account_token())
+                if not user:
+                    return self.send_data('{"error":"Sign in to use live routing."}',401)
+            if not allow('feedback' if path=='/api/feedback' else 'maps',120 if path=='/api/feedback' else 20):
+                return self.send_data('{}',429)
             p=self.read_json()
             if path=='/api/feedback':
                 p={k:p[k] for k in FIELDS}
@@ -140,69 +373,42 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(p.get('q'), str) or not 1 <= len(p['q']) <= 200:
                     raise ValueError()
 
-                key = os.getenv('ORS_API_KEY', '')
-                if not key:
-                    return self.send_data('{}', 503)
+                if not MAPS_KEY:
+                    return self.send_data(MAPS_UNAVAILABLE,503)
 
                 if not quota():
                     return self.send_data('{}', 429)
 
                 url = 'https://api.heigit.org/pelias/v1/search'
                 params = {
-                    'api_key': key,
+                    'api_key': MAPS_KEY,
                     'text': p['q'],
                     'size': 5
                 }
 
-                with urlopen(url + '?' + urlencode(params), timeout=15) as r:
-                    body = r.read(4_000_001)
-                    if len(body) > 4_000_000:
-                        raise ValueError()
-
-                results = json.loads(body)
-                items = []
-
-                for feature in results.get('features', []):
-                    coords = feature['geometry']['coordinates']
-                    items.append({
-                        'title': feature['properties'].get('label', ''),
-                        'position': {
-                            'lat': coords[1],
-                            'lng': coords[0]
-                        }
-                    })
-
+                with urlopen(url + '?' + urlencode(params), timeout=15) as response:
+                    items = geocode_items(response.read(MAX_GEOCODER_BYTES+1))
+                if items is None:
+                    return self.send_data('{"error":"The mapping provider returned an invalid address search response. Try again shortly."}',502)
                 return self.send_data(json.dumps({'items': items}))
 
             if path == '/api/maps/route':
                 from urllib.request import Request
 
-                key = os.getenv('ORS_API_KEY', '')
-                if not key:
-                    return self.send_data('{}', 503)
+                if not MAPS_KEY:
+                    return self.send_data(MAPS_UNAVAILABLE,503)
 
                 fields = {'origin', 'destination'}
-                if set(p) not in (fields, fields | {'rig'}):
+                if not fields <= p.keys() or p.keys() - fields - {'rig','alternatives'}:
+                    raise ValueError()
+                if 'alternatives' in p and type(p['alternatives']) is not bool:
                     raise ValueError()
 
                 profile = 'driving-car'
                 options = None
                 if 'rig' in p:
-                    rig = p['rig']
-                    bounds = {
-                        'length_ft': (10, 100, 0.3048),
-                        'height_ft': (4, 20, 0.3048),
-                        'width_ft': (3, 20, 0.3048),
-                        'weight_lb': (500, 150000, 0.00045359237)
-                    }
-                    if not isinstance(rig, dict) or set(rig) != set(bounds):
-                        raise ValueError()
-                    restrictions = {}
-                    for name, (low, high, factor) in bounds.items():
-                        value = rig[name]
-                        if type(value) not in (int, float) or not low <= value <= high:
-                            raise ValueError()
-                        restrictions[name.split('_')[0]] = value * factor
+                    rig = vehicle_profiles.parse_rig(p['rig'])
+                    restrictions = vehicle_profiles.provider_restrictions(rig)
                     profile = 'driving-hgv'
                     options = {
                         'vehicle_type': 'hgv',
@@ -222,9 +428,6 @@ class Handler(BaseHTTPRequestHandler):
 
                     coordinates.append([lng, lat])
 
-                if not quota():
-                    return self.send_data('{}', 429)
-
                 url = f'https://api.heigit.org/openrouteservice/v2/directions/{profile}/geojson'
 
                 payload = {
@@ -234,27 +437,49 @@ class Handler(BaseHTTPRequestHandler):
                 if options is not None:
                     payload['options'] = options
 
-                request = Request(
-                    url,
-                    data=json.dumps(payload).encode('utf-8'),
-                    headers={
-                        'Authorization': key,
-                        'Content-Type': 'application/json'
-                    },
-                    method='POST'
-                )
+                if p.get('alternatives'):
+                    payload['alternative_routes'] = {'target_count':2,'share_factor':0.6,'weight_factor':1.4}
 
-                with urlopen(request, timeout=20) as r:
-                    body = r.read(4_000_001)
+                def fetch_route():
+                    request = Request(
+                        url,data=json.dumps(payload).encode('utf-8'),
+                        headers={'Authorization':MAPS_KEY,'Content-Type':'application/json'},method='POST'
+                    )
+                    with urlopen(request, timeout=20) as response:
+                        return response.read(4_000_001)
 
+                with connect() if user else nullcontext() as usage_db:
+                    if user:
+                        remaining = accounts.use_route(usage_db,user)
+                        if remaining is None:
+                            return self.send_data('{"error":"You have used all 3 free routes this month."}',429)
+                    if not quota():
+                        if usage_db:
+                            usage_db.rollback()
+                        return self.send_data('{}',429)
+                    try:
+                        body = fetch_route()
+                    except HTTPError as error:
+                        if error.code != 400 or 'alternative_routes' not in payload:
+                            raise
+                        error.close()
+                        del payload['alternative_routes']
+                        if not quota():
+                            if usage_db:
+                                usage_db.rollback()
+                            return self.send_data('{}',429)
+                        body = fetch_route()
                     if len(body) > 4_000_000:
                         raise ValueError()
-
-                return self.send_data(body)
+                    if usage_db and not valid_route_response(body):
+                        usage_db.rollback()
+                        return self.send_data('{"error":"Mapping provider returned no usable route."}',502)
+                headers = (('X-Routes-Remaining',str(remaining)),) if user else ()
+                return self.send_data(body,headers=headers)
 
             return self.send_data('{}', 404)
 
-        except (ValueError,KeyError,TypeError,UnicodeError):
+        except (ValueError,KeyError,TypeError,UnicodeError,IndexError):
             return self.send_data('{}',400)
         except psycopg.Error:
             return self.send_data('{}',503)
