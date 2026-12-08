@@ -18,7 +18,7 @@ html[data-hs-text=large]{font-size:20px}html[data-hs-text=xlarge]{font-size:24px
 
 <section class="welcome" aria-labelledby="welcomeTitle" id="home">
 <h2 id="welcomeTitle"><span data-hs-key="Where would you like to go?">Where would you like to go?</span></h2>
-<p id="welcomeAccountHint" hidden><span data-hs-key="Sign in or create an account to search addresses and calculate live routes.">Sign in or create an account to search addresses and calculate live routes.</span></p>
+<p id="welcomeAccountHint" hidden><span data-hs-key="Live routes require an account.">Live routes require an account.</span></p>
 <nav aria-label="HorizonScout tools">
   <a id="welcomePlannerLink" href="#planner">
     <span id="welcomePlanTrip" data-hs-key="Plan a trip">Plan a trip</span>
@@ -628,12 +628,129 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
       : 'SIMULATION FAILED. Verify posted clearance independently.';
   };
 
-  if (typeof L === 'undefined') {
+  const hasMap = typeof L !== 'undefined';
+  const accountPanel = $('plannerAccount');
+  const accountForm = $('plannerSignIn');
+  const accountStatus = $('plannerAccountStatus');
+  const allowance = $('plannerAllowance');
+  const signOut = $('plannerSignOut');
+  const resetDetails = $('plannerReset');
+  const resetForm = $('plannerResetForm');
+  const recoveryDetails = $('plannerRecovery');
+  const recoveryForm = $('plannerRecoveryForm');
+  const recoveryResult = $('plannerRecoveryResult');
+  const recoveryValue = $('plannerRecoveryValue');
+  let accountMode = false;
+  let accountState = 'checking';
+  let accountRevision = 0;
+
+  let fullAccessLabel = '';
+  function showAllowance(remaining, limit = 3) {
+    if (remaining === 'unlimited') {
+      allowance.textContent = `${fullAccessLabel || 'Full access'} · No monthly route limit. Service limits still apply.`;
+      return;
+    }
+    allowance.textContent = remaining === 0
+      ? 'You have used all your free routes this month.'
+      : `${remaining} of ${limit} free routes left this month.`;
+  }
+
+  async function refreshAccount() {
+    if (location.protocol === 'file:') return;
+    const revision = ++accountRevision;
+    let account;
+    try {
+      const response = await fetch('/api/account', {cache:'no-store',signal:AbortSignal.timeout(8000)});
+      if (!response.ok) throw Error('Could not check your account. Try again.');
+      account = await response.json();
+      if (typeof account?.enabled !== 'boolean') throw Error('Could not check your account. Try again.');
+    } catch (error) {
+      if (revision !== accountRevision) return;
+      accountState = 'error';
+      if (hasMap) updateRouteButton();
+      throw error;
+    }
+    if (revision !== accountRevision) return;
+    accountMode = account.enabled;
+    accountState = !accountMode ? 'disabled' : account.username ? 'signed-in' : 'signed-out';
+    accountPanel.hidden = !accountMode;
+    accountForm.hidden = Boolean(account.username);
+    const needsSignIn = accountState === 'signed-out';
+    $('welcomeAccountHint').hidden = !needsSignIn;
+    $('welcomePlanTrip').hidden = needsSignIn;
+    $('welcomeSignIn').hidden = !needsSignIn;
+    $('welcomePlannerLink').setAttribute('href',needsSignIn ? '#plannerSignIn' : '#planner');
+    if (hasMap) {
+      reportPanel.hidden = !accountMode;
+      setProfileAccount(accountMode && account.vehicle_profiles ? account.username : null);
+      updateRouteButton();
+    }
+    if (!accountMode) return;
+    signOut.hidden = !account.username;
+    resetDetails.hidden = Boolean(account.username);
+    recoveryDetails.hidden = !account.username;
+    let fleetLink = document.getElementById('fleetPreviewLink');
+    if (!fleetLink) { fleetLink = document.createElement('a'); fleetLink.id = 'fleetPreviewLink'; fleetLink.href = '/fleet'; fleetLink.textContent = 'Open fleet preview'; fleetLink.style.display = 'block'; allowance.insertAdjacentElement('afterend', fleetLink); }
+    fleetLink.hidden = !account.fleet_preview;
+    fleetLink.style.display = account.fleet_preview ? 'block' : 'none';
+    fullAccessLabel = account.owner ? 'Owner access' : account.beta_tester ? 'Beta tester access' : '';
+    if (account.username) showAllowance(fullAccessLabel ? 'unlimited' : account.remaining, account.limit);
+    else allowance.textContent = 'Create an account or sign in for 3 free live routes each month.';
+  }
+
+  async function changeAccount(action, payload) {
+    const buttons = accountPanel.querySelectorAll('button');
+    buttons.forEach(button => { button.disabled = true; });
+    accountStatus.textContent = '';
+    try {
+      const response = await fetch('/api/account/' + action, {
+        method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)
+      });
+      const result = await response.json();
+      if (!response.ok) throw Error(result.error || 'Could not update your account.');
+      accountForm.reset();
+      resetForm.reset();
+      recoveryForm.reset();
+      resetDetails.open = recoveryDetails.open = false;
+      if (hasMap) clearRoute();
+      recoveryValue.value = result.recovery_code || '';
+      recoveryResult.hidden = !result.recovery_code;
+      if (action === 'reset') accountStatus.textContent = 'Password reset. Save the new recovery code, then sign in.';
+      await refreshAccount();
+    } catch (error) {
+      accountStatus.textContent = error.message;
+    } finally {
+      buttons.forEach(button => { button.disabled = false; });
+    }
+  }
+
+  accountForm.onsubmit = event => {
+    event.preventDefault();
+    const action = event.submitter?.value === 'register' ? 'register' : 'login';
+    changeAccount(action, {username:$('plannerUser').value, password:$('plannerPassword').value});
+  };
+  signOut.onclick = () => changeAccount('logout', {});
+  resetForm.onsubmit = event => {
+    event.preventDefault();
+    changeAccount('reset', {username:$('plannerResetUser').value,
+      recovery_code:$('plannerResetCode').value, password:$('plannerNewPassword').value});
+  };
+  recoveryForm.onsubmit = event => {
+    event.preventDefault();
+    changeAccount('recovery-code', {password:$('plannerCurrentPassword').value});
+  };
+  $('plannerRecoveryDone').onclick = () => {
+    recoveryValue.value = '';
+    recoveryResult.hidden = true;
+  };
+
+  if (!hasMap) {
     mapsAvailability.textContent = 'The map could not load. Reload the page to retry. The practice drive and bridge simulations are available.';
     $('originButton').disabled = true;
     $('destinationButton').disabled = true;
     $('showPilotHazard').disabled = true;
     loadBridgeSample.disabled = true;
+    refreshAccount().catch(() => {});
     return;
   }
   const scoutMap = L.map('horizon-map').setView([44.9778, -93.2650], 11);
@@ -710,111 +827,10 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
   let sendingReport = false;
   let reportRefresh = 0;
 
-  const accountPanel = $('plannerAccount');
-  const accountForm = $('plannerSignIn');
-  const accountStatus = $('plannerAccountStatus');
-  const allowance = $('plannerAllowance');
-  const signOut = $('plannerSignOut');
-  const resetDetails = $('plannerReset');
-  const resetForm = $('plannerResetForm');
-  const recoveryDetails = $('plannerRecovery');
-  const recoveryForm = $('plannerRecoveryForm');
-  const recoveryResult = $('plannerRecoveryResult');
-  const recoveryValue = $('plannerRecoveryValue');
-  let accountMode = false;
-  let accountState = 'checking';
   let mapState = 'checking';
   let mapAccess;
   const mapCode = $('mapCode');
 
-  let fullAccessLabel = '';
-  function showAllowance(remaining, limit = 3) {
-    if (remaining === 'unlimited') {
-      allowance.textContent = `${fullAccessLabel || 'Full access'} · No monthly route limit. Service limits still apply.`;
-      return;
-    }
-    allowance.textContent = remaining === 0
-      ? 'You have used all your free routes this month.'
-      : `${remaining} of ${limit} free routes left this month.`;
-  }
-
-  async function refreshAccount() {
-    if (location.protocol === 'file:') return;
-    let account;
-    try {
-      const response = await fetch('/api/account', {cache:'no-store',signal:AbortSignal.timeout(8000)});
-      if (!response.ok) throw Error('Could not check your account. Try again.');
-      account = await response.json();
-    } catch (error) {
-      accountState = 'error';
-      updateRouteButton();
-      throw error;
-    }
-    accountState = !account.enabled ? 'disabled' : account.username ? 'signed-in' : 'signed-out';
-    updateRouteButton();
-    if (!account.enabled) return;
-    accountMode = true;
-    accountPanel.hidden = false;
-    reportPanel.hidden = false;
-    accountForm.hidden = Boolean(account.username);
-    signOut.hidden = !account.username;
-    resetDetails.hidden = Boolean(account.username);
-    recoveryDetails.hidden = !account.username;
-    setProfileAccount(account.vehicle_profiles ? account.username : null);
-    let fleetLink = document.getElementById('fleetPreviewLink');
-    if (!fleetLink) { fleetLink = document.createElement('a'); fleetLink.id = 'fleetPreviewLink'; fleetLink.href = '/fleet'; fleetLink.textContent = 'Open fleet preview'; fleetLink.style.display = 'block'; allowance.insertAdjacentElement('afterend', fleetLink); }
-    fleetLink.hidden = !account.fleet_preview;
-    fleetLink.style.display = account.fleet_preview ? 'block' : 'none';
-    fullAccessLabel = account.owner ? 'Owner access' : account.beta_tester ? 'Beta tester access' : '';
-    if (account.username) showAllowance(fullAccessLabel ? 'unlimited' : account.remaining, account.limit);
-    else allowance.textContent = 'Create an account or sign in for 3 free live routes each month.';
-  }
-
-  async function changeAccount(action, payload) {
-    const buttons = accountPanel.querySelectorAll('button');
-    buttons.forEach(button => { button.disabled = true; });
-    accountStatus.textContent = '';
-    try {
-      const response = await fetch('/api/account/' + action, {
-        method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)
-      });
-      const result = await response.json();
-      if (!response.ok) throw Error(result.error || 'Could not update your account.');
-      accountForm.reset();
-      resetForm.reset();
-      recoveryForm.reset();
-      resetDetails.open = recoveryDetails.open = false;
-      clearRoute();
-      recoveryValue.value = result.recovery_code || '';
-      recoveryResult.hidden = !result.recovery_code;
-      if (action === 'reset') accountStatus.textContent = 'Password reset. Save the new recovery code, then sign in.';
-      await refreshAccount();
-    } catch (error) {
-      accountStatus.textContent = error.message;
-    } finally {
-      buttons.forEach(button => { button.disabled = false; });
-    }
-  }
-
-  accountForm.onsubmit = event => {
-    event.preventDefault();
-    const action = event.submitter?.value === 'register' ? 'register' : 'login';
-    changeAccount(action, {username:$('plannerUser').value, password:$('plannerPassword').value});
-  };
-  signOut.onclick = () => changeAccount('logout', {});
-  resetForm.onsubmit = event => {
-    event.preventDefault();
-    changeAccount('reset', {username:$('plannerResetUser').value,
-      recovery_code:$('plannerResetCode').value, password:$('plannerNewPassword').value});
-  };
-  recoveryForm.onsubmit = event => {
-    event.preventDefault();
-    changeAccount('recovery-code', {password:$('plannerCurrentPassword').value});
-  };
-  $('plannerRecoveryDone').onclick = () => {
-    recoveryValue.value = '';
-    recoveryResult.hidden = true;
-  };
   function canUseMaps() {
     if (mapState !== 'ready') return false;
     return mapAccess === 'account' ? accountState === 'signed-in' : Boolean(mapCode.value.trim());
@@ -848,11 +864,6 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
   }
 
   function showMapAvailability() {
-    const needsSignIn = mapState === 'ready' && mapAccess === 'account' && accountState === 'signed-out';
-    $('welcomeAccountHint').hidden = !needsSignIn;
-    $('welcomePlanTrip').hidden = needsSignIn;
-    $('welcomeSignIn').hidden = !needsSignIn;
-    $('welcomePlannerLink').setAttribute('href',needsSignIn ? '#plannerSignIn' : '#planner');
     $('livePlannerInstructions').hidden = !canUseMaps();
     const messages = {
       checking:'Checking live mapping…',
