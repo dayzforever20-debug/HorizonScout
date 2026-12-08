@@ -1,13 +1,13 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0c2028"><title>HorizonScout | Driver demo</title><style>
-*{box-sizing:border-box}body{margin:0;background:#0c2028;color:#eef8f6;font:16px system-ui,sans-serif}main{max-width:510px;margin:auto;padding:14px 16px 28px}header{display:flex;gap:12px;align-items:center;margin-bottom:14px}h1{font-size:25px;letter-spacing:-.7px;margin:0}h2{font-size:17px;margin:0 0 10px}small,.muted{color:#a9c5c7;font-size:13px;line-height:1.45}label{display:block;font-weight:650;font-size:13px;margin:0 0 6px}select,button,textarea{font:inherit;width:100%;border-radius:12px;min-height:47px}select,textarea{color:#eef8f6;background:#18333e;border:1px solid #45626b;padding:10px}button{cursor:pointer;background:#6ce5c7;border:0;font-weight:750;color:#102b2b;padding:11px}button.secondary{color:#e9faf7;background:#18333e;border:1px solid #45626b}button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #ffc475;outline-offset:2px}.map{margin:12px 0 8px;border-radius:16px;overflow:hidden;border:1px solid #3b5d60}.map svg{display:block;width:100%}.route{display:flex;gap:10px;align-items:center;border:1px solid #45626b;background:#142c36;border-radius:12px;padding:10px;margin:8px 0;cursor:pointer}.route:has(input:checked){border:2px solid #6ce5c7;padding:9px}.route input{accent-color:#6ce5c7;min-width:18px;height:18px}.route strong{display:block}.amber{color:#ffc475}.panel{padding:13px;background:#142c36;border-radius:14px;margin:12px 0;border:1px solid #36515b}.actions{display:grid;gap:8px}.fine{font-size:12px;line-height:1.5;color:#a9c5c7;margin:14px 0}.pill{font-size:11px;font-weight:800;color:#ffd69a;background:#4b3a24;padding:5px 8px;border-radius:6px;display:inline-block}.metrics{display:flex;justify-content:space-between;gap:10px;margin:8px 0}.metrics span{font-size:13px;color:#a9c5c7}.metrics b{color:#eef8f6}.feedback{display:grid;gap:9px}.feedback label{margin:0}.notice{padding:8px 0;color:#6ce5c7;font-size:13px;min-height:18px}textarea{resize:vertical;min-height:84px}details summary{cursor:pointer;padding:5px 0;font-weight:700}button:disabled{opacity:.5;cursor:default}#reportPin{display:none}input[type=password],input[type=number]{font:inherit;color:#eef8f6;background:#18333e;border:1px solid #45626b;border-radius:12px;width:100%;padding:10px;min-height:46px}.dims{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fine a{color:#6ce5c7}#fitWarning{margin:8px 0;color:#ffc475}</style></head><body><main>
-<header><svg style="width:43px;flex:none" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="#18333e" stroke="#6ce5c7" stroke-width="2"/><path d="M31 11 27 28 15 37 20 20Z" fill="#6ce5c7"/><path d="M24 5V9M24 39V43M5 24H9M39 24H43" stroke="#6ce5c7" stroke-width="2"/></svg><div><h1>HorizonScout</h1><small>Real drivers. Real routes. Safer routes.</small></div></header>
+*{box-sizing:border-box}body{margin:0;background:#0c2028;color:#eef8f6;font:16px system-ui,sans-serif}main{max-width:510px;margin:auto;padding:14px 16px 28px}header{display:flex;gap:12px;align-items:center;margin-bottom:14px}h1{font-size:25px;letter-spacing:-.7px;margin:0}h2{font-size:17px;margin:0 0 10px}small,.muted{color:#a9c5c7;font-size:13px;line-height:1.45}label{display:block;font-weight:650;font-size:13px;margin:0 0 6px}select,button,textarea{font:inherit;width:100%;border-radius:12px;min-height:47px}select,textarea{color:#eef8f6;background:#18333e;border:1px solid #45626b;padding:10px}button{cursor:pointer;background:#6ce5c7;border:0;font-weight:750;color:#102b2b;padding:11px}button.secondary{color:#e9faf7;background:#18333e;border:1px solid #45626b}button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #ffc475;outline-offset:2px}.map{margin:12px 0 8px;border-radius:16px;overflow:hidden;border:1px solid #3b5d60}.map svg{display:block;width:100%}.route{display:flex;gap:10px;align-items:center;border:1px solid #45626b;background:#142c36;border-radius:12px;padding:10px;margin:8px 0;cursor:pointer}.route:has(input:checked){border:2px solid #6ce5c7;padding:9px}.route input{accent-color:#6ce5c7;min-width:18px;height:18px}.route strong{display:block}.amber{color:#ffc475}.panel{padding:13px;background:#142c36;border-radius:14px;margin:12px 0;border:1px solid #36515b}.actions{display:grid;gap:8px}.fine{font-size:12px;line-height:1.5;color:#a9c5c7;margin:14px 0}.pill{font-size:11px;font-weight:800;color:#ffd69a;background:#4b3a24;padding:5px 8px;border-radius:6px;display:inline-block}.metrics{display:flex;justify-content:space-between;gap:10px;margin:8px 0}.metrics span{font-size:13px;color:#a9c5c7}.metrics b{color:#eef8f6}.feedback{display:grid;gap:9px}.feedback label{margin:0}.notice{padding:8px 0;color:#6ce5c7;font-size:13px;min-height:18px}textarea{resize:vertical;min-height:84px}details summary{cursor:pointer;padding:5px 0;font-weight:700}button:disabled{opacity:.5;cursor:default}#reportPin{display:none}input[type=password],input[type=number]{font:inherit;color:#eef8f6;background:#18333e;border:1px solid #45626b;border-radius:12px;width:100%;padding:10px;min-height:46px}.dims{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fine a{color:#6ce5c7}#fitWarning{margin:8px 0;color:#ffc475}</style><style>#hsLanguageBar{border:1px solid #45626b;border-radius:12px;padding:12px;margin:12px 0;background:#142c36;color:#eef8f6}#hsLanguageBar select{width:100%;max-width:320px}#hsLanguageBar p{margin:8px 0 0;font-size:14px;line-height:1.45}[data-hs-bilingual]{white-space:pre-line}.hs-local-status{font-size:14px;line-height:1.45;margin:4px 0 8px;color:#eef8f6}.hs-local-status[data-safety]{color:#ffc475}.hs-local-status[hidden]{display:none!important}</style></head><body><main>
+<header><svg style="width:43px;flex:none" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="#18333e" stroke="#6ce5c7" stroke-width="2"/><path d="M31 11 27 28 15 37 20 20Z" fill="#6ce5c7"/><path d="M24 5V9M24 39V43M5 24H9M39 24H43" stroke="#6ce5c7" stroke-width="2"/></svg><div><h1>HorizonScout</h1><small><span data-hs-key="Real drivers. Real routes. Safer routes.">Real drivers. Real routes. Safer routes.</span></small></div></header>
 
 <section class="welcome" aria-labelledby="welcomeTitle">
-  <h2 id="welcomeTitle">Plan the route for the vehicle you drive.</h2>
-  <p>Check a route before you head out, with vehicle dimensions, the Minnesota low-bridge pilot, and recent Minnesota road reports.</p>
+  <h2 id="welcomeTitle"><span data-hs-key="Plan the route for the vehicle you drive.">Plan the route for the vehicle you drive.</span></h2>
+  <p><span data-hs-key="Check a route before you head out, with vehicle dimensions, the Minnesota low-bridge pilot, and recent Minnesota road reports.">Check a route before you head out, with vehicle dimensions, the Minnesota low-bridge pilot, and recent Minnesota road reports.</span></p>
   <nav aria-label="HorizonScout tools">
-    <a href="#planner">Plan a route</a>
-    <a class="secondary" href="#practice">Try the practice drive</a>
+    <a href="#planner"><span data-hs-key="Plan a route">Plan a route</span></a>
+    <a class="secondary" href="#practice"><span data-hs-key="Try the practice drive">Try the practice drive</span></a>
   </nav>
 </section>
 
@@ -17,191 +17,191 @@
 
 
 <section id="planner" aria-labelledby="plannerTitle">
-  <h2 id="plannerTitle">HorizonScout Live Route Planner</h2>
-  <p class="muted">Search for both locations, select the results, then choose your vehicle.</p>
+  <h2 id="plannerTitle"><span data-hs-key="HorizonScout Live Route Planner">HorizonScout Live Route Planner</span></h2>
+  <p class="muted"><span data-hs-key="Search for both locations, select the results, then choose your vehicle.">Search for both locations, select the results, then choose your vehicle.</span></p>
   <div class="planner-grid">
   <div class="panel" id="livePlanner">
     <p id="mapsAvailability" role="status">Checking live mapping…</p>
-    <button id="retryMapStatus" type="button" class="secondary" hidden>Check live mapping again</button>
+    <button id="retryMapStatus" type="button" class="secondary" hidden><span data-hs-key="Check live mapping again">Check live mapping again</span></button>
     <div id="plannerAccount" hidden>
-      <h3>Free live route checks</h3>
+      <h3><span data-hs-key="Free live route checks">Free live route checks</span></h3>
       <p id="plannerAllowance">Create an account or sign in for 3 free live routes each month.</p>
       <form id="plannerSignIn">
-        <label for="plannerUser">Username</label>
+        <label for="plannerUser"><span data-hs-key="Username">Username</span></label>
         <input id="plannerUser" autocomplete="username" required minlength="3" maxlength="32">
-        <label for="plannerPassword">Password</label>
+        <label for="plannerPassword"><span data-hs-key="Password">Password</span></label>
         <input id="plannerPassword" type="password" autocomplete="current-password" required maxlength="128">
-        <button type="submit">Sign in</button>
-        <button type="submit" value="register" class="secondary">Create free account</button>
+        <button type="submit"><span data-hs-key="Sign in">Sign in</span></button>
+        <button type="submit" value="register" class="secondary"><span data-hs-key="Create free account">Create free account</span></button>
       </form>
-      <button id="plannerSignOut" type="button" class="secondary" hidden>Sign out</button>
+      <button id="plannerSignOut" type="button" class="secondary" hidden><span data-hs-key="Sign out">Sign out</span></button>
       <details id="plannerReset">
-        <summary>Forgot your password?</summary>
+        <summary><span data-hs-key="Forgot your password?">Forgot your password?</span></summary>
         <form id="plannerResetForm">
-          <label for="plannerResetUser">Account username</label>
+          <label for="plannerResetUser"><span data-hs-key="Account username">Account username</span></label>
           <input id="plannerResetUser" autocomplete="username" required maxlength="32">
-          <label for="plannerResetCode">Your recovery code</label>
+          <label for="plannerResetCode"><span data-hs-key="Your recovery code">Your recovery code</span></label>
           <input id="plannerResetCode" type="password" autocomplete="off" required maxlength="80">
-          <label for="plannerNewPassword">New password</label>
+          <label for="plannerNewPassword"><span data-hs-key="New password">New password</span></label>
           <input id="plannerNewPassword" type="password" autocomplete="new-password" required minlength="12" maxlength="128">
-          <button type="submit">Reset password</button>
+          <button type="submit"><span data-hs-key="Reset password">Reset password</span></button>
         </form>
       </details>
       <details id="plannerRecovery" hidden>
-        <summary>Get a new recovery code</summary>
+        <summary><span data-hs-key="Get a new recovery code">Get a new recovery code</span></summary>
         <form id="plannerRecoveryForm">
-          <label for="plannerCurrentPassword">Current password</label>
+          <label for="plannerCurrentPassword"><span data-hs-key="Current password">Current password</span></label>
           <input id="plannerCurrentPassword" type="password" autocomplete="current-password" required maxlength="128">
-          <button type="submit">Replace recovery code</button>
+          <button type="submit"><span data-hs-key="Replace recovery code">Replace recovery code</span></button>
         </form>
       </details>
       <div id="plannerRecoveryResult" hidden>
-        <label for="plannerRecoveryValue">Save this one-time recovery code</label>
+        <label for="plannerRecoveryValue"><span data-hs-key="Save this one-time recovery code">Save this one-time recovery code</span></label>
         <input id="plannerRecoveryValue" readonly autocomplete="off">
-        <small>Your password manager is a good place to keep it. This code is shown once.</small>
-        <button id="plannerRecoveryDone" type="button" class="secondary">I saved it</button>
+        <small><span data-hs-key="Your password manager is a good place to keep it. This code is shown once.">Your password manager is a good place to keep it. This code is shown once.</span></small>
+        <button id="plannerRecoveryDone" type="button" class="secondary"><span data-hs-key="I saved it">I saved it</span></button>
       </div>
       <small id="plannerAccountStatus" role="status"></small>
     </div>
     <div id="plannerPilotCode" hidden>
-      <label for="mapCode">Pilot invitation code</label>
-      <input id="mapCode" type="password" autocomplete="off" placeholder="Enter pilot code">
+      <label for="mapCode"><span data-hs-key="Pilot invitation code">Pilot invitation code</span></label>
+      <input id="mapCode" type="password" autocomplete="off" placeholder="Enter pilot code" data-hs-placeholder="Enter pilot code">
     </div>
     <fieldset class="planner-fields">
-    <legend>Start and destination</legend>
-    <label for="originSearch">Starting location</label>
-    <input id="originSearch" type="search" disabled maxlength="200" placeholder="Enter starting address or city">
-    <button id="originButton" type="button" disabled>Find Starting Location</button>
+    <legend><span data-hs-key="Start and destination">Start and destination</span></legend>
+    <label for="originSearch"><span data-hs-key="Starting location">Starting location</span></label>
+    <input id="originSearch" type="search" disabled maxlength="200" placeholder="Enter starting address or city" data-hs-placeholder="Enter starting address or city">
+    <button id="originButton" type="button" disabled><span data-hs-key="Find Starting Location">Find Starting Location</span></button>
     <small id="originStatus" role="status"></small>
     <div id="originResults" class="search-results"></div>
     <p id="originLabel" class="muted">Start: Not selected</p>
-    <label for="destinationSearch">Destination</label>
-    <input id="destinationSearch" type="search" disabled maxlength="200" placeholder="Enter address, city or business">
-    <button id="destinationButton" type="button" disabled>Find Destination</button>
+    <label for="destinationSearch"><span data-hs-key="Destination">Destination</span></label>
+    <input id="destinationSearch" type="search" disabled maxlength="200" placeholder="Enter address, city or business" data-hs-placeholder="Enter address, city or business">
+    <button id="destinationButton" type="button" disabled><span data-hs-key="Find Destination">Find Destination</span></button>
     <small id="destinationStatus" role="status"></small>
     <div id="destinationResults" class="search-results"></div>
     <p id="destinationLabel" class="muted">Destination: Not selected</p>
-    <button id="swapLocations" type="button" class="secondary" disabled>Swap start and destination</button>
+    <button id="swapLocations" type="button" class="secondary" disabled><span data-hs-key="Swap start and destination">Swap start and destination</span></button>
     </fieldset>
     <fieldset class="planner-fields">
-    <legend>Vehicle</legend>
-    <label for="liveRouteMode">Vehicle type</label>
+    <legend><span data-hs-key="Vehicle">Vehicle</span></legend>
+    <label for="liveRouteMode"><span data-hs-key="Vehicle type">Vehicle type</span></label>
     <select id="liveRouteMode" aria-describedby="vehicleHelp">
-      <option value="car">Standard car (no trailer)</option>
-      <option value="trailer">Truck or truck and trailer</option>
-      <option value="delivery">Delivery vehicle (general)</option>
-      <option value="cargo_van">Cargo van</option>
-      <option value="box_truck">Box truck</option>
-      <option value="step_van">Step van / parcel truck</option>
-      <option value="electric_van">Electric delivery van</option>
-      <option value="electric_box_truck">Electric box truck</option>
-      <option value="winter">Plow or winter maintenance truck</option>
+      <option value="car" data-hs-key="Standard car (no trailer)">Standard car (no trailer)</option>
+      <option value="trailer" data-hs-key="Truck or truck and trailer">Truck or truck and trailer</option>
+      <option value="delivery" data-hs-key="Delivery vehicle (general)">Delivery vehicle (general)</option>
+      <option value="cargo_van" data-hs-key="Cargo van">Cargo van</option>
+      <option value="box_truck" data-hs-key="Box truck">Box truck</option>
+      <option value="step_van" data-hs-key="Step van / parcel truck">Step van / parcel truck</option>
+      <option value="electric_van" data-hs-key="Electric delivery van">Electric delivery van</option>
+      <option value="electric_box_truck" data-hs-key="Electric box truck">Electric box truck</option>
+      <option value="winter" data-hs-key="Plow or winter maintenance truck">Plow or winter maintenance truck</option>
     </select>
     <p id="vehicleHelp" class="muted"></p>
     <details id="vehicleProfiles" hidden>
-      <summary>Saved vehicles</summary>
-      <label for="vehicleProfilePicker">Saved vehicle</label>
-      <select id="vehicleProfilePicker"><option value="">Choose a vehicle</option></select>
-      <button id="loadVehicleProfile" class="secondary" type="button" disabled>Load vehicle</button>
-      <label for="vehicleProfileName">Profile name</label>
-      <input id="vehicleProfileName" type="text" autocomplete="off" maxlength="48" placeholder="e.g. Delivery van">
-      <button id="saveVehicleProfile" type="button" disabled>Save current vehicle</button>
-      <button id="updateVehicleProfile" class="secondary" type="button" disabled>Update selected vehicle</button>
-      <button id="deleteVehicleProfile" class="secondary" type="button" disabled>Delete selected vehicle</button>
+      <summary><span data-hs-key="Saved vehicles">Saved vehicles</span></summary>
+      <label for="vehicleProfilePicker"><span data-hs-key="Saved vehicle">Saved vehicle</span></label>
+      <select id="vehicleProfilePicker"><option value="" data-hs-key="Choose a vehicle">Choose a vehicle</option></select>
+      <button id="loadVehicleProfile" class="secondary" type="button" disabled><span data-hs-key="Load vehicle">Load vehicle</span></button>
+      <label for="vehicleProfileName"><span data-hs-key="Profile name">Profile name</span></label>
+      <input id="vehicleProfileName" type="text" autocomplete="off" maxlength="48" placeholder="e.g. Delivery van" data-hs-placeholder="e.g. Delivery van">
+      <button id="saveVehicleProfile" type="button" disabled><span data-hs-key="Save current vehicle">Save current vehicle</span></button>
+      <button id="updateVehicleProfile" class="secondary" type="button" disabled><span data-hs-key="Update selected vehicle">Update selected vehicle</span></button>
+      <button id="deleteVehicleProfile" class="secondary" type="button" disabled><span data-hs-key="Delete selected vehicle">Delete selected vehicle</span></button>
       <p id="vehicleProfileStatus" class="muted" role="status"></p>
     </details>
     <div id="liveRigFields" hidden>
-      <p class="muted">Enter the full loaded length, height, width and weight, including any trailer, hitch, mounted equipment or plow blade in its travel position.</p>
+      <p class="muted"><span data-hs-key="Enter the full loaded length, height, width and weight, including any trailer, hitch, mounted equipment or plow blade in its travel position." data-hs-bilingual="1">Enter the full loaded length, height, width and weight, including any trailer, hitch, mounted equipment or plow blade in its travel position.</span></p>
       <div class="dims">
-        <label for="liveLength">Overall length (ft)
+        <label for="liveLength"><span data-hs-key="Overall length (ft)">Overall length (ft)</span>
           <input id="liveLength" type="number" min="10" max="100" step="any" inputmode="decimal" placeholder="e.g. 42" required>
         </label>
-        <label for="liveHeight">Overall height (ft)
+        <label for="liveHeight"><span data-hs-key="Overall height (ft)">Overall height (ft)</span>
           <input id="liveHeight" type="number" min="4" max="20" step="any" inputmode="decimal" placeholder="e.g. 10" required>
         </label>
-        <label for="liveWidth">Overall width (ft)
+        <label for="liveWidth"><span data-hs-key="Overall width (ft)">Overall width (ft)</span>
           <input id="liveWidth" type="number" min="3" max="20" step="any" inputmode="decimal" placeholder="e.g. 8.5" required>
         </label>
-        <label for="liveWeight">Combined loaded weight (lb)
+        <label for="liveWeight"><span data-hs-key="Combined loaded weight (lb)">Combined loaded weight (lb)</span>
           <input id="liveWeight" type="number" min="500" max="150000" step="any" inputmode="decimal" placeholder="e.g. 12000" required>
         </label>
       </div>
-      <p class="fine amber">Uses the mapping provider’s truck profile. Verify posted limits, axle loads and turning clearance independently.</p>
+      <p class="fine amber"><span data-hs-key="Uses the mapping provider’s truck profile. Verify posted limits, axle loads and turning clearance independently." data-hs-bilingual="1">Uses the mapping provider’s truck profile. Verify posted limits, axle loads and turning clearance independently.</span></p>
     </div>
     </fieldset>
     <details class="panel" id="evPanel">
-      <summary>⚡ EV charging stations</summary>
-      <p class="muted">Select a start or destination above, then search nearby public charging stations. No subscription required.</p>
-      <label for="evNear">Search near</label><select id="evNear"><option value="origin">Starting location</option><option value="destination">Destination</option></select>
-      <label for="evConnector">Vehicle connector</label><select id="evConnector"><option value="all">All connector types</option><option value="J1772">J1772 (AC)</option><option value="J1772COMBO">CCS (DC)</option><option value="TESLA">NACS / J3400</option><option value="CHADEMO">CHAdeMO (DC)</option><option value="J3271">MCS (DC)</option></select>
-      <label for="evLevel">Charging type</label><select id="evLevel"><option value="all">Any charging level</option><option value="2">Level 2</option><option value="dc_fast">DC fast charging</option></select>
-      <label for="evRadius">Search radius (miles)</label><select id="evRadius"><option value="5">5 miles</option><option value="10" selected>10 miles</option><option value="25">25 miles</option><option value="50">50 miles</option></select>
-      <button type="button" id="evSearch">Find charging stations</button><button type="button" class="secondary" id="evClear">Clear charging results</button>
+      <summary><span data-hs-key="⚡ EV charging stations">⚡ EV charging stations</span></summary>
+      <p class="muted"><span data-hs-key="Select a start or destination above, then search nearby public charging stations. No subscription required.">Select a start or destination above, then search nearby public charging stations. No subscription required.</span></p>
+      <label for="evNear"><span data-hs-key="Search near">Search near</span></label><select id="evNear"><option value="origin" data-hs-key="Starting location">Starting location</option><option value="destination" data-hs-key="Destination">Destination</option></select>
+      <label for="evConnector"><span data-hs-key="Vehicle connector">Vehicle connector</span></label><select id="evConnector"><option value="all" data-hs-key="All connector types">All connector types</option><option value="J1772">J1772 (AC)</option><option value="J1772COMBO">CCS (DC)</option><option value="TESLA">NACS / J3400</option><option value="CHADEMO">CHAdeMO (DC)</option><option value="J3271">MCS (DC)</option></select>
+      <label for="evLevel"><span data-hs-key="Charging type">Charging type</span></label><select id="evLevel"><option value="all" data-hs-key="Any charging level">Any charging level</option><option value="2" data-hs-key="Level 2">Level 2</option><option value="dc_fast" data-hs-key="DC fast charging">DC fast charging</option></select>
+      <label for="evRadius"><span data-hs-key="Search radius (miles)">Search radius (miles)</span></label><select id="evRadius"><option value="5" data-hs-key="5 miles">5 miles</option><option value="10" selected data-hs-key="10 miles">10 miles</option><option value="25" data-hs-key="25 miles">25 miles</option><option value="50" data-hs-key="50 miles">50 miles</option></select>
+      <button type="button" id="evSearch"><span data-hs-key="Find charging stations">Find charging stations</span></button><button type="button" class="secondary" id="evClear"><span data-hs-key="Clear charging results">Clear charging results</span></button>
       <p id="evStatus" role="status"></p><div id="evResults"></div>
-      <p class="fine amber">Directory data, not live occupancy. Connector and charging-level filters are station-level, not a guarantee of compatibility at a specific port. Verify access hours, working ports, vehicle clearance, plug compatibility, charging costs and remaining battery range before travel. Distances are straight-line estimates, not driving distances. No automatic charging detours or battery readings yet.</p>
-      <p class="fine">Source: <a href="https://afdc.energy.gov/stations/" target="_blank" rel="noopener noreferrer">US DOE Alternative Fuels Data Center</a>. Searching sends the selected coordinates and filters to the directory provider. <a href="/privacy">Privacy notice</a>.</p>
+      <p class="fine amber"><span data-hs-key="Directory data, not live occupancy. Connector and charging-level filters are station-level, not a guarantee of compatibility at a specific port. Verify access hours, working ports, vehicle clearance, plug compatibility, charging costs and remaining battery range before travel. Distances are straight-line estimates, not driving distances. No automatic charging detours or battery readings yet." data-hs-bilingual="1">Directory data, not live occupancy. Connector and charging-level filters are station-level, not a guarantee of compatibility at a specific port. Verify access hours, working ports, vehicle clearance, plug compatibility, charging costs and remaining battery range before travel. Distances are straight-line estimates, not driving distances. No automatic charging detours or battery readings yet.</span></p>
+      <p class="fine"><span data-hs-key="Source:">Source:</span> <a href="https://afdc.energy.gov/stations/" target="_blank" rel="noopener noreferrer">US DOE Alternative Fuels Data Center</a><span data-hs-key=". Searching sends the selected coordinates and filters to the directory provider.">. Searching sends the selected coordinates and filters to the directory provider.</span> <a href="/privacy"><span data-hs-key="Privacy notice">Privacy notice</span></a>.</p>
     </details>
-    <label class="compare-toggle"><input type="checkbox" id="compareRoutes" disabled> Compare route options</label>
-    <button id="calculateRoute" type="button" aria-describedby="routeHelp" disabled>Calculate Route</button>
+    <label class="compare-toggle"><input type="checkbox" id="compareRoutes" disabled> <span data-hs-key="Compare route options">Compare route options</span></label>
+    <button id="calculateRoute" type="button" aria-describedby="routeHelp" disabled><span data-hs-key="Calculate Route">Calculate Route</span></button>
     <p id="routeHelp" class="muted">Select a start and destination to calculate a route.</p>
     <p id="routeStatus" role="status"></p>
     <section id="routeChoices" aria-labelledby="routeChoicesTitle" hidden>
-      <h3 id="routeChoicesTitle">Compare routes</h3>
-      <p id="routeChoicesHelp" class="muted">Travel times are estimates without live traffic. Driver reports may be incomplete.</p>
+      <h3 id="routeChoicesTitle"><span data-hs-key="Compare routes">Compare routes</span></h3>
+      <p id="routeChoicesHelp" class="muted"><span data-hs-key="Travel times are estimates without live traffic. Driver reports may be incomplete." data-hs-bilingual="1">Travel times are estimates without live traffic. Driver reports may be incomplete.</span></p>
       <div id="routeChoiceButtons"></div>
     </section>
     <div id="hazardStatus" role="status" aria-live="polite" class="pilot-hazard" hidden></div>
     <section id="workZoneAlerts" hidden aria-labelledby="workZoneTitle">
-      <h3 id="workZoneTitle">Minnesota 511 work zones</h3>
+      <h3 id="workZoneTitle"><span data-hs-key="Minnesota 511 work zones">Minnesota 511 work zones</span></h3>
       <p id="workZoneStatus" role="status"></p>
       <ul id="workZoneList"></ul>
-      <small><a href="https://511mn.org/" target="_blank" rel="noopener noreferrer">Check the official Minnesota 511 map</a></small>
+      <small><a href="https://511mn.org/" target="_blank" rel="noopener noreferrer"><span data-hs-key="Check the official Minnesota 511 map">Check the official Minnesota 511 map</span></a></small>
     </section>
     <section id="routeReports" hidden aria-labelledby="routeReportsTitle">
-      <h3 id="routeReportsTitle">Recent Minnesota driver reports near this route</h3>
+      <h3 id="routeReportsTitle"><span data-hs-key="Recent Minnesota driver reports near this route">Recent Minnesota driver reports near this route</span></h3>
       <p id="narrowStreetAlert" class="pilot-hazard" role="status" hidden></p>
       <p id="routeReportsStatus" role="status"></p>
       <ul id="routeReportsList"></ul>
     </section>
     <fieldset class="planner-fields">
-      <legend>Low-bridge pilot</legend>
-      <p class="muted">Documented underpasses with approximate map locations. Check the lower road and current signs.</p>
-      <label for="pilotBridge">Bridge to view or test</label>
+      <legend><span data-hs-key="Low-bridge pilot">Low-bridge pilot</span></legend>
+      <p class="muted"><span data-hs-key="Documented underpasses with approximate map locations. Check the lower road and current signs." data-hs-bilingual="1">Documented underpasses with approximate map locations. Check the lower road and current signs.</span></p>
+      <label for="pilotBridge"><span data-hs-key="Bridge to view or test">Bridge to view or test</span></label>
       <select id="pilotBridge"></select>
-      <button id="showPilotHazard" type="button">Show selected low-bridge area</button>
-      <button id="loadBridgeSample" type="button" class="secondary" hidden disabled>Load live test trip</button>
-      <button id="testPilotHazard" type="button" class="secondary">Test height warning (simulation)</button>
+      <button id="showPilotHazard" type="button"><span data-hs-key="Show selected low-bridge area">Show selected low-bridge area</span></button>
+      <button id="loadBridgeSample" type="button" class="secondary" hidden disabled><span data-hs-key="Load live test trip">Load live test trip</span></button>
+      <button id="testPilotHazard" type="button" class="secondary"><span data-hs-key="Test height warning (simulation)">Test height warning (simulation)</span></button>
       <p id="hazardTestStatus" role="status" class="muted"></p>
       <small><a id="bridgeSource" target="_blank" rel="noopener noreferrer"></a></small>
     </fieldset>
-    <small>Route estimates only, not a clearance or safety guarantee. Search terms, selected coordinates and trailer measurements (when entered) are sent to the mapping provider. Map tiles are loaded from OpenStreetMap.</small>
+    <small><span data-hs-key="Route estimates only, not a clearance or safety guarantee. Search terms, selected coordinates and trailer measurements (when entered) are sent to the mapping provider. Map tiles are loaded from OpenStreetMap." data-hs-bilingual="1">Route estimates only, not a clearance or safety guarantee. Search terms, selected coordinates and trailer measurements (when entered) are sent to the mapping provider. Map tiles are loaded from OpenStreetMap.</span></small>
   </div>
   <div class="planner-map">
-    <h3 id="mapTitle">Route map</h3>
+    <h3 id="mapTitle"><span data-hs-key="Route map">Route map</span></h3>
     <div id="horizon-map" role="region" aria-labelledby="mapTitle"></div>
-    <p class="official-traffic"><a href="https://511mn.org/" target="_blank" rel="noopener noreferrer">Check the official Minnesota 511 map</a><br>
-      <small>Traffic speeds, closures, cameras and winter road conditions.</small></p>
+    <p class="official-traffic"><a href="https://511mn.org/" target="_blank" rel="noopener noreferrer"><span data-hs-key="Check the official Minnesota 511 map">Check the official Minnesota 511 map</span></a><br>
+      <small><span data-hs-key="Traffic speeds, closures, cameras and winter road conditions.">Traffic speeds, closures, cameras and winter road conditions.</span></small></p>
     <details id="reportPanel" class="panel" hidden>
-      <summary>Report a Minnesota road condition</summary>
+      <summary><span data-hs-key="Report a Minnesota road condition">Report a Minnesota road condition</span></summary>
       <form id="roadReportForm">
-        <p>Choose a condition and select where you saw it while parked. Other drivers will see the report type, approximate location and time.</p>
-        <label for="roadCondition">Road condition</label>
+        <p><span data-hs-key="Choose a condition and select where you saw it while parked. Other drivers will see the report type, approximate location and time." data-hs-bilingual="1">Choose a condition and select where you saw it while parked. Other drivers will see the report type, approximate location and time.</span></p>
+        <label for="roadCondition"><span data-hs-key="Road condition">Road condition</span></label>
         <select id="roadCondition">
-          <option value="ice">Ice or slippery road</option>
-          <option value="snow">Snow-covered road</option>
-          <option value="traffic">Traffic backup</option>
-          <option value="narrow">Narrow street</option>
-          <option value="narrow_parking">Narrow street with cars parked on both sides</option>
-          <option value="hazard">Other road hazard</option>
+          <option value="ice" data-hs-key="Ice or slippery road">Ice or slippery road</option>
+          <option value="snow" data-hs-key="Snow-covered road">Snow-covered road</option>
+          <option value="traffic" data-hs-key="Traffic backup">Traffic backup</option>
+          <option value="narrow" data-hs-key="Narrow street">Narrow street</option>
+          <option value="narrow_parking" data-hs-key="Narrow street with cars parked on both sides">Narrow street with cars parked on both sides</option>
+          <option value="hazard" data-hs-key="Other road hazard">Other road hazard</option>
         </select>
         <fieldset class="planner-fields">
-          <legend>Report location</legend>
-          <button id="pickReportLocation" class="secondary" type="button" aria-pressed="false">Choose a point on the map</button>
-          <button id="useReportOrigin" class="secondary" type="button" disabled>Use selected starting location</button>
-          <button id="useReportDestination" class="secondary" type="button" disabled>Use selected destination</button>
+          <legend><span data-hs-key="Report location">Report location</span></legend>
+          <button id="pickReportLocation" class="secondary" type="button" aria-pressed="false"><span data-hs-key="Choose a point on the map">Choose a point on the map</span></button>
+          <button id="useReportOrigin" class="secondary" type="button" disabled><span data-hs-key="Use selected starting location">Use selected starting location</span></button>
+          <button id="useReportDestination" class="secondary" type="button" disabled><span data-hs-key="Use selected destination">Use selected destination</span></button>
           <p id="reportLocationStatus" class="muted" role="status">No location selected.</p>
         </fieldset>
-        <button id="submitRoadReport" type="submit" disabled>Share road report</button>
+        <button id="submitRoadReport" type="submit" disabled><span data-hs-key="Share road report">Share road report</span></button>
         <p id="roadReportStatus" role="status"></p>
       </form>
     </details>
@@ -1394,12 +1394,12 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
 
 
 <section id="practice" class="practice" aria-labelledby="practiceTitle">
-<h2 id="practiceTitle">Practice drive</h2>
-<p class="muted">Try the controls on a fictional route while parked.</p>
-<label for="rig">Your truck &amp; trailer</label><select id="rig"><option value="work">Work truck &amp; equipment trailer</option><option value="camper">Truck &amp; camper</option><option value="boat">Truck &amp; boat trailer</option><option value="cargo">Truck &amp; enclosed trailer</option></select><details class="panel"><summary>Rig dimensions (ft)</summary><p class="muted">Fictional restrictions only.</p><div class="dims"><label>Overall length<input type="number" id="length" min="10" max="100" step="0.5" value="42"></label><label>Overall height<input type="number" id="height" min="4" max="16" step="0.1" value="10"></label></div></details><p id="fitWarning" role="status"></p><div class="map"><svg viewBox="0 0 340 240" role="img" aria-label="Sample map with two routes to a worksite and a hazard marker"><rect width="340" height="240" fill="#203a3c"/><g fill="#294649"><rect x="12" y="12" width="40" height="216" rx="7"/><rect x="68" y="12" width="40" height="216" rx="7"/><rect x="124" y="12" width="40" height="216" rx="7"/><rect x="180" y="12" width="40" height="216" rx="7"/><rect x="236" y="12" width="40" height="216" rx="7"/><rect x="292" y="12" width="40" height="216" rx="7"/></g><path d="M290 -10 Q230 70 282 145 T285 260" stroke="#376779" stroke-width="28" fill="none"/><path d="M0 45H340 M0 103H340 M0 169H340 M0 218H340 M35 0V240 M110 0V240 M190 0V240 M312 0V240" stroke="#718182" stroke-width="9"/><path d="M35 218V45H190V103H312" stroke="#9daba9" stroke-width="15" fill="none" stroke-linejoin="round"/><path id="shortPath" d="M35 218V169H110V103H312" stroke="#f0ab52" stroke-width="3" stroke-dasharray="6 5" fill="none" stroke-linejoin="round"/><path id="widePath" d="M35 218V45H190V103H312" stroke="#61e6c4" stroke-width="8" fill="none" stroke-linejoin="round"/><circle cx="110" cy="169" r="12" fill="#e3a544"/><text x="110" y="174" text-anchor="middle" fill="#182422" font-weight="bold" font-size="15">!</text><circle cx="312" cy="103" r="12" fill="#b8fbd9" stroke="#14282a" stroke-width="3"/><text x="305" y="82" text-anchor="end" fill="white" font-size="11">Worksite</text><circle id="reportPin" cx="190" cy="103" r="9" fill="#eb7867" stroke="white" stroke-width="2"/><g id="vehicle" transform="translate(35 218)"><circle r="15" fill="#0e252a" stroke="white" stroke-width="2"/><path d="M0 -10 L8 8 L0 4 L-8 8Z" fill="#65e4c4"/></g><text x="12" y="15" font-size="9" fill="white">SAMPLE MAP · NOT LIVE</text></svg></div>
-<label class="route"><input type="radio" name="route" value="wide" checked><span><strong>Scouted route · 24 min</strong><small>Example limits: 65 ft length / 14 ft height</small></span></label><label class="route"><input type="radio" name="route" value="short"><span><strong>Short route · 19 min</strong><small class="amber">Example limits: 35 ft length / 11 ft height</small></span></label>
+<h2 id="practiceTitle"><span data-hs-key="Practice drive">Practice drive</span></h2>
+<p class="muted"><span data-hs-key="Try the controls on a fictional route while parked.">Try the controls on a fictional route while parked.</span></p>
+<label for="rig"><span data-hs-key="Your truck &amp; trailer">Your truck &amp; trailer</span></label><select id="rig"><option value="work" data-hs-key="Work truck &amp; equipment trailer">Work truck &amp; equipment trailer</option><option value="camper" data-hs-key="Truck &amp; camper">Truck &amp; camper</option><option value="boat" data-hs-key="Truck &amp; boat trailer">Truck &amp; boat trailer</option><option value="cargo" data-hs-key="Truck &amp; enclosed trailer">Truck &amp; enclosed trailer</option></select><details class="panel"><summary><span data-hs-key="Rig dimensions (ft)">Rig dimensions (ft)</span></summary><p class="muted"><span data-hs-key="Fictional restrictions only.">Fictional restrictions only.</span></p><div class="dims"><label><span data-hs-key="Overall length">Overall length</span><input type="number" id="length" min="10" max="100" step="0.5" value="42"></label><label><span data-hs-key="Overall height">Overall height</span><input type="number" id="height" min="4" max="16" step="0.1" value="10"></label></div></details><p id="fitWarning" role="status"></p><div class="map"><svg viewBox="0 0 340 240" role="img" aria-label="Sample map with two routes to a worksite and a hazard marker"><rect width="340" height="240" fill="#203a3c"/><g fill="#294649"><rect x="12" y="12" width="40" height="216" rx="7"/><rect x="68" y="12" width="40" height="216" rx="7"/><rect x="124" y="12" width="40" height="216" rx="7"/><rect x="180" y="12" width="40" height="216" rx="7"/><rect x="236" y="12" width="40" height="216" rx="7"/><rect x="292" y="12" width="40" height="216" rx="7"/></g><path d="M290 -10 Q230 70 282 145 T285 260" stroke="#376779" stroke-width="28" fill="none"/><path d="M0 45H340 M0 103H340 M0 169H340 M0 218H340 M35 0V240 M110 0V240 M190 0V240 M312 0V240" stroke="#718182" stroke-width="9"/><path d="M35 218V45H190V103H312" stroke="#9daba9" stroke-width="15" fill="none" stroke-linejoin="round"/><path id="shortPath" d="M35 218V169H110V103H312" stroke="#f0ab52" stroke-width="3" stroke-dasharray="6 5" fill="none" stroke-linejoin="round"/><path id="widePath" d="M35 218V45H190V103H312" stroke="#61e6c4" stroke-width="8" fill="none" stroke-linejoin="round"/><circle cx="110" cy="169" r="12" fill="#e3a544"/><text x="110" y="174" text-anchor="middle" fill="#182422" font-weight="bold" font-size="15">!</text><circle cx="312" cy="103" r="12" fill="#b8fbd9" stroke="#14282a" stroke-width="3"/><text x="305" y="82" text-anchor="end" fill="white" font-size="11">Worksite</text><circle id="reportPin" cx="190" cy="103" r="9" fill="#eb7867" stroke="white" stroke-width="2"/><g id="vehicle" transform="translate(35 218)"><circle r="15" fill="#0e252a" stroke="white" stroke-width="2"/><path d="M0 -10 L8 8 L0 4 L-8 8Z" fill="#65e4c4"/></g><text x="12" y="15" font-size="9" fill="white">SAMPLE MAP · NOT LIVE</text></svg></div>
+<label class="route"><input type="radio" name="route" value="wide" checked><span><strong><span data-hs-key="Scouted route · 24 min">Scouted route · 24 min</span></strong><small><span data-hs-key="Example limits: 65 ft length / 14 ft height">Example limits: 65 ft length / 14 ft height</span></small></span></label><label class="route"><input type="radio" name="route" value="short"><span><strong><span data-hs-key="Short route · 19 min">Short route · 19 min</span></strong><small class="amber"><span data-hs-key="Example limits: 35 ft length / 11 ft height">Example limits: 35 ft length / 11 ft height</span></small></span></label>
 <section class="panel" aria-live="polite"><h2 id="instruction">Ready to navigate</h2><small id="stepLabel">Simulated navigation · 0 of 4 steps</small></section><div class="actions"><button id="drive">Start demo drive</button><button id="hazard" class="secondary" aria-pressed="false">⚠ Report a road hazard</button></div><div id="status" class="notice" role="status"></div>
-<details class="panel" open><summary>Give the developer feedback</summary><form id="feedback" class="feedback"><small>Save feedback locally or submit to the pilot organizer using an invitation code. No account required.</small><label for="rating">How useful would this be at work?</label><select id="rating" required><option value="">Choose rating</option><option value="5">5 · Extremely useful</option><option value="4">4 · Useful</option><option value="3">3 · Somewhat useful</option><option value="2">2 · Not very useful</option><option value="1">1 · Not useful</option></select><label for="comment">What would you change or add?</label><textarea id="comment" maxlength="750" placeholder="Example: jobsite entrances, tight corners, road widths…"></textarea><button type="submit">Save feedback on this device</button><div id="onlinePanel"><label for="code">Pilot invitation code</label><input id="code" type="password" autocomplete="off" placeholder="Code from organizer"><label class="fine"><input type="checkbox" id="consent"> I agree to send my rig type, demo results and feedback to the organizer. <a href="/privacy" target="_blank" rel="noopener">Privacy notice</a>.</label><button type="button" id="send" disabled>Submit saved feedback online</button><small id="connection" role="status"></small></div><button type="button" id="share" class="secondary" disabled>Share feedback with developer</button><button type="button" id="download" class="secondary" disabled>Download feedback file</button><small id="feedbackStatus" role="status"></small></form></details><p class="fine">HorizonScout preview · Not a live GPS, road safety assessment or verified route. Do not operate while driving. No location permissions or personal mapping API key needed. Searches, route coordinates and trailer measurements (when entered) are sent through the pilot server to the mapping provider; map tiles are loaded from OpenStreetMap. Feedback is sent only when you explicitly submit it.</p></section></main>
+<details class="panel" open><summary><span data-hs-key="Give the developer feedback">Give the developer feedback</span></summary><form id="feedback" class="feedback"><small><span data-hs-key="Save feedback locally or submit to the pilot organizer using an invitation code. No account required.">Save feedback locally or submit to the pilot organizer using an invitation code. No account required.</span></small><label for="rating"><span data-hs-key="How useful would this be at work?">How useful would this be at work?</span></label><select id="rating" required><option value="" data-hs-key="Choose rating">Choose rating</option><option value="5" data-hs-key="5 · Extremely useful">5 · Extremely useful</option><option value="4" data-hs-key="4 · Useful">4 · Useful</option><option value="3" data-hs-key="3 · Somewhat useful">3 · Somewhat useful</option><option value="2" data-hs-key="2 · Not very useful">2 · Not very useful</option><option value="1" data-hs-key="1 · Not useful">1 · Not useful</option></select><label for="comment"><span data-hs-key="What would you change or add?">What would you change or add?</span></label><textarea id="comment" maxlength="750" placeholder="Example: jobsite entrances, tight corners, road widths…"></textarea><button type="submit"><span data-hs-key="Save feedback on this device">Save feedback on this device</span></button><div id="onlinePanel"><label for="code"><span data-hs-key="Pilot invitation code">Pilot invitation code</span></label><input id="code" type="password" autocomplete="off" placeholder="Code from organizer"><label class="fine"><input type="checkbox" id="consent"> <span data-hs-key="I agree to send my rig type, demo results and feedback to the organizer." data-hs-bilingual="1">I agree to send my rig type, demo results and feedback to the organizer.</span> <a href="/privacy" target="_blank" rel="noopener"><span data-hs-key="Privacy notice">Privacy notice</span></a>.</label><button type="button" id="send" disabled><span data-hs-key="Submit saved feedback online">Submit saved feedback online</span></button><small id="connection" role="status"></small></div><button type="button" id="share" class="secondary" disabled><span data-hs-key="Share feedback with developer">Share feedback with developer</span></button><button type="button" id="download" class="secondary" disabled><span data-hs-key="Download feedback file">Download feedback file</span></button><small id="feedbackStatus" role="status"></small></form></details><p class="fine"><span data-hs-key="HorizonScout preview · Not a live GPS, road safety assessment or verified route. Do not operate while driving. No location permissions or personal mapping API key needed. Searches, route coordinates and trailer measurements (when entered) are sent through the pilot server to the mapping provider; map tiles are loaded from OpenStreetMap. Feedback is sent only when you explicitly submit it." data-hs-bilingual="1">HorizonScout preview · Not a live GPS, road safety assessment or verified route. Do not operate while driving. No location permissions or personal mapping API key needed. Searches, route coordinates and trailer measurements (when entered) are sent through the pilot server to the mapping provider; map tiles are loaded from OpenStreetMap. Feedback is sent only when you explicitly submit it.</span></p></section></main>
 <script>
 (()=>{const $=id=>document.getElementById(id);let route='wide',step=0,reported=false,record=null;let hosted=false;const newId=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);let session=newId();try{session=localStorage.getItem("hs7session")||session;localStorage.setItem("hs7session",session)}catch{};const points={wide:[[35,218],[35,45],[190,45],[190,103],[312,103]],short:[[35,218],[35,169],[110,169],[110,103],[312,103]]};const labels=['Ready to navigate','Continue along sample road','Approaching intersection','Approaching destination','Arrived at worksite'];function fits(r){const l=Number($('length').value),h=Number($('height').value);return $('length').checkValidity()&&$('height').checkValidity()&&l>0&&h>0&&l<=(r==='wide'?65:35)&&h<=(r==='wide'?14:11)}function render(){$('drive').disabled=!fits(route);$('fitWarning').textContent=!fits('wide')&&!fits('short')?'Neither example route fits these dimensions.':!fits(route)?'Selected example route exceeds your rig limits. Select the other route.':'Selected example route fits the sample dimension limits.';const [x,y]=points[route][step];$('vehicle').setAttribute('transform',`translate(${x} ${y})`);$('widePath').setAttribute('stroke-width',route==='wide'?8:4);$('widePath').setAttribute('stroke',route==='wide'?'#61e6c4':'#73958e');$('shortPath').setAttribute('stroke-width',route==='short'?7:3);$('shortPath').setAttribute('stroke-dasharray',route==='short'?'0':'6 5');$('instruction').textContent=route==='short'&&step===2?'Caution: example tight turn':labels[step];$('stepLabel').textContent=`Simulated navigation · ${step} of 4 steps`;$('drive').textContent=step===0?'Start demo drive':step===4?'Restart demo':'Next navigation step';$('reportPin').style.display=reported?'block':'none';$('hazard').textContent=reported?'Remove example report':'⚠ Report a road hazard';$('hazard').setAttribute('aria-pressed',String(reported));$('status').textContent=reported?'Example hazard pin added. Not shared with other drivers.':''}document.querySelectorAll('[name=route]').forEach(el=>el.addEventListener('change',()=>{route=el.value;step=0;render()}));$('rig').addEventListener('change',()=>{const d={work:[42,10],camper:[48,12],boat:[32,9],cargo:[38,10]}[$('rig').value];$('length').value=d[0];$('height').value=d[1];step=0;render()});['length','height'].forEach(id=>$(id).addEventListener('input',()=>{step=0;render()}));$('drive').onclick=()=>{step=step===4?0:step+1;render()};$('hazard').onclick=()=>{reported=!reported;render()};function ready(){ $('share').disabled=!record;$('download').disabled=!record;$('send').disabled=!record||!hosted||!!record.sent}try{record=JSON.parse(localStorage.getItem('horizonscout_v7_feedback')||'null');if(record){$('rating').value=record.rating;$('comment').value=record.comment;$('feedbackStatus').textContent='Previous saved feedback loaded.'}}catch{}ready();$('feedback').onsubmit=e=>{e.preventDefault();record={id:newId(),session,length:$('length').value,height:$('height').value,timestamp:new Date().toISOString(),rig:$('rig').selectedOptions[0].textContent,route,step,reported,rating:$('rating').value,comment:$('comment').value.trim()};try{localStorage.setItem('horizonscout_v7_feedback',JSON.stringify(record));$('feedbackStatus').textContent='Saved locally. Use Share to send it to the developer.'}catch{$('feedbackStatus').textContent='Feedback ready to share, but this browser blocks local storage.'}ready()};function message(){return `HorizonScout demo feedback\nDate: ${record.timestamp}\nRig: ${record.rig}\nRoute: ${record.route}\nRig size: ${record.length} ft long / ${record.height} ft tall\nDemo steps: ${record.step}/4\nHazard report: ${record.reported?'Yes':'No'}\nUsefulness: ${record.rating}/5\nComments: ${record.comment||'(none)'}`} $('share').onclick=async()=>{try{if(navigator.share){await navigator.share({title:'HorizonScout feedback',text:message()});$('feedbackStatus').textContent='Share completed.'}else if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(message());$('feedbackStatus').textContent='Copied. Paste into a text message or email.'}else{window.prompt('Copy this feedback and send it to the developer:',message())}}catch(e){if(e.name!=='AbortError')$('feedbackStatus').textContent='Sharing unavailable. Use Download feedback file instead.'}};$('download').onclick=()=>{const url=URL.createObjectURL(new Blob([message()],{type:'text/plain'}));const a=document.createElement('a');a.href=url;a.download='HorizonScout-feedback.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)};async function checkHost(){try{const r=await fetch('/health',{cache:'no-store'});hosted=r.ok&&(await r.json()).ok===true}catch{hosted=false}$('connection').textContent=hosted?'Pilot server reachable.':'Offline or standalone preview. Save and share feedback manually.';ready()}if(location.protocol==='file:'){$('onlinePanel').hidden=true}else{checkHost();window.addEventListener('online',checkHost)}$('send').onclick=async()=>{if(!$('consent').checked||!$('code').value.trim()){$('connection').textContent='Enter invitation code and confirm consent.';return}if(!record||record.sent)return;$('send').disabled=true;const sending=record;try{const detail=`Rig: ${sending.length} ft long / ${sending.height} ft tall; route ${sending.route}; steps ${sending.step}/4; hazard ${sending.reported?'yes':'no'}. ${sending.comment||'(no comment)'}`;const r=await fetch('/api/feedback',{method:'POST',headers:{'Content-Type':'application/json','X-Pilot-Code':$('code').value.trim()},body:JSON.stringify({id:sending.id,session:sending.session,time:sending.timestamp,trailer:sending.rig,task:'Mobile route demo',kind:'Tester feedback',rating:sending.rating,note:detail.slice(0,1000)}),signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error(r.status===403?'Invitation code rejected.':'Could not submit. Try again.');if(!(await r.json()).received)throw Error('No server receipt. Try again.');sending.sent=true;if(record===sending){try{localStorage.setItem('horizonscout_v7_feedback',JSON.stringify(record))}catch{}}$('connection').textContent='Received by the pilot server. Thank you!'}catch(e){$('connection').textContent=(e.message||'Connection interrupted.')+' Saved feedback can be retried or shared manually.'}finally{ready()}};render()})();
-</script></body></html>
+</script><script src="/languages.js"></script></body></html>

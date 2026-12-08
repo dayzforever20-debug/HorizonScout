@@ -335,6 +335,8 @@ class Handler(BaseHTTPRequestHandler):
             pages['/fleet']='fleet.html'
         if path=='/api/fleet':
             return self.fleet_request()
+        if path == '/languages.js':
+            return self.send_data((ROOT/'languages.js').read_bytes(),mime='application/javascript; charset=utf-8')
         if path in pages:
             return self.send_data((ROOT/pages[path]).read_bytes(),mime='text/html; charset=utf-8')
         if path=='/api/vehicle-profiles':
