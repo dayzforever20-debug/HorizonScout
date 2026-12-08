@@ -9,7 +9,7 @@ import server
 class OwnerAccessTest(unittest.TestCase):
     setUpClass = classmethod(test_live_maps.MappingEndpointsTest.setUpClass.__func__)
     def setUp(self):
-        for name, value in [('FREE_TIER', True), ('PROFILE_PREVIEW', False), ('OWNER_USERNAME', 'owner_test'), ('MAPS_KEY','test-key'), ('allow',lambda *_: True)]:
+        for name, value in [('FREE_TIER', True), ('PROFILE_PREVIEW', False), ('OWNER_USERNAME', 'owner_test'), ('BETA_TESTERS', frozenset({'beta_test'})), ('MAPS_KEY','test-key'), ('allow',lambda *_: True)]:
             p=patch.object(server,name,value);p.start();self.addCleanup(p.stop)
         self.db=MagicMock(); self.db.__enter__.return_value=self.db
         for target,value in [('connect',lambda:self.db),('quota',lambda:True)]:
@@ -51,3 +51,43 @@ class OwnerAccessTest(unittest.TestCase):
     def test_owner_invalid_route_rejected(self):
         with patch.object(server,'urlopen',return_value=io.BytesIO(b'{}')):
             self.assertEqual(self.request('/api/maps/route',{'origin':'45,-94','destination':'46,-94'})[0],502)
+
+    def test_beta_status_not_owner(self):
+        self.session.return_value = 'beta_test'
+        status, body, _ = self.request('/api/account')
+        self.assertEqual(status, 200)
+        self.assertFalse(body['owner'])
+        self.assertTrue(body['beta_tester'])
+        self.assertIsNone(body['limit'])
+        self.assertIsNone(body['remaining'])
+        self.assertTrue(body['vehicle_profiles'])
+
+    def test_beta_routes_bypass_monthly_limit_only(self):
+        self.session.return_value = 'beta_test'
+        with patch.object(server.accounts, 'use_route') as use:
+            self.assertEqual(self.route()[::2], (200, 'unlimited'))
+            use.assert_not_called()
+        with patch.object(server, 'quota', return_value=False):
+            self.assertEqual(self.route()[0], 429)
+
+    def test_beta_profile_access(self):
+        self.session.return_value = 'beta_test'
+        with patch.object(server.vehicle_profiles, 'list_for_account', return_value=[]):
+            self.assertEqual(self.request('/api/vehicle-profiles')[0], 200)
+
+    def test_beta_cannot_access_admin_dashboard_data(self):
+        self.session.return_value = 'beta_test'
+        self.assertEqual(self.request('/api/results')[0], 403)
+
+    def test_beta_name_reserved_after_approval(self):
+        with patch.object(server.accounts, 'authenticate') as auth:
+            self.assertEqual(self.request('/api/account/register', {'username':'Beta_Test','password':'test-password-123'})[0],409)
+            auth.assert_not_called()
+
+    def test_revoking_beta_access_restores_regular_limit(self):
+        self.session.return_value = 'beta_test'
+        with patch.object(server, 'BETA_TESTERS', frozenset()), patch.object(server.accounts,'remaining',return_value=2):
+            body = self.request('/api/account')[1]
+            self.assertFalse(body['beta_tester'])
+            self.assertEqual(body['remaining'],2)
+            self.assertFalse(body['vehicle_profiles'])

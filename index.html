@@ -524,9 +524,10 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
   let mapAccess;
   const mapCode = $('mapCode');
 
+  let fullAccessLabel = '';
   function showAllowance(remaining, limit = 3) {
     if (remaining === 'unlimited') {
-      allowance.textContent = 'Owner access · No monthly route limit. Service limits still apply.';
+      allowance.textContent = `${fullAccessLabel || 'Full access'} · No monthly route limit. Service limits still apply.`;
       return;
     }
     allowance.textContent = remaining === 0
@@ -557,7 +558,12 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
     resetDetails.hidden = Boolean(account.username);
     recoveryDetails.hidden = !account.username;
     setProfileAccount(account.vehicle_profiles ? account.username : null);
-    if (account.username) showAllowance(account.owner ? 'unlimited' : account.remaining, account.limit);
+    let fleetLink = document.getElementById('fleetPreviewLink');
+    if (!fleetLink) { fleetLink = document.createElement('a'); fleetLink.id = 'fleetPreviewLink'; fleetLink.href = '/fleet'; fleetLink.textContent = 'Open fleet preview'; fleetLink.style.display = 'block'; allowance.insertAdjacentElement('afterend', fleetLink); }
+    fleetLink.hidden = !account.fleet_preview;
+    fleetLink.style.display = account.fleet_preview ? 'block' : 'none';
+    fullAccessLabel = account.owner ? 'Owner access' : account.beta_tester ? 'Beta tester access' : '';
+    if (account.username) showAllowance(fullAccessLabel ? 'unlimited' : account.remaining, account.limit);
     else allowance.textContent = 'Create an account or sign in for 3 free live routes each month.';
   }
 
@@ -683,7 +689,7 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
     }
     if (response.status === 429) {
       const body = await response.json().catch(() => ({}));
-      if (body.error && accountMode) showAllowance(0);
+      if (body.error && accountMode && !fullAccessLabel && body.error.includes('free routes this month')) showAllowance(0);
       throw new Error(body.error || 'Request limit reached (429). Try again later.');
     }
     if (!response.ok) throw new Error('Server error (' + response.status + ').');

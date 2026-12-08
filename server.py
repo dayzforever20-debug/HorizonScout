@@ -12,6 +12,7 @@ import accounts
 import road_reports
 import vehicle_profiles
 import work_zones
+import fleet
 
 ROOT = Path(__file__).resolve().parent
 DATABASE_URL = os.environ.get('DATABASE_URL', '')
@@ -22,10 +23,22 @@ MAPS_KEY = os.getenv('ORS_API_KEY','').strip()
 MAPS_UNAVAILABLE = '{"error":"Live mapping is not configured on this server."}'
 MAX_GEOCODER_BYTES = 4_000_000
 FREE_TIER = os.getenv('HORIZONSCOUT_FREE_TIER') == '1'
+FLEET_PREVIEW = os.getenv('HORIZONSCOUT_FLEET_PREVIEW') == '1'
 OWNER_USERNAME = os.getenv('HORIZONSCOUT_OWNER_USERNAME', '').strip().lower()
+BETA_TESTERS = frozenset(name.strip().lower() for name in
+    os.getenv('HORIZONSCOUT_BETA_TESTERS', '').split(',')
+    if accounts.ACCOUNT_NAME.fullmatch(name.strip()))
 
 def is_owner(username):
     return bool(username and OWNER_USERNAME and username == OWNER_USERNAME)
+
+def is_beta_tester(username):
+    return bool(username and not is_owner(username) and username in BETA_TESTERS)
+
+
+def has_full_access(username):
+    return is_owner(username) or is_beta_tester(username)
+
 
 PROFILE_PREVIEW = FREE_TIER and os.getenv('HORIZONSCOUT_PROFILE_PREVIEW') == '1'
 TRUSTED_PROXIES = tuple(ipaddress.ip_network(item.strip()) for item in
@@ -46,7 +59,9 @@ def init_db():
         if FREE_TIER:
             accounts.init(db)
             road_reports.init(db)
-        if FREE_TIER and (PROFILE_PREVIEW or OWNER_USERNAME):
+            if FLEET_PREVIEW:
+                fleet.init(db)
+        if FREE_TIER and (PROFILE_PREVIEW or OWNER_USERNAME or BETA_TESTERS):
             vehicle_profiles.init(db)
 
 lock = threading.Lock()
@@ -184,12 +199,14 @@ class Handler(BaseHTTPRequestHandler):
                 result = {'enabled':True,'username':user,'limit':accounts.FREE_ROUTES}
                 if user:
                     result['owner'] = is_owner(user)
-                    if result['owner']:
+                    result['beta_tester'] = is_beta_tester(user)
+                    result['fleet_preview'] = FLEET_PREVIEW and has_full_access(user)
+                    if has_full_access(user):
                         result['limit'] = None
                         result['remaining'] = None
                     else:
                         result['remaining'] = accounts.remaining(db,user)
-                    result['vehicle_profiles'] = PROFILE_PREVIEW or result['owner']
+                    result['vehicle_profiles'] = PROFILE_PREVIEW or has_full_access(user)
             return self.send_data(json.dumps(result))
         except psycopg.Error:
             return self.send_data('{}',503)
@@ -234,7 +251,7 @@ class Handler(BaseHTTPRequestHandler):
                                       headers=(('Set-Cookie',accounts.cookie_header()),))
             creating = path == '/api/account/register'
             user,password = accounts.credentials(payload,creating)
-            if creating and is_owner(user):
+            if creating and has_full_access(user):
                 return self.send_data('{"error":"That username is unavailable."}',409)
             with connect() as db:
                 if creating and not accounts.reserve_signup(db,network,ADMIN):
@@ -256,7 +273,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_data('{}',503)
 
     def vehicle_profile_request(self,write=False):
-        if not FREE_TIER or not (PROFILE_PREVIEW or OWNER_USERNAME):
+        if not FREE_TIER or not (PROFILE_PREVIEW or OWNER_USERNAME or BETA_TESTERS):
             return self.send_data('{}',404)
         if write and (self.headers.get_content_type() != 'application/json'
                       or self.headers.get('Sec-Fetch-Site') == 'cross-site'):
@@ -266,7 +283,7 @@ class Handler(BaseHTTPRequestHandler):
                 user = accounts.session_user(db,self.account_token())
                 if not user:
                     return self.send_data('{"error":"Sign in to manage your vehicles."}',401)
-                if not (PROFILE_PREVIEW or is_owner(user)):
+                if not (PROFILE_PREVIEW or has_full_access(user)):
                     return self.send_data('{}',404)
                 if write:
                     if not allow('vehicle-profiles:'+user,20):
@@ -282,9 +299,41 @@ class Handler(BaseHTTPRequestHandler):
         except psycopg.Error:
             return self.send_data('{}',503)
 
+    def fleet_request(self, action=None):
+        if not FREE_TIER or not FLEET_PREVIEW:
+            return self.send_data('{}',404)
+        if action and self.headers.get_content_type() != 'application/json':
+            return self.send_data('{}',415)
+        if action and self.headers.get('Sec-Fetch-Site') == 'cross-site':
+            return self.send_data('{}',403)
+        try:
+            with connect() as db:
+                user = accounts.session_user(db,self.account_token())
+                if not user:
+                    return self.send_data('{"error":"Sign in to use the fleet preview."}',401)
+                if not has_full_access(user):
+                    return self.send_data('{"error":"Fleet preview is invite-only."}',403)
+                if not allow('fleet:'+user,30):
+                    return self.send_data('{"error":"Please try again shortly."}',429)
+                if action == 'company':
+                    status,body = fleet.create_company(db,user,self.read_json())
+                elif action == 'vehicle':
+                    status,body = fleet.create_vehicle(db,user,self.read_json())
+                else:
+                    status,body = 200,fleet.status(db,user)
+            return self.send_data(json.dumps(body),status)
+        except ValueError as error:
+            return self.send_data(json.dumps({'error':str(error) or 'Invalid request.'}),400)
+        except psycopg.Error:
+            return self.send_data('{"error":"Fleet service temporarily unavailable."}',503)
+
     def do_GET(self):
         path=urlparse(self.path).path
         pages={'/':'index.html','/dashboard':'dashboard.html','/privacy':'privacy.html'}
+        if FREE_TIER and FLEET_PREVIEW:
+            pages['/fleet']='fleet.html'
+        if path=='/api/fleet':
+            return self.fleet_request()
         if path in pages:
             return self.send_data((ROOT/pages[path]).read_bytes(),mime='text/html; charset=utf-8')
         if path=='/api/vehicle-profiles':
@@ -333,6 +382,8 @@ class Handler(BaseHTTPRequestHandler):
         if path in ('/api/account/register','/api/account/login','/api/account/logout',
                     '/api/account/recovery-code','/api/account/reset'):
             return self.update_account(path)
+        if path in ('/api/fleet/company','/api/fleet/vehicle'):
+            return self.fleet_request(path.rsplit('/',1)[-1])
         if path == '/api/vehicle-profiles':
             return self.vehicle_profile_request(write=True)
         if path == '/api/road-reports':
@@ -462,9 +513,9 @@ class Handler(BaseHTTPRequestHandler):
                     with urlopen(request, timeout=20) as response:
                         return response.read(4_000_001)
 
-                owner = is_owner(user)
-                with connect() if user and not owner else nullcontext() as usage_db:
-                    if user and not owner:
+                full_access = has_full_access(user)
+                with connect() if user and not full_access else nullcontext() as usage_db:
+                    if user and not full_access:
                         remaining = accounts.use_route(usage_db,user)
                         if remaining is None:
                             return self.send_data('{"error":"You have used all 3 free routes this month."}',429)
@@ -490,7 +541,7 @@ class Handler(BaseHTTPRequestHandler):
                         if usage_db:
                             usage_db.rollback()
                         return self.send_data('{"error":"Mapping provider returned no usable route."}',502)
-                headers = (('X-Routes-Remaining','unlimited' if owner else str(remaining)),) if user else ()
+                headers = (('X-Routes-Remaining','unlimited' if full_access else str(remaining)),) if user else ()
                 return self.send_data(body,headers=headers)
 
             return self.send_data('{}', 404)
