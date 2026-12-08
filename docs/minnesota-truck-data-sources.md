@@ -73,6 +73,10 @@ Research inventory for HorizonScout. This document identifies candidate authorit
 - **Classification:** **Manual/local reference** unless the city provides and confirms a supported structured source.
 - **Coverage and caveats:** Useful for that municipality only. It illustrates the need to identify the road owner and consult local sources; it is not statewide coverage.
 
+## Northern bridge weight postings
+
+The route planner includes a limited set of [northern bridge weight postings](northern-bridge-postings.md) from a December 2026 MnDOT inventory download.
+
 ## Feed versus manual-check assessment
 
 ### Reasonable candidates for a structured integration
