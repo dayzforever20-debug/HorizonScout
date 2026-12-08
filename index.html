@@ -525,6 +525,10 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
   const mapCode = $('mapCode');
 
   function showAllowance(remaining, limit = 3) {
+    if (remaining === 'unlimited') {
+      allowance.textContent = 'Owner access · No monthly route limit. Service limits still apply.';
+      return;
+    }
     allowance.textContent = remaining === 0
       ? 'You have used all your free routes this month.'
       : `${remaining} of ${limit} free routes left this month.`;
@@ -553,7 +557,7 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
     resetDetails.hidden = Boolean(account.username);
     recoveryDetails.hidden = !account.username;
     setProfileAccount(account.vehicle_profiles ? account.username : null);
-    if (account.username) showAllowance(account.remaining, account.limit);
+    if (account.username) showAllowance(account.owner ? 'unlimited' : account.remaining, account.limit);
     else allowance.textContent = 'Create an account or sign in for 3 free live routes each month.';
   }
 
@@ -684,7 +688,7 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
     }
     if (!response.ok) throw new Error('Server error (' + response.status + ').');
     const remaining = response.headers.get('X-Routes-Remaining');
-    if (remaining !== null) showAllowance(Number(remaining));
+    if (remaining !== null) showAllowance(remaining === 'unlimited' ? remaining : Number(remaining));
     return response.json();
   }
 
