@@ -216,6 +216,7 @@ class Handler(BaseHTTPRequestHandler):
                     result['owner'] = is_owner(user)
                     result['beta_tester'] = is_beta_tester(user,db)
                     full_access = result['owner'] or result['beta_tester']
+                    result['beta_program'] = BETA_MANAGEMENT and full_access
                     result['fleet_preview'] = FLEET_PREVIEW and full_access
                     if full_access:
                         result['limit'] = None

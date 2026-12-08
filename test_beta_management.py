@@ -69,6 +69,7 @@ class EndpointTest(unittest.TestCase):
     def test_approval_affects_account_and_route_and_revocation(self):
         self.assertEqual(self.request('/api/beta/manage',{'username':'tester','action':'approve'},server.ADMIN)[0],200)
         self.session.return_value='tester';body=self.request('/api/account')[1];self.assertTrue(body['beta_tester']);self.assertFalse(body['owner']);self.assertIsNone(body['remaining']);self.assertTrue(body['vehicle_profiles'])
+        self.assertTrue(body['beta_program'])
         self.assertEqual(self.request('/api/beta/consent',{'consent':True})[0],200)
         route={'features':[{'properties':{'summary':{'distance':100,'duration':30}},'geometry':{'type':'LineString','coordinates':[[-94,45],[-94,46]]}}]}
         p={'origin':'45,-94','destination':'46,-94'}
@@ -79,9 +80,19 @@ class EndpointTest(unittest.TestCase):
         self.session.return_value='tester'
         with patch.object(server.accounts,'remaining',return_value=2):
             body=self.request('/api/account')[1];self.assertFalse(body['beta_tester']);self.assertEqual(body['remaining'],2);self.assertFalse(body['vehicle_profiles'])
+            self.assertFalse(body['beta_program'])
         self.assertEqual(self.request('/api/fleet')[0],403);self.assertEqual(self.request('/api/vehicle-profiles')[0],404)
     def test_owner_unaffected(self):
         body=self.request('/api/account')[1];self.assertTrue(body['owner']);self.assertIsNone(body['limit']);self.assertFalse(body['beta_tester'])
+        self.assertTrue(body['beta_program'])
+    def test_beta_program_link_requires_beta_management_and_a_session(self):
+        self.session.return_value = 'legacy'
+        with patch.object(server, 'BETA_MANAGEMENT', False):
+            body = self.request('/api/account')[1]
+            self.assertTrue(body['beta_tester'])
+            self.assertFalse(body['beta_program'])
+        self.session.return_value = None
+        self.assertNotIn('beta_program', self.request('/api/account')[1])
     def test_regular_cannot_manage_or_submit_feedback(self):
         self.session.return_value='other'
         self.assertEqual(self.request('/api/beta/manage',{'username':'other','action':'approve'},server.ADMIN)[0],403)

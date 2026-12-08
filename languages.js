@@ -4,6 +4,8 @@ const translations = {"Real drivers. Real routes. Safer routes.":{"es":"Conducto
 Object.assign(translations, {
  'Live routes require an account.': {es:'Las rutas en directo requieren una cuenta.',ar:'تتطلب المسارات المباشرة حسابًا.'},
  'No account needed': {es:'No se requiere una cuenta',ar:'لا يلزم حساب'},
+ 'Send beta feedback': {es:'Enviar comentarios sobre la versión beta',ar:'إرسال ملاحظات عن النسخة التجريبية'},
+ 'Manage beta testers': {es:'Gestionar participantes de la beta',ar:'إدارة مختبري النسخة التجريبية'},
  'Bridge weight limits': {es:'Límites de peso de los puentes',ar:'حدود الوزن على الجسور'},
  'northern Minnesota bridge postings': {es:'límites señalados en puentes del norte de Minnesota',ar:'حدود وزن معلنة على جسور شمال مينيسوتا'},
  'MnDOT inventory downloaded Dec 8, 2026.': {es:'Inventario de MnDOT descargado el 8 de diciembre de 2026.',ar:'تم تنزيل سجل MnDOT في 8 ديسمبر 2026.'},
