@@ -24,7 +24,10 @@ html[data-hs-text=large]{font-size:20px}html[data-hs-text=xlarge]{font-size:24px
     <span id="welcomePlanTrip" data-hs-key="Plan a trip">Plan a trip</span>
     <span id="welcomeSignIn" data-hs-key="Sign in" hidden>Sign in</span>
   </a>
-  <a class="secondary" href="#practice" id="hsPracticeLink"><span data-hs-key="Try the practice drive">Try the practice drive</span></a>
+  <a class="secondary" href="#practice" id="hsPracticeLink">
+    <span data-hs-key="Try the practice drive">Try the practice drive</span>
+    <small data-hs-key="No account needed">No account needed</small>
+  </a>
 </nav>
 <section id="hsJourneyPurpose" aria-labelledby="hsPurposeTitle"><h2 id="hsPurposeTitle"><span data-hs-key="What are you using HorizonScout for today?">What are you using HorizonScout for today?</span></h2><div class="hsPurposeGrid" role="group" aria-labelledby="hsPurposeTitle"><button type="button" class="secondary hsPurposeChoice" data-purpose="everyday" aria-pressed="false"><span data-hs-key="Everyday">Everyday</span></button><button type="button" class="secondary hsPurposeChoice" data-purpose="work" aria-pressed="false"><span data-hs-key="Work">Work</span></button><button type="button" class="secondary hsPurposeChoice" data-purpose="adventure" aria-pressed="false"><span data-hs-key="Adventure">Adventure</span></button></div><div aria-live="polite"><p data-purpose-note="everyday" hidden><span data-hs-key="Going to familiar places, errands or visiting friends.">Going to familiar places, errands or visiting friends.</span></p><p data-purpose-note="work" hidden><span data-hs-key="Confirm your work vehicle, load and site access before leaving.">Confirm your work vehicle, load and site access before leaving.</span></p><p data-purpose-note="adventure" hidden><span data-hs-key="For fishing, camping, vacations and family trips. Check trailer dimensions, parking and access at your destination.">For fishing, camping, vacations and family trips. Check trailer dimensions, parking and access at your destination.</span></p></div><label class="hsCheck"><input type="checkbox" id="hsRememberPurpose"><span data-hs-key="Remember my choice on this device">Remember my choice on this device</span></label><p class="muted"><span data-hs-key="This changes planning reminders only. It does not change your route, vehicle, safety warnings or enable trip recording." data-hs-bilingual="1">This changes planning reminders only. It does not change your route, vehicle, safety warnings or enable trip recording.</span></p></section><label for="hsView"><span data-hs-key="Display mode">Display mode</span></label>
 <select id="hsView"><option value="easy" data-hs-key="Easy – larger text, fewer distractions">Easy – larger text, fewer distractions</option><option value="standard" data-hs-key="Standard">Standard</option><option value="professional" data-hs-key="Professional – show test tools">Professional – show test tools</option></select>
@@ -197,7 +200,10 @@ html[data-hs-text=large]{font-size:20px}html[data-hs-text=xlarge]{font-size:24px
       <p id="routeChoicesHelp" class="muted"><span data-hs-key="Travel times are estimates without live traffic. Driver reports may be incomplete." data-hs-bilingual="1">Travel times are estimates without live traffic. Driver reports may be incomplete.</span></p>
       <div id="routeChoiceButtons"></div>
     </section>
-    <div id="hazardStatus" role="status" aria-live="polite" class="pilot-hazard" hidden></div>
+    <div id="bridgeHeightAlerts" class="pilot-hazard" hidden>
+      <div id="hazardStatus" role="status" aria-live="polite"></div>
+      <ul id="bridgeHeightMapActions" hidden></ul>
+    </div>
     <section id="bridgeWeightAlerts" hidden aria-labelledby="bridgeWeightTitle">
       <h3 id="bridgeWeightTitle"><span data-hs-key="Bridge weight limits">Bridge weight limits</span></h3>
       <p class="fine"><strong><span id="bridgeWeightCount" dir="ltr"></span> <span data-hs-key="northern Minnesota bridge postings">northern Minnesota bridge postings</span></strong> · <span data-hs-key="MnDOT inventory downloaded Dec 8, 2026.">MnDOT inventory downloaded Dec 8, 2026.</span></p>
@@ -283,8 +289,10 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
 .welcome nav{display:flex;flex-wrap:wrap;gap:.65rem}
 .welcome a{display:flex;align-items:center;min-height:44px;border:1px solid #6ce5c7;border-radius:10px;padding:.6rem .85rem;background:#6ce5c7;color:#102b2b;font-weight:750;text-decoration:none}
 .welcome a.secondary{background:transparent;color:#eef8f6;border-color:#8baaa9}
+#hsPracticeLink{flex-direction:column;align-items:flex-start;justify-content:center}
 #planner,#plannerSignIn{scroll-margin-top:1rem}
-#bridgeWeightList button{display:block;width:fit-content;min-height:44px}
+#bridgeHeightMapActions{list-style:none;padding:0;margin:0}
+:is(#bridgeHeightMapActions,#bridgeWeightList) button{display:block;width:fit-content;min-height:44px}
 #bridgeWeightList li+li{margin-top:.8rem}
 .planner-grid{display:grid;gap:16px;align-items:start}
 .planner-grid>*{min-width:0}
@@ -430,6 +438,8 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
   const hazards = JSON.parse($('pilotBridges').textContent);
   const bridgeSelector = $('pilotBridge');
   const hazardStatus = $('hazardStatus');
+  const bridgeHeightAlerts = $('bridgeHeightAlerts');
+  const bridgeHeightMapActions = $('bridgeHeightMapActions');
   const bridgeWeightAlerts = $('bridgeWeightAlerts');
   const bridgeWeightPostings = JSON.parse($('bridgeWeightPostings').textContent);
   const bridgeWeightRadiusM = 35;
@@ -491,8 +501,23 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
 
   function showHazards(geometry, rig) {
     const {level,matches} = bridgeWarnings(geometry,rig);
-    hazardStatus.hidden = false;
+    bridgeHeightAlerts.hidden = false;
+    bridgeHeightAlerts.dataset.level = level;
     hazardStatus.dataset.level = level;
+    bridgeHeightMapActions.replaceChildren();
+    bridgeHeightMapActions.hidden = matches.length === 0;
+    for (const {hazard} of matches) {
+      const item = document.createElement('li');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'secondary';
+      const label = document.createElement('bdi');
+      label.textContent = hazard.label;
+      button.append(placeText(document.createElement('span'),'Show on map'),' · ',label);
+      button.onclick = () => showLowBridgeOnMap(hazard.id);
+      item.append(button);
+      bridgeHeightMapActions.append(item);
+    }
     const prefix = 'HorizonScout pilot: ';
     if (matches.length) {
       const places = matches.map(({hazard,level}) =>
@@ -568,9 +593,7 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
       zoom.onclick = () => {
         scoutMap.setView(posting.center,16,{animate:false});
         marker.bringToFront().openPopup();
-        const map = scoutMap.getContainer();
-        map.scrollIntoView({block:'nearest'});
-        map.focus({preventScroll:true});
+        focusRouteMap();
       };
       item.append(heading,document.createElement('br'),[limit,comparison,surface].filter(Boolean).join(' '),zoom);
       list.append(item);
@@ -628,12 +651,20 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
     marker.bindPopup(`${hazard.name} · Reported clearance: ${clearanceText(hazard)}. Approximate warning area.`);
     return [hazard.id,{circle,marker}];
   }));
-  $('showPilotHazard').onclick = () => {
-    const {circle,marker} = bridgeCircles.get(bridgeSelector.value);
+  function focusRouteMap() {
+    const map = scoutMap.getContainer();
+    map.scrollIntoView({block:'nearest'});
+    map.focus({preventScroll:true});
+  }
+
+  function showLowBridgeOnMap(bridgeId) {
+    const {circle,marker} = bridgeCircles.get(bridgeId);
     scoutMap.closePopup();
-    scoutMap.fitBounds(circle.getBounds(),{padding:[25,25],maxZoom:16});
-    marker.openPopup();
-  };
+    scoutMap.fitBounds(circle.getBounds(),{padding:[25,25],maxZoom:16,animate:false});
+    marker.bringToFront().openPopup();
+    focusRouteMap();
+  }
+  $('showPilotHazard').onclick = () => showLowBridgeOnMap(bridgeSelector.value);
 
   const points = {origin: null, destination: null};
   const markers = {origin: null, destination: null};
@@ -1502,8 +1533,9 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
     if (routeLayer) { scoutMap.removeLayer(routeLayer); routeLayer = null; }
     routeStatus.textContent = '';
     window.hsRoutePreview?.(null);
-    hazardStatus.hidden = true;
+    bridgeHeightAlerts.hidden = true;
     hazardStatus.textContent = '';
+    scoutMap.closePopup();
     bridgeWeightAlerts.hidden = true;
     bridgeWeightLayer.clearLayers();
     $('hsTerrain').hidden = true;
@@ -1706,6 +1738,7 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
     const feature = routeOptions[index];
     if (routeLayer) scoutMap.removeLayer(routeLayer);
     selectedRoute = index;
+    scoutMap.closePopup();
     window.hsRoutePreview?.(feature);
     const assessment = showHazards(feature.geometry,rig);
     const hasBridgeWeightPosting = showBridgeWeights(feature.geometry,rig);
@@ -1797,7 +1830,7 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
         if (routeLayer) { scoutMap.removeLayer(routeLayer); routeLayer = null; }
         routeStatus.textContent = error.message || 'Route calculation failed.';
         window.hsRoutePreview?.(null);
-        hazardStatus.hidden = true;
+        bridgeHeightAlerts.hidden = true;
         bridgeWeightAlerts.hidden = true;
         bridgeWeightLayer.clearLayers();
         $('hsTerrain').hidden = true;
