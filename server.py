@@ -16,6 +16,7 @@ import fleet
 import ev_charging
 import places
 import fuel_prices
+import place_review
 import beta_management
 
 ROOT = Path(__file__).resolve().parent
@@ -68,6 +69,7 @@ def init_db():
         if FREE_TIER:
             accounts.init(db)
             road_reports.init(db)
+            place_review.init(db)
             fuel_prices.init(db)
             fuel_prices.prune(db)
             if BETA_MANAGEMENT:
@@ -390,6 +392,10 @@ class Handler(BaseHTTPRequestHandler):
             pages['/fleet']='fleet.html'
         if BETA_MANAGEMENT:
             pages['/beta-testers']='beta-testers.html'
+        if FREE_TIER and OWNER_USERNAME:
+            pages['/place-review']='place-review.html'
+        if path == '/api/place-suggestions/review':
+            return self.place_review_request('list')
         if path in ('/api/beta/members','/api/beta/self'):
             return self.beta_request(path.rsplit('/',1)[-1])
         if path=='/api/fleet':
@@ -466,7 +472,8 @@ class Handler(BaseHTTPRequestHandler):
         if self.headers.get('Sec-Fetch-Site') == 'cross-site':
             return self.send_data('{}',403)
         try:
-            query = places.parse_query(self.read_json())
+            data = self.read_json()
+            query = places.parse_query(data)
         except (ValueError, TypeError, OverflowError, RecursionError):
             return self.send_data('{"error":"invalid"}',400)
         if not MAPS_KEY:
@@ -489,11 +496,43 @@ class Handler(BaseHTTPRequestHandler):
                             item['fuel_prices'] = prices.get(station,[])
                     except psycopg.Error:
                         pass  # Optional prices must not block directory lookup.
+            if FREE_TIER:
+                try:
+                    with connect() as db:
+                        results = place_review.merge(db,data['category'],query,results)
+                except psycopg.Error:
+                    return self.send_data('{"error":"unavailable"}',503)
             return self.send_data(json.dumps({'places':results,'source':'HeiGIT / OpenStreetMap contributors','limit':places.LIMIT}))
         except HTTPError as error:
             return self.send_data('{"error":"limit"}' if error.code == 429 else '{"error":"unavailable"}',429 if error.code == 429 else 502)
         except (OSError, ValueError, TypeError, OverflowError, RecursionError):
             return self.send_data('{"error":"unavailable"}',502)
+
+    def place_review_request(self,action):
+        if not FREE_TIER or not OWNER_USERNAME:
+            return self.send_data('{}',404)
+        if action != 'list' and (self.headers.get_content_type() != 'application/json' or self.headers.get('Sec-Fetch-Site') == 'cross-site'):
+            return self.send_data('{}',403)
+        try:
+            with connect() as db:
+                user=accounts.session_user(db,self.account_token())
+                if not user:
+                    return self.send_data('{"error":"Sign in first."}',401)
+                if action != 'submit' and (not is_owner(user) or not self.auth('X-Admin-Key',ADMIN)):
+                    return self.send_data('{"error":"Owner account and administrator key required."}',403)
+                if not allow('place-review-global',60) or not allow('place-review:'+action+':'+user,5 if action=='submit' else 30,3600 if action=='submit' else 60):
+                    return self.send_data('{"error":"Request limit reached."}',429)
+                if action=='submit':
+                    status,body=place_review.submit(db,self.read_json())
+                elif action=='list':
+                    status,body=200,{'items':place_review.queue(db)}
+                else:
+                    status,body=place_review.review(db,self.read_json())
+            return self.send_data(json.dumps(body),status)
+        except (ValueError,TypeError,OverflowError,RecursionError):
+            return self.send_data('{"error":"Invalid suggestion or review."}',400)
+        except psycopg.Error:
+            return self.send_data('{"error":"Review service temporarily unavailable."}',503)
 
     def fuel_request(self):
         if not FREE_TIER:
@@ -525,6 +564,10 @@ class Handler(BaseHTTPRequestHandler):
         path=urlparse(self.path).path
         if path in ('/api/beta/manage','/api/beta/consent','/api/beta/feedback','/api/beta/delete-feedback'):
             return self.beta_request(path.rsplit('/',1)[-1],write=True)
+        if path == '/api/place-suggestions':
+            return self.place_review_request('submit')
+        if path == '/api/place-suggestions/review':
+            return self.place_review_request('review')
         if path == '/api/fuel-prices':
             return self.fuel_request()
         if path == '/api/places':
