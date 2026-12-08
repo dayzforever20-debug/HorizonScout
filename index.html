@@ -89,7 +89,12 @@
     <select id="liveRouteMode" aria-describedby="vehicleHelp">
       <option value="car">Standard car (no trailer)</option>
       <option value="trailer">Truck or truck and trailer</option>
-      <option value="delivery">Delivery van or box truck</option>
+      <option value="delivery">Delivery vehicle (general)</option>
+      <option value="cargo_van">Cargo van</option>
+      <option value="box_truck">Box truck</option>
+      <option value="step_van">Step van / parcel truck</option>
+      <option value="electric_van">Electric delivery van</option>
+      <option value="electric_box_truck">Electric box truck</option>
       <option value="winter">Plow or winter maintenance truck</option>
     </select>
     <p id="vehicleHelp" class="muted"></p>
@@ -124,6 +129,18 @@
       <p class="fine amber">Uses the mapping provider’s truck profile. Verify posted limits, axle loads and turning clearance independently.</p>
     </div>
     </fieldset>
+    <details class="panel" id="evPanel">
+      <summary>⚡ EV charging stations</summary>
+      <p class="muted">Select a start or destination above, then search nearby public charging stations. No subscription required.</p>
+      <label for="evNear">Search near</label><select id="evNear"><option value="origin">Starting location</option><option value="destination">Destination</option></select>
+      <label for="evConnector">Vehicle connector</label><select id="evConnector"><option value="all">All connector types</option><option value="J1772">J1772 (AC)</option><option value="J1772COMBO">CCS (DC)</option><option value="TESLA">NACS / J3400</option><option value="CHADEMO">CHAdeMO (DC)</option><option value="J3271">MCS (DC)</option></select>
+      <label for="evLevel">Charging type</label><select id="evLevel"><option value="all">Any charging level</option><option value="2">Level 2</option><option value="dc_fast">DC fast charging</option></select>
+      <label for="evRadius">Search radius (miles)</label><select id="evRadius"><option value="5">5 miles</option><option value="10" selected>10 miles</option><option value="25">25 miles</option><option value="50">50 miles</option></select>
+      <button type="button" id="evSearch">Find charging stations</button><button type="button" class="secondary" id="evClear">Clear charging results</button>
+      <p id="evStatus" role="status"></p><div id="evResults"></div>
+      <p class="fine amber">Directory data, not live occupancy. Connector and charging-level filters are station-level, not a guarantee of compatibility at a specific port. Verify access hours, working ports, vehicle clearance, plug compatibility, charging costs and remaining battery range before travel. Distances are straight-line estimates, not driving distances. No automatic charging detours or battery readings yet.</p>
+      <p class="fine">Source: <a href="https://afdc.energy.gov/stations/" target="_blank" rel="noopener noreferrer">US DOE Alternative Fuels Data Center</a>. Searching sends the selected coordinates and filters to the directory provider. <a href="/privacy">Privacy notice</a>.</p>
+    </details>
     <label class="compare-toggle"><input type="checkbox" id="compareRoutes" disabled> Compare route options</label>
     <button id="calculateRoute" type="button" aria-describedby="routeHelp" disabled>Calculate Route</button>
     <p id="routeHelp" class="muted">Select a start and destination to calculate a route.</p>
@@ -705,12 +722,63 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
     car:'Uses the standard car profile.',
     trailer:'Use the full loaded dimensions of your vehicle and any trailer.',
     delivery:'Enter the loaded van or box truck dimensions. The route uses the truck profile.',
+    cargo_van:'Enter actual loaded cargo van dimensions. Uses the truck profile.',
+    box_truck:'Include the box and any roof equipment in loaded dimensions. Uses the truck profile.',
+    step_van:'Enter loaded parcel truck dimensions. Uses the truck profile.',
+    electric_van:'Enter loaded electric van dimensions. Uses the truck profile; charging lookup is separate.',
+    electric_box_truck:'Enter loaded electric box truck dimensions. Uses the truck profile; charging lookup is separate.',
     winter:'Include attached equipment in its travel position. Check official winter conditions and your assigned plow route.'
   };
 
   function usesTruckProfile() {
     return mode.value !== 'car';
   }
+
+  const evMarkers = L.layerGroup().addTo(scoutMap);
+  let evRevision = 0;
+  let evController = null;
+  const evLabels = {J1772:'J1772',J1772COMBO:'CCS',TESLA:'NACS / J3400',CHADEMO:'CHAdeMO',J3271:'MCS'};
+  function clearEV() {
+    evRevision++;
+    if (evController) evController.abort();
+    evMarkers.clearLayers();
+    $('evResults').replaceChildren();
+    $('evStatus').textContent = '';
+    $('evSearch').disabled = false;
+  }
+  $('evClear').onclick = clearEV;
+  for (const id of ['evNear','evConnector','evLevel','evRadius','originSearch','destinationSearch','swapLocations','loadBridgeSample']) {
+    $(id).addEventListener(['swapLocations','loadBridgeSample'].includes(id)?'click':'change',clearEV);
+  }
+  $('evSearch').onclick = async () => {
+    clearEV();
+    const near = points[$('evNear').value];
+    if (!near) { $('evStatus').textContent = 'First select the starting location or destination above.'; return; }
+    const rev = evRevision;
+    evController = new AbortController();
+    const controller = evController;
+    const timer = setTimeout(()=>controller.abort(),18000);
+    $('evSearch').disabled = true;
+    $('evStatus').textContent = 'Searching charging directory…';
+    try {
+      const response = await fetch('/api/ev/charging',{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,body:JSON.stringify({lat:near[0],lng:near[1],connector:$('evConnector').value,level:$('evLevel').value,radius:Number($('evRadius').value)})});
+      const data = await response.json();
+      if (rev !== evRevision) return;
+      if (!response.ok) throw Error(data.error || 'Charging directory unavailable.');
+      $('evStatus').textContent = data.stations.length ? `${data.stations.length} directory results. Confirm charger availability before driving.` : 'No matching stations found within the search radius. Try a larger radius or different filters.';
+      for (const station of data.stations) {
+        const info = document.createElement('div'); info.className = 'panel';
+        const title = document.createElement('strong'); title.textContent = station.name; info.append(title);
+        const details = document.createElement('p'); details.textContent = [station.address,station.network,station.connectors.map(x=>evLabels[x]||x).join(', '),station.distance_mi===null?'':`${station.distance_mi.toFixed(1)} mi straight-line`,station.hours,station.pricing].filter(Boolean).join(' · '); info.append(details);
+        const zoom = document.createElement('button'); zoom.type='button'; zoom.className='secondary'; zoom.textContent='Show on map'; info.append(zoom);
+        const marker = L.circleMarker([station.lat,station.lng],{radius:8,color:'#fff',fillColor:'#7c3aed',fillOpacity:1}).addTo(evMarkers);
+        const popup = document.createElement('div'); popup.textContent = `${station.name} · ${station.address} · Directory listing, verify access and availability.`; marker.bindPopup(popup);
+        zoom.onclick=()=>{scoutMap.setView([station.lat,station.lng],15);marker.openPopup();};
+        $('evResults').append(info);
+      }
+    } catch(error) { if (rev===evRevision) $('evStatus').textContent = error.name==='AbortError'?'Charging search timed out. Try again.':error.message; }
+    finally {clearTimeout(timer);if(rev===evRevision) $('evSearch').disabled=false;}
+  };
 
   function setPicking(active) {
     choosingReport = active;
@@ -1106,6 +1174,7 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
   function updateMode() {
     $('liveRigFields').hidden = !usesTruckProfile();
     $('vehicleHelp').textContent = vehicleHelp[mode.value];
+    if (mode.value.startsWith('electric_')) $('evPanel').open = true;
     clearRoute();
     updateRouteButton();
   }
@@ -1117,6 +1186,7 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
   updateMode();
 
   function selectLocation(type, location, title) {
+    clearEV();
     points[type] = location;
     if (markers[type]) scoutMap.removeLayer(markers[type]);
     markers[type] = L.circleMarker(location, {

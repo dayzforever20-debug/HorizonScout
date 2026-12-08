@@ -13,6 +13,7 @@ import road_reports
 import vehicle_profiles
 import work_zones
 import fleet
+import ev_charging
 
 ROOT = Path(__file__).resolve().parent
 DATABASE_URL = os.environ.get('DATABASE_URL', '')
@@ -377,8 +378,31 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_data('\ufeff'+f.getvalue(),mime='text/csv; charset=utf-8',download='HorizonScout-feedback.csv')
         return self.send_data('{}',404)
 
+    def charging_request(self):
+        if self.headers.get_content_type() != 'application/json':
+            return self.send_data('{}',415)
+        if self.headers.get('Sec-Fetch-Site') == 'cross-site':
+            return self.send_data('{}',403)
+        try:
+            query = ev_charging.parse_query(self.read_json())
+        except (ValueError, TypeError):
+            return self.send_data('{"error":"Select a valid search location and charger filter."}',400)
+        key = os.getenv('AFDC_API_KEY','').strip()
+        if not key:
+            return self.send_data('{"error":"Charging directory is not configured yet."}',503)
+        network = accounts.network_address(self.client_address[0], ','.join(self.headers.get_all('X-Forwarded-For',[])), TRUSTED_PROXIES)
+        if not allow('ev-charging',30) or not allow('ev-charging:'+network,5):
+            return self.send_data('{"error":"Charging search limit reached. Try again shortly."}',429)
+        try:
+            stations = ev_charging.lookup(query,key)
+            return self.send_data(json.dumps({'stations':stations,'source':'US DOE AFDC','live_availability':False}))
+        except (OSError, ValueError, TypeError, RecursionError):
+            return self.send_data('{"error":"Charging directory temporarily unavailable. Try again later."}',502)
+
     def do_POST(self):
         path=urlparse(self.path).path
+        if path == '/api/ev/charging':
+            return self.charging_request()
         if path in ('/api/account/register','/api/account/login','/api/account/logout',
                     '/api/account/recovery-code','/api/account/reset'):
             return self.update_account(path)

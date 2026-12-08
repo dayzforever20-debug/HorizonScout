@@ -4,7 +4,7 @@ from uuid import UUID, uuid4
 
 from psycopg.types.json import Jsonb
 
-TRUCK_MODES = {'trailer', 'delivery', 'winter'}
+TRUCK_MODES = {'trailer', 'delivery', 'winter', 'cargo_van', 'box_truck', 'step_van', 'electric_van', 'electric_box_truck'}
 MAX_PROFILES = 8
 RIG_BOUNDS = {
     'length_ft': (10, 100, 0.3048),
