@@ -13,7 +13,7 @@ html[data-hs-calm=true] *,html[data-hs-calm=true] *::before,html[data-hs-calm=tr
 html[data-hs-text=large]{font-size:20px}html[data-hs-text=xlarge]{font-size:24px}html:is([data-hs-text=large],[data-hs-text=xlarge]) body{font-size:1rem!important}html:is([data-hs-text=large],[data-hs-text=xlarge]) :is(label,small,.muted,.fine,button,select,input,textarea,.notice,.hs-local-status,.metrics span){font-size:1rem!important;line-height:1.5}html:is([data-hs-text=large],[data-hs-text=xlarge]) :is(h1,h2,h3){font-size:1.2rem!important}html[data-hs-text=xlarge] .hsVehicleGrid{grid-template-columns:1fr}html[data-hs-text=xlarge] #liveRigFields .dims{grid-template-columns:1fr}
 @media(max-width:340px){.hsVehicleGrid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;transition-duration:.001ms!important;scroll-behavior:auto!important}}
-</style><style>#hsJourneyPurpose{border:1px solid #60818a;border-radius:12px;padding:12px;margin:14px 0}.hsPurposeGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.hsPurposeChoice{overflow-wrap:anywhere;min-height:54px;padding:8px}.hsPurposeChoice[aria-pressed=true]{outline:3px solid #079d83;outline-offset:-3px}.hsPurposeChoice[aria-pressed=true]::after{content:" ✓";white-space:nowrap}html[data-hs-text=xlarge] .hsPurposeGrid{grid-template-columns:1fr}@media(max-width:440px){.hsPurposeGrid{grid-template-columns:1fr}}</style></head><body><main>
+</style><style>#hsJourneyPurpose{border:1px solid #60818a;border-radius:12px;padding:12px;margin:14px 0}.hsPurposeGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.hsPurposeChoice{overflow-wrap:anywhere;min-height:54px;padding:8px}.hsPurposeChoice[aria-pressed=true]{outline:3px solid #079d83;outline-offset:-3px}.hsPurposeChoice[aria-pressed=true]::after{content:" ✓";white-space:nowrap}html[data-hs-text=xlarge] .hsPurposeGrid{grid-template-columns:1fr}@media(max-width:440px){.hsPurposeGrid{grid-template-columns:1fr}}</style><style>.hsPlaceGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.hsPlaceGrid button{min-height:48px;overflow-wrap:anywhere}#hsPlaces button{min-height:48px}#hsPlaceResults .panel{overflow-wrap:anywhere}#hsPlaceSection{direction:ltr}</style></head><body><main>
 <header><svg style="width:43px;flex:none" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="#18333e" stroke="#6ce5c7" stroke-width="2"/><path d="M31 11 27 28 15 37 20 20Z" fill="#6ce5c7"/><path d="M24 5V9M24 39V43M5 24H9M39 24H43" stroke="#6ce5c7" stroke-width="2"/></svg><div><h1>HorizonScout</h1><small><span data-hs-key="Real drivers. Real routes. Safer routes.">Real drivers. Real routes. Safer routes.</span></small></div></header>
 
 <section class="welcome" aria-labelledby="welcomeTitle" id="home">
@@ -157,6 +157,17 @@ html[data-hs-text=large]{font-size:20px}html[data-hs-text=xlarge]{font-size:24px
       <p class="fine amber"><span data-hs-key="Uses the mapping provider’s truck profile. Verify posted limits, axle loads and turning clearance independently." data-hs-bilingual="1">Uses the mapping provider’s truck profile. Verify posted limits, axle loads and turning clearance independently.</span></p>
     </div>
     </fieldset>
+<details class="panel" id="hsPlaces"><summary><span data-hs-key="Find places and stops">Find places and stops</span></summary>
+<p><span data-hs-key="Find fuel, food and other stops without saving a search history. Free to use, subject to service limits.">Find fuel, food and other stops without saving a search history. Free to use, subject to service limits.</span></p>
+<div id="hsPlaceShortcuts" role="group" aria-labelledby="hsPlaceQuickLabel"><p id="hsPlaceQuickLabel"><span data-hs-key="Quick choices for your trip">Quick choices for your trip</span></p><div id="hsPlaceQuickButtons" class="hsPlaceGrid"></div></div>
+<label for="hsPlaceCategory"><span data-hs-key="What are you looking for?">What are you looking for?</span></label><select id="hsPlaceCategory"><option value="fuel" data-hs-key="Gas and fuel stations">Gas and fuel stations</option><option value="food" data-hs-key="Restaurants and coffee">Restaurants and coffee</option><option value="parking" data-hs-key="Parking">Parking</option><option value="lodging" data-hs-key="Hotels and motels">Hotels and motels</option><option value="shopping" data-hs-key="Groceries and convenience stores">Groceries and convenience stores</option><option value="camping" data-hs-key="Campgrounds and RV parks">Campgrounds and RV parks</option><option value="boat" data-hs-key="Marinas and boat launches">Marinas and boat launches</option><option value="fishing" data-hs-key="Fishing spots and shops">Fishing spots and shops</option><option value="parks" data-hs-key="Parks and picnic areas">Parks and picnic areas</option><option value="restrooms" data-hs-key="Restrooms">Restrooms</option><option value="repair" data-hs-key="Vehicle repair and tires">Vehicle repair and tires</option><option value="health" data-hs-key="Hospitals, clinics and pharmacies">Hospitals, clinics and pharmacies</option><option value="supplies" data-hs-key="Hardware and work supplies">Hardware and work supplies</option></select>
+<label for="hsPlaceScope"><span data-hs-key="Where to search">Where to search</span></label><select id="hsPlaceScope"><option value="origin" data-hs-key="Starting location">Starting location</option><option value="destination" data-hs-key="Destination">Destination</option><option value="route" data-hs-key="Along my route">Along my route</option></select>
+<div id="hsPlaceSections" hidden><label for="hsPlaceSection"><span data-hs-key="Choose a route section (miles from start)">Choose a route section (miles from start)</span></label><select id="hsPlaceSection"></select></div>
+<label for="hsPlaceRadius"><span data-hs-key="Search distance (straight line)">Search distance (straight line)</span></label><select id="hsPlaceRadius"><option value="500">0.3 mi / 500 m</option><option value="1000" selected>0.6 mi / 1 km</option><option value="2000">1.2 mi / 2 km</option></select>
+<button type="button" id="hsPlaceSearch"><span data-hs-key="Find places">Find places</span></button><button type="button" id="hsPlaceClear" class="secondary"><span data-hs-key="Clear places">Clear places</span></button>
+<p id="hsPlaceStatus" role="status"></p><div id="hsPlaceResults"></div>
+<p class="fine amber"><span data-hs-key="Directory only, not a safety or accessibility check. Fuel types, truck parking, turning space, overhead clearance, opening hours and accessibility may be missing or outdated. Confirm directly before travel. Distances are not driving distances. No automatic detours." data-hs-bilingual="1">Directory only, not a safety or accessibility check. Fuel types, truck parking, turning space, overhead clearance, opening hours and accessibility may be missing or outdated. Confirm directly before travel. Distances are not driving distances. No automatic detours.</span></p>
+<p class="fine"><span data-hs-key="Searches send only the selected coordinates or route section and category to the places provider.">Searches send only the selected coordinates or route section and category to the places provider.</span> <a href="/privacy"><span data-hs-key="Privacy notice">Privacy notice</span></a>. <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a> · HeiGIT</p></details>
     <details class="panel" id="evPanel">
       <summary><span data-hs-key="⚡ EV charging stations">⚡ EV charging stations</span></summary>
       <p class="muted"><span data-hs-key="Select a start or destination above, then search nearby public charging stations. No subscription required.">Select a start or destination above, then search nearby public charging stations. No subscription required.</span></p>
@@ -829,6 +840,153 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
     finally {clearTimeout(timer);if(rev===evRevision) $('evSearch').disabled=false;}
   };
 
+  // Optional places directory: results stay in memory, no tracking or stored search history.
+  const placeMarkers = L.layerGroup().addTo(scoutMap);
+  let placeRevision = 0, placeController = null, placeSections = [];
+  const placeCategory = $('hsPlaceCategory'), placeScope = $('hsPlaceScope');
+  function placeText(el,key) {
+    el.dataset.hsKey=key; el.textContent=key;
+    // Language runtime exposes no public translation function; reuse translated keys in the DOM.
+    if(window.hsPlacesTranslate) el.textContent=window.hsPlacesTranslate(key);
+    return el;
+  }
+  function placeStatus(key) { const el=$('hsPlaceStatus'); if(key)placeText(el,key);else{delete el.dataset.hsKey;el.textContent='';} }
+  function clearPlaces() {
+    placeRevision++; if(placeController)placeController.abort(); placeController=null;
+    placeMarkers.clearLayers(); $('hsPlaceResults').replaceChildren(); placeStatus(''); $('hsPlaceSearch').disabled=false;
+  }
+  function placeDistance(a,b) {
+    const rad=Math.PI/180, dlat=(b[1]-a[1])*rad,dlon=(b[0]-a[0])*rad;
+    const h=Math.sin(dlat/2)**2+Math.cos(a[1]*rad)*Math.cos(b[1]*rad)*Math.sin(dlon/2)**2;
+    return 12742000*Math.asin(Math.sqrt(Math.min(1,Math.max(0,h))));
+  }
+  function splitPlaceRoute(geometry) {
+    if(!geometry||geometry.type!=='LineString'||!Array.isArray(geometry.coordinates))return [];
+    const coords=geometry.coordinates.map(p=>p.slice(0,2));
+    if(coords.length<2||coords.length>150000||coords.some(p=>p.length!==2||!p.every(Number.isFinite)||Math.abs(p[0])>180||Math.abs(p[1])>90))return [];
+    const sections=[]; let line=[coords[0]],distance=0,offset=0;
+    const flush=()=>{if(distance>0){sections.push({line,start:offset,end:offset+distance});offset+=distance;}line=[line[line.length-1]];distance=0;};
+    for(let i=1;i<coords.length;i++){
+      const a=coords[i-1],b=coords[i]; if(Math.abs(a[0]-b[0])>180)return [];
+      const d=placeDistance(a,b); if(d===0)continue;
+      // Split sparse long edges to stay below the API's conservative local section bounds.
+      const n=Math.ceil(d/10000); if(n>1000)return [];
+      for(let j=1;j<=n;j++){
+        const pt=j===n?b:[a[0]+(b[0]-a[0])*j/n,a[1]+(b[1]-a[1])*j/n];
+        const step=placeDistance(line[line.length-1],pt);
+        if(distance+step>19000||line.length>=180)flush();
+        if(step>19000)return [];
+        line.push(pt);distance+=step;
+        if(sections.length>3000)return [];
+      }
+    }
+    flush();return sections;
+  }
+  function refreshPlaceSections(){
+    placeSections=splitPlaceRoute(activeGeometry);
+    const select=$('hsPlaceSection');select.replaceChildren();
+    placeSections.forEach((s,i)=>{const opt=document.createElement('option');opt.value=String(i);opt.textContent=`${(s.start/1609.344).toFixed(1)} – ${(s.end/1609.344).toFixed(1)} mi`;select.append(opt);});
+    $('hsPlaceSections').hidden=placeScope.value!=='route';
+    const wide=$('hsPlaceRadius').querySelector('[value="2000"]');wide.disabled=placeScope.value==='route';
+    if(wide.disabled&&$('hsPlaceRadius').value==='2000')$('hsPlaceRadius').value='1000';
+  }
+  function placeQuickChoices(){
+    const mode=document.querySelector('[data-purpose][aria-pressed="true"]')?.dataset.purpose||'everyday';
+    const keys={everyday:['fuel','food','shopping','health'],work:['fuel','parking','repair','supplies'],adventure:['camping','boat','fishing','restrooms']}[mode]||['fuel','food'];
+    const box=$('hsPlaceQuickButtons');box.replaceChildren();
+    keys.forEach(key=>{const option=placeCategory.querySelector(`option[value="${key}"]`);const button=document.createElement('button');button.type='button';button.className='secondary';placeText(button,option.dataset.hsKey);button.onclick=()=>{placeCategory.value=key;clearPlaces();};box.append(button);});
+  }
+  const journey=$('hsJourneyPurpose');if(journey)new MutationObserver(placeQuickChoices).observe(journey,{subtree:true,attributes:true,attributeFilter:['aria-pressed']});
+  placeQuickChoices();refreshPlaceSections();
+  $('hsPlaceClear').onclick=clearPlaces;
+  placeScope.addEventListener('change',()=>{clearPlaces();refreshPlaceSections();});
+  for(const id of ['hsPlaceCategory','hsPlaceRadius','hsPlaceSection'])$(id).addEventListener('change',clearPlaces);
+  for(const id of ['originSearch','destinationSearch'])$(id).addEventListener('input',clearPlaces);
+  $('hsPlaceSearch').onclick=async()=>{
+    clearPlaces();let coordinates, scope;
+    if(placeScope.value==='route'){
+      if(!activeGeometry){placeStatus('Calculate a route first.');return;}
+      const section=placeSections[Number($('hsPlaceSection').value)];
+      if(!section){placeStatus('This route cannot be searched in sections. Try near your destination.');return;}
+      coordinates=section.line;scope='route';
+    }else{
+      const p=points[placeScope.value];if(!p){placeStatus('Select a starting location or destination first.');return;}
+      coordinates=[p[1],p[0]];scope='near';
+    }
+    const rev=placeRevision, controller=new AbortController();placeController=controller;
+    const timer=setTimeout(()=>controller.abort(),18000);$('hsPlaceSearch').disabled=true;placeStatus('Searching places…');
+    try{
+      const response=await fetch('/api/places',{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,body:JSON.stringify({category:placeCategory.value,scope,coordinates,radius:Number($('hsPlaceRadius').value)})});
+      const data=await response.json();if(rev!==placeRevision)return;
+      if(!response.ok){placeStatus(data.error==='limit'?'Search limit reached. Try again later.':data.error==='not_configured'?'Places search is not configured.':'Places search unavailable. Try again later.');return;}
+      if(!Array.isArray(data.places))throw Error('Invalid response');
+      placeStatus(data.places.length?'Places found (up to 30). Not a complete directory.':'No matching directory listings. Try a different category or distance.');
+      for(const item of data.places.slice(0,30)){
+        if(!Number.isFinite(item.lat)||!Number.isFinite(item.lng)||Math.abs(item.lat)>90||Math.abs(item.lng)>180)continue;
+        const name=item.name||item.kind||'Directory listing (unnamed)', card=document.createElement('div');card.className='panel';
+        const title=document.createElement('strong');title.textContent=name;card.append(title);
+        if(item.address){const p=document.createElement('p');p.textContent=item.address;card.append(p);}
+        if(Number.isFinite(item.distance_m)){const p=document.createElement('p'),label=document.createElement('span');placeText(label,'Distance from search point or route section');p.append(label,document.createTextNode(`: ${(item.distance_m/1609.344).toFixed(2)} mi`));card.append(p);}
+        const access={yes:'Wheelchair access: listed as available; verify',designated:'Wheelchair access: listed as available; verify',limited:'Wheelchair access: listed as limited; verify',no:'Wheelchair access: listed as unavailable; verify'};
+        const wc=document.createElement('p');placeText(wc,access[item.wheelchair]||'Accessibility unknown');card.append(wc);
+        const clearance=document.createElement('p');placeText(clearance,'Vehicle clearance and parking suitability unknown');card.append(clearance);
+        if(item.hours){const p=document.createElement('p'),label=document.createElement('span');placeText(label,'Listed hours (verify)');p.append(label,document.createTextNode(`: ${item.hours}`));card.append(p);}
+        const marker=L.circleMarker([item.lat,item.lng],{radius:8,color:'#fff',fillColor:'#0e7490',fillOpacity:1}).addTo(placeMarkers);
+        const popup=document.createElement('div');popup.textContent=name;marker.bindPopup(popup);
+        const zoom=document.createElement('button');zoom.type='button';zoom.className='secondary';placeText(zoom,'Show on map');zoom.onclick=()=>{scoutMap.setView([item.lat,item.lng],15);marker.openPopup();};card.append(zoom);
+        const dest=document.createElement('button');dest.type='button';placeText(dest,'Use as destination');dest.onclick=()=>{if(routing||pendingSearches.size)return;clearRoute();selectLocation('destination',[item.lat,item.lng],name);updateRouteButton();placeStatus('Destination selected. Calculate a new route when ready.');$('destinationSearch').focus();};card.append(dest);
+        fuelPanel(item,card,rev);
+        $('hsPlaceResults').append(card);
+      }
+    }catch(e){if(rev===placeRevision)placeStatus('Places search unavailable. Try again later.');}
+    finally{clearTimeout(timer);if(rev===placeRevision){$('hsPlaceSearch').disabled=false;placeController=null;}}
+  };
+
+  // Fuel reports are voluntary, station-scoped and never tied to a trip.
+  const fuelGradeLabels={regular:'Regular',midgrade:'Midgrade',premium:'Premium',diesel:'Diesel',e85:'E85'};
+  function fuelPanel(item,card,rev){
+    if(!item.fuel_token)return;
+    const details=document.createElement('details');details.className='panel';
+    const summary=document.createElement('summary');placeText(summary,'Community fuel prices (Minnesota beta)');details.append(summary);
+    const info=document.createElement('p');placeText(info,'Volunteer reports in US dollars per gallon. Verify the pump price, grade and discounts. Reports expire after 48 hours without a new observation. Report only while parked.');details.append(info);
+    const list=document.createElement('div'), status=document.createElement('p');status.setAttribute('role','status');
+    const grade=document.createElement('select');grade.setAttribute('aria-label','Fuel grade');
+    for(const [value,label] of Object.entries(fuelGradeLabels)){const o=document.createElement('option');o.value=value;placeText(o,label);grade.append(o);}
+    const input=document.createElement('input');input.type='number';input.min='0.50';input.max='20';input.step='0.01';input.inputMode='decimal';input.setAttribute('aria-label','Price in US dollars per gallon');
+    const label=document.createElement('label');const labelText=document.createElement('span');placeText(labelText,'Price in US dollars per gallon');label.append(labelText,input);
+    const gradeLabel=document.createElement('label');const gradeText=document.createElement('span');placeText(gradeText,'Fuel grade');gradeLabel.append(gradeText,grade);
+    const report=document.createElement('button');report.type='button';placeText(report,'Report updated price');
+    const notice=document.createElement('p');placeText(notice,'Sign in to report or confirm. Your username is not shown. Reporting is optional.');details.append(list,notice,gradeLabel,label,report,status);card.append(details);
+    let prices=Array.isArray(item.fuel_prices)?item.fuel_prices:[],busy=false;
+    const say=k=>placeText(status,k);
+    const render=()=>{
+      list.replaceChildren();
+      if(!prices.length){const p=document.createElement('p');placeText(p,'No recent community prices.');list.append(p);}
+      for(const price of prices){
+        if(!Object.hasOwn(fuelGradeLabels,price.grade)||!Number.isInteger(price.cents)||price.cents<50||price.cents>2000)continue;
+        const row=document.createElement('div'),title=document.createElement('strong'),g=document.createElement('span');placeText(g,fuelGradeLabels[price.grade]);title.append(g,document.createTextNode(`: $${(price.cents/100).toFixed(2)}/gal`));row.append(title);
+        const meta=document.createElement('p'),timeLabel=document.createElement('span'),countLabel=document.createElement('span');placeText(timeLabel,'Last reported or confirmed');placeText(countLabel,'Other confirmations');const date=new Date(price.observed_at);meta.append(timeLabel,document.createTextNode(': '+(Number.isFinite(date.getTime())?date.toLocaleString(): '?')+' · '),countLabel,document.createTextNode(': '+(Number.isInteger(price.confirmations)?price.confirmations:0)));row.append(meta);
+        const confirm=document.createElement('button');confirm.type='button';confirm.className='secondary';placeText(confirm,'Confirm this price');confirm.disabled=busy;confirm.onclick=()=>submit('confirm',price.grade,price.cents,price.version);row.append(confirm);list.append(row);
+      }
+    };
+    async function submit(action,g,c,version){
+      if(busy||rev!==placeRevision)return;busy=true;report.disabled=true;render();say('Submitting fuel price…');
+      try{const response=await fetch('/api/fuel-prices',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({station:item.fuel_token,grade:g,action,cents:c,version:version??null})});const data=await response.json();if(rev!==placeRevision)return;
+        if(Array.isArray(data.prices))prices=data.prices;
+        if(response.ok){say('Thank you. Community price updated.');input.value='';}
+        else if(data.result==='duplicate')say('You already confirmed this price.');
+        else if(data.result==='changed')say('The price changed. Review the latest price before reporting again.');
+        else if(data.error==='signin')say('Sign in to submit a fuel price.');
+        else if(data.error==='limit')say('Reporting limit reached. Try again later.');
+        else if(data.error==='invalid')say('Refresh the places search before reporting.');
+        else say('Fuel price reporting unavailable. Try again later.');
+      }catch(e){if(rev===placeRevision)say('Fuel price reporting unavailable. Try again later.');}
+      finally{busy=false;report.disabled=false;if(rev===placeRevision)render();}
+    }
+    report.onclick=()=>{const n=Number(input.value),c=Math.round(n*100);if(!input.value||!input.checkValidity()||!Number.isFinite(n)||c<50||c>2000){say('Enter a valid price from $0.50 to $20.00 per gallon.');return;}const old=prices.find(p=>p.grade===grade.value);submit('report',grade.value,c,old?.version);};
+    render();
+  }
+
   function setPicking(active) {
     choosingReport = active;
     pickReport.setAttribute('aria-pressed', String(active));
@@ -1210,6 +1368,7 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
   }
 
   function clearRoute() {
+    clearPlaces();
     version++;
     if (routeLayer) { scoutMap.removeLayer(routeLayer); routeLayer = null; }
     routeStatus.textContent = '';
@@ -1218,6 +1377,7 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
     $('hsTerrain').hidden = true;
     $('hsHistoricalNotice').hidden = true;
     activeGeometry = null;
+    refreshPlaceSections();
     workZoneAlerts.hidden = true;
     workZoneResults = null;
     workZoneLayer.clearLayers();
@@ -1251,6 +1411,7 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
   updateMode();
 
   function selectLocation(type, location, title) {
+    clearPlaces();
     clearEV();
     points[type] = location;
     if (markers[type]) scoutMap.removeLayer(markers[type]);
@@ -1414,7 +1575,9 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
     if (routeLayer) scoutMap.removeLayer(routeLayer);
     selectedRoute = index;
     const assessment = showHazards(feature.geometry,rig);
+    clearPlaces();
     activeGeometry = feature.geometry;
+    refreshPlaceSections();
     const color = ['blocked','verify'].includes(assessment) ? '#dc2626' :
       assessment === 'near' || assessment === 'unchecked' ? '#d97706' : '#2563eb';
     routeLayer = L.geoJSON(feature,{style:{color,weight:6,opacity:0.9}}).addTo(scoutMap);

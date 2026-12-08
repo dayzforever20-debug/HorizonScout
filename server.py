@@ -14,6 +14,8 @@ import vehicle_profiles
 import work_zones
 import fleet
 import ev_charging
+import places
+import fuel_prices
 import beta_management
 
 ROOT = Path(__file__).resolve().parent
@@ -66,6 +68,8 @@ def init_db():
         if FREE_TIER:
             accounts.init(db)
             road_reports.init(db)
+            fuel_prices.init(db)
+            fuel_prices.prune(db)
             if BETA_MANAGEMENT:
                 beta_management.init(db)
             if FLEET_PREVIEW:
@@ -456,10 +460,75 @@ class Handler(BaseHTTPRequestHandler):
         except (OSError, ValueError, TypeError, RecursionError):
             return self.send_data('{"error":"Charging directory temporarily unavailable. Try again later."}',502)
 
+    def places_request(self):
+        if self.headers.get_content_type() != 'application/json':
+            return self.send_data('{}',415)
+        if self.headers.get('Sec-Fetch-Site') == 'cross-site':
+            return self.send_data('{}',403)
+        try:
+            query = places.parse_query(self.read_json())
+        except (ValueError, TypeError, OverflowError, RecursionError):
+            return self.send_data('{"error":"invalid"}',400)
+        if not MAPS_KEY:
+            return self.send_data('{"error":"not_configured"}',503)
+        network = accounts.network_address(self.client_address[0], ','.join(self.headers.get_all('X-Forwarded-For',[])), TRUSTED_PROXIES)
+        # Separate request budgets from route calculations; no search history.
+        if not allow('places-global-day',100,86400) or not allow('places-global-minute',20) or not allow('places:'+network,5):
+            return self.send_data('{"error":"limit"}',429)
+        try:
+            results = places.lookup(query,MAPS_KEY)
+            if FREE_TIER and query['filters']['category_ids']==places.CATEGORIES['fuel']:
+                stations = {fuel_prices.station_id(item):item for item in results
+                            if road_reports.in_minnesota(item['lat'],item['lng'])}
+                if stations:
+                    try:
+                        with connect() as db:
+                            prices = fuel_prices.read(db,stations)
+                        for station,item in stations.items():
+                            item['fuel_token'] = fuel_prices.token(ADMIN,station)
+                            item['fuel_prices'] = prices.get(station,[])
+                    except psycopg.Error:
+                        pass  # Optional prices must not block directory lookup.
+            return self.send_data(json.dumps({'places':results,'source':'HeiGIT / OpenStreetMap contributors','limit':places.LIMIT}))
+        except HTTPError as error:
+            return self.send_data('{"error":"limit"}' if error.code == 429 else '{"error":"unavailable"}',429 if error.code == 429 else 502)
+        except (OSError, ValueError, TypeError, OverflowError, RecursionError):
+            return self.send_data('{"error":"unavailable"}',502)
+
+    def fuel_request(self):
+        if not FREE_TIER:
+            return self.send_data('{}',404)
+        if self.headers.get_content_type() != 'application/json':
+            return self.send_data('{}',415)
+        if self.headers.get('Sec-Fetch-Site') == 'cross-site':
+            return self.send_data('{}',403)
+        try:
+            station,grade,action,cents,version = fuel_prices.parse(ADMIN,self.read_json())
+        except (ValueError,TypeError,OverflowError):
+            return self.send_data('{"error":"invalid"}',400)
+        network=accounts.network_address(self.client_address[0], ','.join(self.headers.get_all('X-Forwarded-For',[])), TRUSTED_PROXIES)
+        if not allow('fuel-global',60) or not allow('fuel-network:'+network,12):
+            return self.send_data('{"error":"limit"}',429)
+        try:
+            with connect() as db:
+                user=accounts.session_user(db,self.account_token())
+                if not user:return self.send_data('{"error":"signin"}',401)
+                if not allow('fuel-user:'+fuel_prices.digest(ADMIN,'fuel-rate:'+user),10,3600):
+                    return self.send_data('{"error":"limit"}',429)
+                result=fuel_prices.submit(db,ADMIN,user,station,grade,action,cents,version)
+                prices=fuel_prices.read(db,[station]).get(station,[])
+            return self.send_data(json.dumps({'result':result,'prices':prices}),200 if result=='saved' else 409)
+        except psycopg.Error:
+            return self.send_data('{"error":"unavailable"}',503)
+
     def do_POST(self):
         path=urlparse(self.path).path
         if path in ('/api/beta/manage','/api/beta/consent','/api/beta/feedback','/api/beta/delete-feedback'):
             return self.beta_request(path.rsplit('/',1)[-1],write=True)
+        if path == '/api/fuel-prices':
+            return self.fuel_request()
+        if path == '/api/places':
+            return self.places_request()
         if path == '/api/ev/charging':
             return self.charging_request()
         if path in ('/api/account/register','/api/account/login','/api/account/logout',
@@ -655,11 +724,23 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_data('{}',502)
 
 
+def clean_fuel_prices():
+    while True:
+        time.sleep(3600)
+        try:
+            with connect() as db:
+                fuel_prices.prune(db)
+        except psycopg.Error:
+            pass  # Expired prices are still excluded from public reads.
+
+
 if __name__=='__main__':
     try:
         init_db()
     except psycopg.Error:
         raise SystemExit('Database initialization failed. Check the Neon DATABASE_URL and connectivity.') from None
+    if FREE_TIER:
+        threading.Thread(target=clean_fuel_prices,daemon=True).start()
     port=int(os.getenv('PORT','8765'))
     print(f'HorizonScout beta listening on port {port}',flush=True)
     ThreadingHTTPServer(('0.0.0.0',port),Handler).serve_forever()
