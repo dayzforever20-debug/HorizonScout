@@ -28,6 +28,10 @@ html[data-hs-text=large]{font-size:20px}html[data-hs-text=xlarge]{font-size:24px
     <span data-hs-key="Try the practice drive">Try the practice drive</span>
     <small data-hs-key="No account needed">No account needed</small>
   </a>
+  <a class="secondary" href="/beta-testers" id="betaProgramLink" hidden>
+    <span id="betaFeedbackLinkText" data-hs-key="Send beta feedback">Send beta feedback</span>
+    <span id="betaManageLinkText" data-hs-key="Manage beta testers" hidden>Manage beta testers</span>
+  </a>
 </nav>
 <section id="hsJourneyPurpose" aria-labelledby="hsPurposeTitle"><h2 id="hsPurposeTitle"><span data-hs-key="What are you using HorizonScout for today?">What are you using HorizonScout for today?</span></h2><div class="hsPurposeGrid" role="group" aria-labelledby="hsPurposeTitle"><button type="button" class="secondary hsPurposeChoice" data-purpose="everyday" aria-pressed="false"><span data-hs-key="Everyday">Everyday</span></button><button type="button" class="secondary hsPurposeChoice" data-purpose="work" aria-pressed="false"><span data-hs-key="Work">Work</span></button><button type="button" class="secondary hsPurposeChoice" data-purpose="adventure" aria-pressed="false"><span data-hs-key="Adventure">Adventure</span></button></div><div aria-live="polite"><p data-purpose-note="everyday" hidden><span data-hs-key="Going to familiar places, errands or visiting friends.">Going to familiar places, errands or visiting friends.</span></p><p data-purpose-note="work" hidden><span data-hs-key="Confirm your work vehicle, load and site access before leaving.">Confirm your work vehicle, load and site access before leaving.</span></p><p data-purpose-note="adventure" hidden><span data-hs-key="For fishing, camping, vacations and family trips. Check trailer dimensions, parking and access at your destination.">For fishing, camping, vacations and family trips. Check trailer dimensions, parking and access at your destination.</span></p></div><label class="hsCheck"><input type="checkbox" id="hsRememberPurpose"><span data-hs-key="Remember my choice on this device">Remember my choice on this device</span></label><p class="muted"><span data-hs-key="This changes planning reminders only. It does not change your route, vehicle, safety warnings or enable trip recording." data-hs-bilingual="1">This changes planning reminders only. It does not change your route, vehicle, safety warnings or enable trip recording.</span></p></section><label for="hsView"><span data-hs-key="Display mode">Display mode</span></label>
 <select id="hsView"><option value="easy" data-hs-key="Easy – larger text, fewer distractions">Easy – larger text, fewer distractions</option><option value="standard" data-hs-key="Standard">Standard</option><option value="professional" data-hs-key="Professional – show test tools">Professional – show test tools</option></select>
@@ -640,6 +644,7 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
   const accountPanel = $('plannerAccount');
   const accountForm = $('plannerSignIn');
   const accountStatus = $('plannerAccountStatus');
+  const betaProgramLink = $('betaProgramLink');
   const allowance = $('plannerAllowance');
   const signOut = $('plannerSignOut');
   const resetDetails = $('plannerReset');
@@ -675,12 +680,16 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
     } catch (error) {
       if (revision !== accountRevision) return;
       accountState = 'error';
+      betaProgramLink.hidden = true;
       if (hasMap) updateRouteButton();
       throw error;
     }
     if (revision !== accountRevision) return;
     accountMode = account.enabled;
     accountState = !accountMode ? 'disabled' : account.username ? 'signed-in' : 'signed-out';
+    betaProgramLink.hidden = accountState !== 'signed-in' || account.beta_program !== true;
+    $('betaFeedbackLinkText').hidden = account.owner === true;
+    $('betaManageLinkText').hidden = account.owner !== true;
     accountPanel.hidden = !accountMode;
     accountForm.hidden = Boolean(account.username);
     const needsSignIn = accountState === 'signed-out';
