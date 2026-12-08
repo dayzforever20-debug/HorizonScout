@@ -11,6 +11,28 @@ Object.assign(translations, {
  },
  'Sign dates were unavailable.': {es:'No se conocían las fechas de las señales.',ar:'لم تتوفر تواريخ اللافتات.'},
 });
+Object.assign(translations, {
+  "Driver road reports": {
+    "es": "Reportes viales de conductores",
+    "ar": "بلاغات السائقين عن حالة الطرق"
+  },
+  "When signed-in drivers submit a road report, the condition, location rounded to four decimal places, and report and expiry times are public while the report is active. HorizonScout stores the submitting username with the report to enforce per-account reporting limits. The username stays private.": {
+    "es": "Cuando un conductor con sesión iniciada envía un reporte vial, el estado de la vía, la ubicación redondeada a cuatro decimales y las horas de envío y caducidad son públicos mientras el reporte está activo. HorizonScout guarda el nombre de usuario con el reporte para aplicar los límites de envío por cuenta. El nombre de usuario se mantiene privado.",
+    "ar": "عندما يرسل سائق سجّل الدخول بلاغًا عن حالة طريق، تكون حالة الطريق والموقع المقرّب إلى أربع خانات عشرية ووقتا البلاغ وانتهائه متاحة للعامة ما دام البلاغ نشطًا. يحتفظ HorizonScout باسم المستخدم مع البلاغ لتطبيق حدود الإرسال لكل حساب. يبقى اسم المستخدم خاصًا."
+  },
+  "Reports expire from the map and public feed after 1 to 6 hours, depending on the condition. When a new report is accepted, HorizonScout deletes reports that expired more than 24 hours earlier. Expired reports can stay in storage until a new report is accepted.": {
+    "es": "Los reportes dejan de aparecer en el mapa y en el listado público al cabo de 1 a 6 horas, según el estado de la vía. Cuando se acepta un nuevo reporte, HorizonScout elimina los que caducaron hace más de 24 horas. Los reportes caducados pueden permanecer almacenados hasta que se acepte un nuevo reporte.",
+    "ar": "تختفي البلاغات من الخريطة والقائمة العامة بعد فترة تتراوح من ساعة إلى 6 ساعات بحسب حالة الطريق. عند قبول بلاغ جديد، يحذف HorizonScout البلاغات التي انتهى عرضها قبل أكثر من 24 ساعة. قد تبقى البلاغات المنتهية مخزنة حتى قبول بلاغ جديد."
+  },
+  "While parked, choose the condition and mark where you saw it. The report type, approximate location and time are public for 1 to 6 hours, depending on the condition. Your username stays private and is used to enforce report limits.": {
+    "es": "Con el vehículo estacionado, elija el estado de la vía y marque dónde lo observó. El tipo de reporte, la ubicación aproximada y la hora son públicos durante 1 a 6 horas, según el estado de la vía. Su nombre de usuario es privado y se usa para aplicar los límites de envío.",
+    "ar": "أثناء التوقف، اختر حالة الطريق وحدد مكان ملاحظتها. يكون نوع البلاغ والموقع التقريبي والوقت متاحًا للعامة لمدة تتراوح من ساعة إلى 6 ساعات بحسب حالة الطريق. يبقى اسم المستخدم خاصًا ويُستخدم لتطبيق حدود إرسال البلاغات."
+  },
+  "Road report privacy details": {
+    "es": "Privacidad de los reportes viales",
+    "ar": "خصوصية بلاغات الطرق"
+  }
+});
 const statusIds = ["mapsAvailability", "plannerAllowance", "plannerAccountStatus", "originStatus", "destinationStatus", "originLabel", "destinationLabel", "vehicleHelp", "vehicleProfileStatus", "evStatus", "routeHelp", "routeStatus", "hazardStatus", "workZoneStatus", "routeReportsStatus", "narrowStreetAlert", "hazardTestStatus", "reportLocationStatus", "roadReportStatus", "message", "instruction", "stepLabel", "drive", "hazard"];
 const names = {en:'English',es:'Español',ar:'العربية'};
 const key = 'horizonscout.language.v1';
