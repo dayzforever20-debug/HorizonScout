@@ -9,7 +9,7 @@ CATEGORIES = {
     'fuel': [596], 'food': [564, 566, 567, 570], 'parking': [601],
     'lodging': [108, 109], 'shopping': [451, 475, 518],
     'camping': [103, 104], 'boat': [277, 287], 'fishing': [270, 464],
-    'parks': [279, 280, 625], 'restrooms': [179], 'repair': [590, 439, 526],
+    'parks': [279, 280, 625], 'dog_parks': [268], 'water_parks': [295], 'restrooms': [179], 'repair': [590, 439, 526],
     'health': [202, 206, 208], 'supplies': [421, 457, 458, 469, 478],
 }
 LIMIT = 30
