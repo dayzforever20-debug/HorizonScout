@@ -191,6 +191,13 @@ html[data-hs-text=large]{font-size:20px}html[data-hs-text=xlarge]{font-size:24px
       <div id="routeChoiceButtons"></div>
     </section>
     <div id="hazardStatus" role="status" aria-live="polite" class="pilot-hazard" hidden></div>
+    <section id="bridgeWeightAlerts" hidden aria-labelledby="bridgeWeightTitle">
+      <h3 id="bridgeWeightTitle">Bridge weight limits</h3>
+      <p id="bridgeWeightStatus" role="status"></p>
+      <ul id="bridgeWeightList" hidden></ul>
+      <p class="fine">Check the sign for your vehicle or trailer before crossing. This is a limited inventory check for northern Minnesota. Seasonal and axle limits require a separate check.</p>
+      <p class="fine">Inventory downloaded Dec 8, 2026. Sign dates were unavailable. <a href="https://www.arcgis.com/home/item.html?id=182b48fd464544f188160d9063aa659b" target="_blank" rel="noopener noreferrer">MnDOT Bridges in Minnesota</a><span id="bridgeSurfaceSource" hidden> · Road surface: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a></span></p>
+    </section>
     <section id="hsTerrain" hidden aria-labelledby="hsTerrainTitle" style="border:1px solid #a37a36;border-radius:12px;padding:12px;margin:12px 0"><h3 id="hsTerrainTitle"><span data-hs-key="Road shape and terrain preview">Road shape and terrain preview</span></h3><div id="hsTerrainCurve" hidden><p><span data-hs-key="Possible sharp turn or curve on this route. Slow before entering and follow posted advisory speeds. Tall or top-heavy vehicles need extra caution." data-hs-bilingual="1">Possible sharp turn or curve on this route. Slow before entering and follow posted advisory speeds. Tall or top-heavy vehicles need extra caution.</span></p><p><span data-hs-key="Approximate miles from start">Approximate miles from start</span>: <strong id="hsCurveMiles" dir="ltr"></strong></p></div><p id="hsTerrainNoCurve" hidden><span data-hs-key="No sharp direction changes flagged by this limited check." data-hs-bilingual="1">No sharp direction changes flagged by this limited check.</span></p><p id="hsTerrainCurveUnknown" hidden><span data-hs-key="Road geometry too sparse for a useful turn check." data-hs-bilingual="1">Road geometry too sparse for a useful turn check.</span></p><div id="hsTerrainUp" hidden><p><span data-hs-key="Possible steep uphill grade. Allow extra space and check traction." data-hs-bilingual="1">Possible steep uphill grade. Allow extra space and check traction.</span></p><p><span data-hs-key="Estimated grade (%)">Estimated grade (%)</span>: <strong id="hsUpGrade" dir="ltr"></strong> · <span data-hs-key="Approximate miles from start">Approximate miles from start</span>: <strong id="hsUpMiles" dir="ltr"></strong></p></div><div id="hsTerrainDown" hidden><p><span data-hs-key="Possible steep downhill grade. Slow before descending and follow posted signs." data-hs-bilingual="1">Possible steep downhill grade. Slow before descending and follow posted signs.</span></p><p><span data-hs-key="Estimated grade (%)">Estimated grade (%)</span>: <strong id="hsDownGrade" dir="ltr"></strong> · <span data-hs-key="Approximate miles from start">Approximate miles from start</span>: <strong id="hsDownMiles" dir="ltr"></strong></p></div><p id="hsTerrainNoGrade" hidden><span data-hs-key="No steep grades flagged in the usable elevation samples." data-hs-bilingual="1">No steep grades flagged in the usable elevation samples.</span></p><p id="hsTerrainGradeUnknown" hidden><span data-hs-key="Elevation data missing or too sparse for a useful grade check." data-hs-bilingual="1">Elevation data missing or too sparse for a useful grade check.</span></p><p><span data-hs-key="Winter reminder: snow and ice can make hills and curves dangerous. Check current conditions before travel." data-hs-bilingual="1">Winter reminder: snow and ice can make hills and curves dangerous. Check current conditions before travel.</span></p><small><span data-hs-key="Estimated from route geometry and available terrain elevations; turns at intersections may also be flagged. Grades may be inaccurate at bridges, tunnels or other structures. This is not a road safety, traction or rollover assessment, and cannot establish a safe speed. Unflagged hazards may exist. Review while parked." data-hs-bilingual="1">Estimated from route geometry and available terrain elevations; turns at intersections may also be flagged. Grades may be inaccurate at bridges, tunnels or other structures. This is not a road safety, traction or rollover assessment, and cannot establish a safe speed. Unflagged hazards may exist. Review while parked.</span></small></section>
 <section id="hsHistoricalNotice" hidden class="pilot-hazard" role="status"><span data-hs-key="Historical truck rollover area nearby: I-94 Lowry Hill Tunnel. This is not a current crash alert; nearby roads may also trigger this notice. Follow posted signs and check Minnesota 511." data-hs-bilingual="1">Historical truck rollover area nearby: I-94 Lowry Hill Tunnel. This is not a current crash alert; nearby roads may also trigger this notice. Follow posted signs and check Minnesota 511.</span></section><details id="hsMetroResearch"><summary><span data-hs-key="Metro road safety research (historical, not live)">Metro road safety research (historical, not live)</span></summary><p><span data-hs-key="These are historical findings and research candidates, not a ranking of dangerous roads. Reconstruction can change risk. Check current conditions before traveling." data-hs-bilingual="1">These are historical findings and research candidates, not a ranking of dangerous roads. Reconstruction can change risk. Check current conditions before traveling.</span></p><ul><li><strong dir="ltr">I-94 / MN 252</strong>: <span data-hs-key="MnDOT study found elevated crash rates in the study corridor." data-hs-bilingual="1">MnDOT study found elevated crash rates in the study corridor.</span> <a href="https://www.dot.state.mn.us/metro/projects/hwy252study/projectneed.html" target="_blank" rel="noopener noreferrer"><span data-hs-key="Source">Source</span></a></li><li><strong dir="ltr">MN 280 / Broadway St NE</strong>: <span data-hs-key="MnDOT found an elevated crash rate at the northbound intersection (2015–2019 data); safety improvements are planned." data-hs-bilingual="1">MnDOT found an elevated crash rate at the northbound intersection (2015–2019 data); safety improvements are planned.</span> <a href="https://www.dot.state.mn.us/metro/projects/hwy280stpaul-roseville/design.html" target="_blank" rel="noopener noreferrer"><span data-hs-key="Source">Source</span></a></li><li><strong dir="ltr">I-94 / Lowry Hill Tunnel</strong>: <span data-hs-key="Documented truck rollover, May 2025. Current risk is not quantified here." data-hs-bilingual="1">Documented truck rollover, May 2025. Current risk is not quantified here.</span> <a href="https://www.mprnews.org/story/2025/05/30/crash-closes-i94-through-lowry-hill-tunnel-in-minneapolis" target="_blank" rel="noopener noreferrer"><span data-hs-key="Source">Source</span></a></li><li><strong dir="ltr">I-94 / Albertville CR 19</strong>: <span data-hs-key="Historical tanker rollover; highway expansion completed November 2026. Post-construction risk needs study." data-hs-bilingual="1">Historical tanker rollover; highway expansion completed November 2026. Post-construction risk needs study.</span> <a href="https://www.fox9.com/news/semi-rollover-closes-i-94-in-both-directions-monday-near-albertville" target="_blank" rel="noopener noreferrer"><span data-hs-key="Source">Source</span></a></li><li><strong dir="ltr">I-35W / Stinson Boulevard</strong>: <span data-hs-key="Documented jackknife incident; no crash-rate classification established here." data-hs-bilingual="1">Documented jackknife incident; no crash-rate classification established here.</span> <a href="https://www.cbsnews.com/minnesota/news/minneapolis-stinson-boulevard-semi-crash-interstate-35w/" target="_blank" rel="noopener noreferrer"><span data-hs-key="Source">Source</span></a></li><li><strong dir="ltr">I-494 / US 169 to MSP airport</strong>: <span data-hs-key="MnDOT safety improvement corridor; current segment risk needs updated analysis." data-hs-bilingual="1">MnDOT safety improvement corridor; current segment risk needs updated analysis.</span> <a href="https://www.dot.state.mn.us/metro/projects/i494edina-richfield/background.html" target="_blank" rel="noopener noreferrer"><span data-hs-key="Source">Source</span></a></li><li><a href="https://olmwebservices.dot.state.mn.us/news/2026/11/19-d3-i94.html" target="_blank" rel="noopener noreferrer"><span data-hs-key="Albertville reconstruction update">Albertville reconstruction update</span></a></li></ul><p><span data-hs-key="Additional corridors awaiting segment-level crash-rate and traffic-volume analysis:">Additional corridors awaiting segment-level crash-rate and traffic-volume analysis:</span></p><p dir="ltr">I-35, I-35W, I-35E, I-94, I-394, I-494, I-694, US 8, 10, 12, 52, 61, 169, 212; MN 5, 7, 13, 36, 41, 47, 51, 55, 62, 65, 77, 95, 96, 100, 101, 120, 149, 156, 252, 280, 610; county and city roads.</p><p><a href="https://www.dot.state.mn.us/planning/program/corridor-planning-guidebook/transportation-safety.html" target="_blank" rel="noopener noreferrer"><span data-hs-key="MnDOT crash-risk analysis guidance">MnDOT crash-risk analysis guidance</span></a> · <a href="https://511mn.org/" target="_blank" rel="noopener noreferrer">Minnesota 511</a></p></details>
     <section id="workZoneAlerts" hidden aria-labelledby="workZoneTitle">
@@ -388,6 +395,19 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
   }
 ]
 </script>
+<script type="application/json" id="bridgeWeightPostings">
+[
+  {"id":"09539","road":"Palo Road","county":"Carlton","center":[46.558676,-92.980585],"tons":5},
+  {"id":"L5920","road":"Ridge Road","county":"Cass","center":[46.520022,-94.352647],"tons":3},
+  {"id":"36510","road":"East County Road 53","county":"Koochiching","center":[47.919281,-94.166389],"tons":3,"surface":"compacted"},
+  {"id":"L9510","road":"91st Street SW","county":"Lake of the Woods","center":[48.39595,-94.653756],"tons":4,"surface":"compacted"},
+  {"id":"L3350","road":"140th Avenue","county":"Mahnomen","center":[47.419669,-95.976172],"tons":5},
+  {"id":"95270","road":"250th Street NW","county":"Marshall","center":[48.239086,-96.557219],"tons":4,"surface":"gravel"},
+  {"id":"L5792","road":"Township Road 244","county":"Polk","center":[47.704822,-96.417069],"tons":4},
+  {"id":"L6056","road":"Stuart Road","county":"St. Louis","center":[47.301272,-93.044944],"tons":5,"surface":"compacted"},
+  {"id":"R0903","road":"Leslie Road","county":"St. Louis","center":[48.33522,-92.916043],"tons":5}
+]
+</script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 (function () {
@@ -400,6 +420,10 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
   const hazards = JSON.parse($('pilotBridges').textContent);
   const bridgeSelector = $('pilotBridge');
   const hazardStatus = $('hazardStatus');
+  const bridgeWeightAlerts = $('bridgeWeightAlerts');
+  const bridgeWeightPostings = JSON.parse($('bridgeWeightPostings').textContent);
+  const bridgeWeightRadiusM = 35;
+  const poundsPerUsTon = 2000;
 
   const loadBridgeSample = $('loadBridgeSample');
   const bridgeSource = $('bridgeSource');
@@ -476,6 +500,57 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
     return level;
   }
 
+  function nearbyBridgeWeights(geometry) {
+    const matches = [];
+    for (const posting of bridgeWeightPostings) {
+      const near = routeNearHazard(geometry,{center:posting.center,radiusM:bridgeWeightRadiusM});
+      if (near === null) return null;
+      if (near) matches.push(posting);
+    }
+    return matches;
+  }
+
+  function showBridgeWeights(geometry, rig) {
+    const nearby = nearbyBridgeWeights(geometry);
+    const list = $('bridgeWeightList');
+    const status = $('bridgeWeightStatus');
+    bridgeWeightLayer.clearLayers();
+    list.replaceChildren();
+    list.hidden = !nearby?.length;
+    $('bridgeSurfaceSource').hidden = !nearby?.some(posting => posting.surface);
+    bridgeWeightAlerts.hidden = false;
+    bridgeWeightAlerts.classList.toggle('pilot-hazard',Boolean(nearby?.length));
+    if (nearby === null) {
+      status.textContent = 'Bridge weight check unavailable for this route.';
+      return false;
+    }
+    if (!nearby.length) {
+      status.textContent = 'This limited inventory shows no bridge weight posting near the route. Other limits may apply.';
+      return false;
+    }
+    status.textContent = 'Weight postings near this route. Check whether your route crosses each bridge.';
+    const weight = rig?.weight_lb;
+    const lowerLimitsFirst = [...nearby].sort((a,b) => a.tons-b.tons);
+    for (const posting of lowerLimitsFirst) {
+      const pounds = posting.tons*poundsPerUsTon;
+      const comparison = weight > pounds ? 'Your loaded weight is above the listed figure.'
+        : weight === pounds ? 'Your loaded weight is at the listed figure.' : '';
+      const title = `${posting.road} · ${posting.county} County · Bridge ${posting.id}`;
+      const limit = `MnDOT vehicle posting: ${posting.tons} US tons (${pounds.toLocaleString('en-US')} lb).`;
+      const surface = posting.surface ? `Road surface (OpenStreetMap): ${posting.surface}.` : '';
+      const item = document.createElement('li');
+      const heading = document.createElement('strong');
+      heading.textContent = title;
+      item.append(heading,document.createElement('br'),[limit,comparison,surface].filter(Boolean).join(' '));
+      list.append(item);
+      const popup = document.createElement('span');
+      popup.textContent = `${title}. ${limit} ${comparison} Verify the sign before crossing.`;
+      L.circleMarker(posting.center,{radius:7,color:'#fff',fillColor:'#b45309',fillOpacity:1})
+        .bindPopup(popup).addTo(bridgeWeightLayer);
+    }
+    return true;
+  }
+
   function selectedBridge() {
     return hazards.find(hazard => hazard.id === bridgeSelector.value);
   }
@@ -546,6 +621,7 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
   const compareRoutes = $('compareRoutes');
   const workZoneAlerts = $('workZoneAlerts');
   const workZoneLayer = L.layerGroup().addTo(scoutMap);
+  const bridgeWeightLayer = L.layerGroup().addTo(scoutMap);
   const workZoneImpacts = new Map([
     ['all-lanes-closed','All lanes closed'], ['some-lanes-closed','Lane closure'],
     ['alternating-one-way','Alternating one-way traffic'], ['flagging','Flagging']
@@ -1395,6 +1471,8 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
     window.hsRoutePreview?.(null);
     hazardStatus.hidden = true;
     hazardStatus.textContent = '';
+    bridgeWeightAlerts.hidden = true;
+    bridgeWeightLayer.clearLayers();
     $('hsTerrain').hidden = true;
     $('hsHistoricalNotice').hidden = true;
     activeGeometry = null;
@@ -1597,11 +1675,12 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
     selectedRoute = index;
     window.hsRoutePreview?.(feature);
     const assessment = showHazards(feature.geometry,rig);
+    const hasBridgeWeightPosting = showBridgeWeights(feature.geometry,rig);
     clearPlaces();
     activeGeometry = feature.geometry;
     refreshPlaceSections();
     const color = ['blocked','verify'].includes(assessment) ? '#dc2626' :
-      assessment === 'near' || assessment === 'unchecked' ? '#d97706' : '#2563eb';
+      assessment === 'near' || assessment === 'unchecked' || hasBridgeWeightPosting ? '#d97706' : '#2563eb';
     routeLayer = L.geoJSON(feature,{style:{color,weight:6,opacity:0.9}}).addTo(scoutMap);
     scoutMap.fitBounds(routeLayer.getBounds(),{padding:[30,30],maxZoom:16});
     const summary = feature.properties.summary;
@@ -1637,6 +1716,8 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
       button.className = 'secondary';
       button.dataset.routeIndex = index;
       button.textContent = `Route ${index+1} · ${(summary.distance/1609.344).toFixed(1)} mi · ${Math.round(summary.duration/60)} min · ${labels[assessment]}`;
+      const weightPostings = nearbyBridgeWeights(option.geometry);
+      if (weightPostings?.length) button.append(' · Bridge weight posting nearby');
       const reports = document.createElement('span');
       reports.dataset.reportIndex = index;
       const workZones = document.createElement('span');
@@ -1684,8 +1765,10 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
         routeStatus.textContent = error.message || 'Route calculation failed.';
         window.hsRoutePreview?.(null);
         hazardStatus.hidden = true;
+        bridgeWeightAlerts.hidden = true;
+        bridgeWeightLayer.clearLayers();
         $('hsTerrain').hidden = true;
-    $('hsHistoricalNotice').hidden = true;
+        $('hsHistoricalNotice').hidden = true;
       }
     } finally { routing = false; updateRouteButton(); }
   };
