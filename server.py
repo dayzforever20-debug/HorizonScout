@@ -580,7 +580,8 @@ class Handler(BaseHTTPRequestHandler):
 
                 payload = {
                     'coordinates': coordinates,
-                    'instructions': True
+                    'instructions': True,
+                    'elevation': True
                 }
                 if options is not None:
                     payload['options'] = options
@@ -610,18 +611,23 @@ class Handler(BaseHTTPRequestHandler):
                         if usage_db:
                             usage_db.rollback()
                         return self.send_data('{}',429)
-                    try:
-                        body = fetch_route()
-                    except HTTPError as error:
-                        if error.code != 400 or 'alternative_routes' not in payload:
-                            raise
-                        error.close()
-                        del payload['alternative_routes']
-                        if not quota():
-                            if usage_db:
-                                usage_db.rollback()
-                            return self.send_data('{}',429)
-                        body = fetch_route()
+                    while True:
+                        try:
+                            body = fetch_route()
+                            break
+                        except HTTPError as error:
+                            # Preserve normal routing if optional elevation or alternatives are rejected.
+                            if error.code != 400:
+                                raise
+                            optional = next((key for key in ('elevation','alternative_routes') if key in payload),None)
+                            if optional is None:
+                                raise
+                            error.close()
+                            del payload[optional]
+                            if not quota():
+                                if usage_db:
+                                    usage_db.rollback()
+                                return self.send_data('{}',429)
                     if len(body) > 4_000_000:
                         raise ValueError()
                     if user and not valid_route_response(body):

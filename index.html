@@ -93,7 +93,7 @@ html[data-hs-theme=day] button,html[data-hs-theme=day] .welcome a{background:#14
     </fieldset>
     <fieldset class="planner-fields">
     <legend>2. <span data-hs-key="Vehicle">Vehicle</span></legend>
-    <label for="liveRouteMode"><span data-hs-key="Vehicle type">Vehicle type</span></label>
+    <p class="muted"><span data-hs-key="Plan while parked. Confirm your destination and vehicle before leaving." data-hs-bilingual="1">Plan while parked. Confirm your destination and vehicle before leaving.</span></p><label for="liveRouteMode"><span data-hs-key="Vehicle type">Vehicle type</span></label>
     <select id="liveRouteMode" aria-describedby="vehicleHelp">
       <option value="car" data-hs-key="Standard car (no trailer)">Standard car (no trailer)</option>
       <option value="trailer" data-hs-key="Truck or truck and trailer">Truck or truck and trailer</option>
@@ -104,6 +104,16 @@ html[data-hs-theme=day] button,html[data-hs-theme=day] .welcome a{background:#14
       <option value="electric_van" data-hs-key="Electric delivery van">Electric delivery van</option>
       <option value="electric_box_truck" data-hs-key="Electric box truck">Electric box truck</option>
       <option value="winter" data-hs-key="Plow or winter maintenance truck">Plow or winter maintenance truck</option>
+      <option value="rv_a" data-hs-key="Class A motorhome">Class A motorhome</option>
+      <option value="rv_b" data-hs-key="Class B camper van">Class B camper van</option>
+      <option value="rv_c" data-hs-key="Class C motorhome">Class C motorhome</option>
+      <option value="rv_super_c" data-hs-key="Super C motorhome">Super C motorhome</option>
+      <option value="rv_tow" data-hs-key="Motorhome towing a vehicle or trailer">Motorhome towing a vehicle or trailer</option>
+      <option value="rental_small" data-hs-key="Small rental moving truck">Small rental moving truck</option>
+      <option value="rental_medium" data-hs-key="Medium rental moving truck">Medium rental moving truck</option>
+      <option value="rental_large" data-hs-key="Large rental moving truck">Large rental moving truck</option>
+      <option value="rental_tow" data-hs-key="Rental moving truck with trailer">Rental moving truck with trailer</option>
+
     </select>
     <p id="vehicleHelp" class="muted"></p>
     <details id="vehicleProfiles" hidden>
@@ -136,6 +146,7 @@ html[data-hs-theme=day] button,html[data-hs-theme=day] .welcome a{background:#14
           <input id="liveWeight" type="number" min="500" max="150000" step="any" inputmode="decimal" placeholder="e.g. 12000" required>
         </label>
       </div>
+<section id="hsWeightCompliance" style="border:1px solid #60818a;border-radius:12px;padding:12px;margin:12px 0"><h3><span data-hs-key="Commercial weight and inspection compliance">Commercial weight and inspection compliance</span></h3><label id="hsRegisteredLabel" for="hsRegisteredHeavy"><span data-hs-key="Is the truck or combination registered for more than 10,000 lb?">Is the truck or combination registered for more than 10,000 lb?</span></label><select id="hsRegisteredHeavy"><option value="unknown" data-hs-key="Not sure — check registration">Not sure — check registration</option><option value="yes" data-hs-key="Yes">Yes</option><option value="no" data-hs-key="No">No</option></select><p id="hsRvLegal" hidden><span data-hs-key="Motorhome inspection rules may depend on vehicle classification and use. Check current state requirements and obey posted signs and officers. Road and bridge weight limits still apply." data-hs-bilingual="1">Motorhome inspection rules may depend on vehicle classification and use. Check current state requirements and obey posted signs and officers. Road and bridge weight limits still apply.</span></p><p id="hsWeightReminder" class="amber" role="status" hidden><span data-hs-key="Minnesota inspection reminder: loaded or registered gross weight exceeds 10,000 lb. Stop at posted truck weight enforcement operations and obey official signs and officers." data-hs-bilingual="1">Minnesota inspection reminder: loaded or registered gross weight exceeds 10,000 lb. Stop at posted truck weight enforcement operations and obey official signs and officers.</span></p><p id="hsWeightUnknown" role="status"><span data-hs-key="Check actual loaded and registered gross weight before departure. Minnesota requires trucks or combinations over 10,000 lb by either measure to stop at posted weight enforcement operations." data-hs-bilingual="1">Check actual loaded and registered gross weight before departure. Minnesota requires trucks or combinations over 10,000 lb by either measure to stop at posted weight enforcement operations.</span></p><p><span data-hs-key="Always obey posted signs and officer instructions. Road and bridge limits can apply below 10,000 lb; check axle loads, seasonal restrictions and local roads separately." data-hs-bilingual="1">Always obey posted signs and officer instructions. Road and bridge limits can apply below 10,000 lb; check axle loads, seasonal restrictions and local roads separately.</span></p><details><summary><span data-hs-key="Minnesota official weigh stations and weight limits">Minnesota official weigh stations and weight limits</span></summary><ul dir="ltr"><li>Dayton Port — 9225 US Highway 10 NW, Elk River</li><li>Erskine — 23647 US Highway 2 SE, Erskine</li><li>Red River — 2951 41 1/2 Street South, Moorhead</li><li>Saginaw — 7426 Highway 2, Saginaw</li><li>St. Croix — 15800 Hudson Boulevard, Stillwater</li><li>Worthington — 1473 North Spring Avenue, Worthington</li></ul><ul><li><a href="https://www.mndot.net/cvo/weigh-stations.html" target="_blank" rel="noopener noreferrer"><span data-hs-key="Official station directory (MnDOT)">Official station directory (MnDOT)</span></a></li><li><a href="https://511mn.org/" target="_blank" rel="noopener noreferrer"><span data-hs-key="Station map and commercial restrictions (Minnesota 511)">Station map and commercial restrictions (Minnesota 511)</span></a></li><li><a href="https://www.dot.state.mn.us/loadlimits/maps-oss.html" target="_blank" rel="noopener noreferrer"><span data-hs-key="Seasonal load limits (MnDOT)">Seasonal load limits (MnDOT)</span></a></li><li><a href="https://mnltap.umn.edu/programs/truckweight/countyweight" target="_blank" rel="noopener noreferrer"><span data-hs-key="County road weight limits">County road weight limits</span></a></li><li><a href="https://www.revisor.mn.gov/statutes/cite/169.85" target="_blank" rel="noopener noreferrer"><span data-hs-key="Minnesota weighing law">Minnesota weighing law</span></a></li></ul><p><span data-hs-key="Official directory checked December 7, 2026. Station locations are for compliance planning only; no live opening status or automatic station routing. This does not certify a route as legal." data-hs-bilingual="1">Official directory checked December 7, 2026. Station locations are for compliance planning only; no live opening status or automatic station routing. This does not certify a route as legal.</span></p></details></section>
       <p class="fine amber"><span data-hs-key="Uses the mapping provider’s truck profile. Verify posted limits, axle loads and turning clearance independently." data-hs-bilingual="1">Uses the mapping provider’s truck profile. Verify posted limits, axle loads and turning clearance independently.</span></p>
     </div>
     </fieldset>
@@ -161,6 +172,8 @@ html[data-hs-theme=day] button,html[data-hs-theme=day] .welcome a{background:#14
       <div id="routeChoiceButtons"></div>
     </section>
     <div id="hazardStatus" role="status" aria-live="polite" class="pilot-hazard" hidden></div>
+    <section id="hsTerrain" hidden aria-labelledby="hsTerrainTitle" style="border:1px solid #a37a36;border-radius:12px;padding:12px;margin:12px 0"><h3 id="hsTerrainTitle"><span data-hs-key="Road shape and terrain preview">Road shape and terrain preview</span></h3><div id="hsTerrainCurve" hidden><p><span data-hs-key="Possible sharp turn or curve on this route. Slow before entering and follow posted advisory speeds. Tall or top-heavy vehicles need extra caution." data-hs-bilingual="1">Possible sharp turn or curve on this route. Slow before entering and follow posted advisory speeds. Tall or top-heavy vehicles need extra caution.</span></p><p><span data-hs-key="Approximate miles from start">Approximate miles from start</span>: <strong id="hsCurveMiles" dir="ltr"></strong></p></div><p id="hsTerrainNoCurve" hidden><span data-hs-key="No sharp direction changes flagged by this limited check." data-hs-bilingual="1">No sharp direction changes flagged by this limited check.</span></p><p id="hsTerrainCurveUnknown" hidden><span data-hs-key="Road geometry too sparse for a useful turn check." data-hs-bilingual="1">Road geometry too sparse for a useful turn check.</span></p><div id="hsTerrainUp" hidden><p><span data-hs-key="Possible steep uphill grade. Allow extra space and check traction." data-hs-bilingual="1">Possible steep uphill grade. Allow extra space and check traction.</span></p><p><span data-hs-key="Estimated grade (%)">Estimated grade (%)</span>: <strong id="hsUpGrade" dir="ltr"></strong> · <span data-hs-key="Approximate miles from start">Approximate miles from start</span>: <strong id="hsUpMiles" dir="ltr"></strong></p></div><div id="hsTerrainDown" hidden><p><span data-hs-key="Possible steep downhill grade. Slow before descending and follow posted signs." data-hs-bilingual="1">Possible steep downhill grade. Slow before descending and follow posted signs.</span></p><p><span data-hs-key="Estimated grade (%)">Estimated grade (%)</span>: <strong id="hsDownGrade" dir="ltr"></strong> · <span data-hs-key="Approximate miles from start">Approximate miles from start</span>: <strong id="hsDownMiles" dir="ltr"></strong></p></div><p id="hsTerrainNoGrade" hidden><span data-hs-key="No steep grades flagged in the usable elevation samples." data-hs-bilingual="1">No steep grades flagged in the usable elevation samples.</span></p><p id="hsTerrainGradeUnknown" hidden><span data-hs-key="Elevation data missing or too sparse for a useful grade check." data-hs-bilingual="1">Elevation data missing or too sparse for a useful grade check.</span></p><p><span data-hs-key="Winter reminder: snow and ice can make hills and curves dangerous. Check current conditions before travel." data-hs-bilingual="1">Winter reminder: snow and ice can make hills and curves dangerous. Check current conditions before travel.</span></p><small><span data-hs-key="Estimated from route geometry and available terrain elevations; turns at intersections may also be flagged. Grades may be inaccurate at bridges, tunnels or other structures. This is not a road safety, traction or rollover assessment, and cannot establish a safe speed. Unflagged hazards may exist. Review while parked." data-hs-bilingual="1">Estimated from route geometry and available terrain elevations; turns at intersections may also be flagged. Grades may be inaccurate at bridges, tunnels or other structures. This is not a road safety, traction or rollover assessment, and cannot establish a safe speed. Unflagged hazards may exist. Review while parked.</span></small></section>
+<section id="hsHistoricalNotice" hidden class="pilot-hazard" role="status"><span data-hs-key="Historical truck rollover area nearby: I-94 Lowry Hill Tunnel. This is not a current crash alert; nearby roads may also trigger this notice. Follow posted signs and check Minnesota 511." data-hs-bilingual="1">Historical truck rollover area nearby: I-94 Lowry Hill Tunnel. This is not a current crash alert; nearby roads may also trigger this notice. Follow posted signs and check Minnesota 511.</span></section><details id="hsMetroResearch"><summary><span data-hs-key="Metro road safety research (historical, not live)">Metro road safety research (historical, not live)</span></summary><p><span data-hs-key="These are historical findings and research candidates, not a ranking of dangerous roads. Reconstruction can change risk. Check current conditions before traveling." data-hs-bilingual="1">These are historical findings and research candidates, not a ranking of dangerous roads. Reconstruction can change risk. Check current conditions before traveling.</span></p><ul><li><strong dir="ltr">I-94 / MN 252</strong>: <span data-hs-key="MnDOT study found elevated crash rates in the study corridor." data-hs-bilingual="1">MnDOT study found elevated crash rates in the study corridor.</span> <a href="https://www.dot.state.mn.us/metro/projects/hwy252study/projectneed.html" target="_blank" rel="noopener noreferrer"><span data-hs-key="Source">Source</span></a></li><li><strong dir="ltr">MN 280 / Broadway St NE</strong>: <span data-hs-key="MnDOT found an elevated crash rate at the northbound intersection (2015–2019 data); safety improvements are planned." data-hs-bilingual="1">MnDOT found an elevated crash rate at the northbound intersection (2015–2019 data); safety improvements are planned.</span> <a href="https://www.dot.state.mn.us/metro/projects/hwy280stpaul-roseville/design.html" target="_blank" rel="noopener noreferrer"><span data-hs-key="Source">Source</span></a></li><li><strong dir="ltr">I-94 / Lowry Hill Tunnel</strong>: <span data-hs-key="Documented truck rollover, May 2025. Current risk is not quantified here." data-hs-bilingual="1">Documented truck rollover, May 2025. Current risk is not quantified here.</span> <a href="https://www.mprnews.org/story/2025/05/30/crash-closes-i94-through-lowry-hill-tunnel-in-minneapolis" target="_blank" rel="noopener noreferrer"><span data-hs-key="Source">Source</span></a></li><li><strong dir="ltr">I-94 / Albertville CR 19</strong>: <span data-hs-key="Historical tanker rollover; highway expansion completed November 2026. Post-construction risk needs study." data-hs-bilingual="1">Historical tanker rollover; highway expansion completed November 2026. Post-construction risk needs study.</span> <a href="https://www.fox9.com/news/semi-rollover-closes-i-94-in-both-directions-monday-near-albertville" target="_blank" rel="noopener noreferrer"><span data-hs-key="Source">Source</span></a></li><li><strong dir="ltr">I-35W / Stinson Boulevard</strong>: <span data-hs-key="Documented jackknife incident; no crash-rate classification established here." data-hs-bilingual="1">Documented jackknife incident; no crash-rate classification established here.</span> <a href="https://www.cbsnews.com/minnesota/news/minneapolis-stinson-boulevard-semi-crash-interstate-35w/" target="_blank" rel="noopener noreferrer"><span data-hs-key="Source">Source</span></a></li><li><strong dir="ltr">I-494 / US 169 to MSP airport</strong>: <span data-hs-key="MnDOT safety improvement corridor; current segment risk needs updated analysis." data-hs-bilingual="1">MnDOT safety improvement corridor; current segment risk needs updated analysis.</span> <a href="https://www.dot.state.mn.us/metro/projects/i494edina-richfield/background.html" target="_blank" rel="noopener noreferrer"><span data-hs-key="Source">Source</span></a></li><li><a href="https://olmwebservices.dot.state.mn.us/news/2026/11/19-d3-i94.html" target="_blank" rel="noopener noreferrer"><span data-hs-key="Albertville reconstruction update">Albertville reconstruction update</span></a></li></ul><p><span data-hs-key="Additional corridors awaiting segment-level crash-rate and traffic-volume analysis:">Additional corridors awaiting segment-level crash-rate and traffic-volume analysis:</span></p><p dir="ltr">I-35, I-35W, I-35E, I-94, I-394, I-494, I-694, US 8, 10, 12, 52, 61, 169, 212; MN 5, 7, 13, 36, 41, 47, 51, 55, 62, 65, 77, 95, 96, 100, 101, 120, 149, 156, 252, 280, 610; county and city roads.</p><p><a href="https://www.dot.state.mn.us/planning/program/corridor-planning-guidebook/transportation-safety.html" target="_blank" rel="noopener noreferrer"><span data-hs-key="MnDOT crash-risk analysis guidance">MnDOT crash-risk analysis guidance</span></a> · <a href="https://511mn.org/" target="_blank" rel="noopener noreferrer">Minnesota 511</a></p></details>
     <section id="workZoneAlerts" hidden aria-labelledby="workZoneTitle">
       <h3 id="workZoneTitle"><span data-hs-key="Minnesota 511 work zones">Minnesota 511 work zones</span></h3>
       <p id="workZoneStatus" role="status"></p>
@@ -195,8 +208,18 @@ html[data-hs-theme=day] button,html[data-hs-theme=day] .welcome a{background:#14
       <summary><span data-hs-key="Report a Minnesota road condition">Report a Minnesota road condition</span></summary>
       <form id="roadReportForm">
         <p><span data-hs-key="Choose a condition and select where you saw it while parked. Other drivers will see the report type, approximate location and time." data-hs-bilingual="1">Choose a condition and select where you saw it while parked. Other drivers will see the report type, approximate location and time.</span></p>
+        <p><span data-hs-key="Report what you observed, not whether a road crew treated it. Reports are unverified and expire automatically." data-hs-bilingual="1">Report what you observed, not whether a road crew treated it. Reports are unverified and expire automatically.</span></p>
+        <p><span data-hs-key="Blowing snow can reduce visibility even when snow is not falling. Check Minnesota 511 before travel; do not travel on closed roads." data-hs-bilingual="1">Blowing snow can reduce visibility even when snow is not falling. Check Minnesota 511 before travel; do not travel on closed roads.</span> <a href="https://www.dot.state.mn.us/environment/livingsnowfence/index.html" target="_blank" rel="noopener noreferrer">MnDOT</a></p>
         <label for="roadCondition"><span data-hs-key="Road condition">Road condition</span></label>
         <select id="roadCondition">
+          <option value="blowing_snow" data-hs-key="Blowing snow or reduced visibility">Blowing snow or reduced visibility</option>
+          <option value="snow_drift" data-hs-key="Snowdrifts on the road">Snowdrifts on the road</option>
+          <option value="whiteout" data-hs-key="Reported near-zero visibility">Reported near-zero visibility</option>
+          <option value="black_ice" data-hs-key="Suspected black ice">Suspected black ice</option>
+          <option value="icy_intersection" data-hs-key="Slippery intersection or stoplight">Slippery intersection or stoplight</option>
+          <option value="untreated_winter" data-hs-key="Snow or ice; treatment not confirmed">Snow or ice; treatment not confirmed</option>
+          <option value="loss_traction" data-hs-key="Reported loss of traction">Reported loss of traction</option>
+          <option value="crash_report" data-hs-key="Possible crash or blocked lane">Possible crash or blocked lane</option>
           <option value="ice" data-hs-key="Ice or slippery road">Ice or slippery road</option>
           <option value="snow" data-hs-key="Snow-covered road">Snow-covered road</option>
           <option value="traffic" data-hs-key="Traffic backup">Traffic backup</option>
@@ -525,7 +548,7 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
   const roadCondition = $('roadCondition');
   const narrowReportTypes = new Set(['narrow','narrow_parking']);
   const narrowStreetRadiusM = 35;
-  const reportLabels = {ice:'Ice or slippery road',snow:'Snow-covered road',
+  const reportLabels = {blowing_snow:'Blowing snow or reduced visibility',snow_drift:'Snowdrifts on the road',whiteout:'Reported near-zero visibility',black_ice:'Suspected black ice',icy_intersection:'Slippery intersection or stoplight',untreated_winter:'Snow or ice; treatment not confirmed',loss_traction:'Reported loss of traction',crash_report:'Possible crash or blocked lane',ice:'Ice or slippery road',snow:'Snow-covered road',
     hazard:'Other road hazard',traffic:'Traffic backup',narrow:'Narrow street',
     narrow_parking:'Narrow street with cars parked on both sides'};
   let reportPoint = null;
@@ -737,7 +760,16 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
     step_van:'Enter loaded parcel truck dimensions. Uses the truck profile.',
     electric_van:'Enter loaded electric van dimensions. Uses the truck profile; charging lookup is separate.',
     electric_box_truck:'Enter loaded electric box truck dimensions. Uses the truck profile; charging lookup is separate.',
-    winter:'Include attached equipment in its travel position. Check official winter conditions and your assigned plow route.'
+    winter:'Include attached equipment in its travel position. Check official winter conditions and your assigned plow route.',
+    rv_a:"Motorhome: measure the full loaded vehicle, including roof equipment, racks and anything being towed. Uses the truck routing profile as an approximation.",
+    rv_b:"Motorhome: measure the full loaded vehicle, including roof equipment, racks and anything being towed. Uses the truck routing profile as an approximation.",
+    rv_c:"Motorhome: measure the full loaded vehicle, including roof equipment, racks and anything being towed. Uses the truck routing profile as an approximation.",
+    rv_super_c:"Motorhome: measure the full loaded vehicle, including roof equipment, racks and anything being towed. Uses the truck routing profile as an approximation.",
+    rv_tow:"Motorhome: measure the full loaded vehicle, including roof equipment, racks and anything being towed. Uses the truck routing profile as an approximation.",
+    rental_small:"Rental truck: check rental paperwork and the clearance label. Cargo box length is not overall vehicle length. Verify actual loaded dimensions and weight. Uses the truck routing profile.",
+    rental_medium:"Rental truck: check rental paperwork and the clearance label. Cargo box length is not overall vehicle length. Verify actual loaded dimensions and weight. Uses the truck routing profile.",
+    rental_large:"Rental truck: check rental paperwork and the clearance label. Cargo box length is not overall vehicle length. Verify actual loaded dimensions and weight. Uses the truck routing profile.",
+    rental_tow:"Rental truck: check rental paperwork and the clearance label. Cargo box length is not overall vehicle length. Verify actual loaded dimensions and weight. Uses the truck routing profile."
   };
 
   function usesTruckProfile() {
@@ -976,12 +1008,17 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
       status.textContent = nearby.length
         ? 'Driver reports are unverified and may change. Check Minnesota 511 for official conditions.'
         : 'No recent driver reports were found near this route. Conditions may still be hazardous.';
-      const prioritized = narrow.concat(nearby.filter(report => !narrowReportTypes.has(report.condition)));
+      const urgentTypes = new Set(['blowing_snow','snow_drift','whiteout','black_ice','icy_intersection','untreated_winter','loss_traction','crash_report','ice']);
+      const prioritized = nearby.slice().sort((a,b)=>Number(urgentTypes.has(b.condition))-Number(urgentTypes.has(a.condition)));
       for (const report of prioritized.slice(0,12)) {
         const item = document.createElement('li');
         const age = Math.max(0,Math.floor((Date.now()-Date.parse(report.reported_at))/60000));
         const when = age < 1 ? 'just now' : age < 60 ? `${age} min ago` : `${Math.floor(age/60)} hr ago`;
-        item.textContent = `${reportLabels[report.condition]} · ${when} · ${report.lat.toFixed(4)}, ${report.lng.toFixed(4)}`;
+        const label = document.createElement('span');
+        label.dataset.hsKey = reportLabels[report.condition];
+        label.dataset.hsBilingual = '1';
+        label.textContent = window.hsTranslate?.(label.dataset.hsKey,true) || label.dataset.hsKey;
+        item.append(label,` · ${when} · ${report.lat.toFixed(4)}, ${report.lng.toFixed(4)}`);
         list.appendChild(item);
         L.circleMarker([report.lat,report.lng],{radius:6,color:'#fff',fillColor:'#d97706',fillOpacity:1})
           .bindPopup(item.textContent).addTo(reportMarkers);
@@ -1101,6 +1138,7 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
     const profile = selectedProfile();
     if (!profile || loadProfile.disabled) return;
     mode.value = profile.mode;
+    previousVehicleMode = mode.value;
     for (const [key,input] of Object.entries(rigInputs)) input.value = profile.rig[key];
     updateMode();
     profileStatus.textContent = 'Vehicle loaded. Check that these dimensions match today’s loaded vehicle.';
@@ -1170,6 +1208,8 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
     routeStatus.textContent = '';
     hazardStatus.hidden = true;
     hazardStatus.textContent = '';
+    $('hsTerrain').hidden = true;
+    $('hsHistoricalNotice').hidden = true;
     activeGeometry = null;
     workZoneAlerts.hidden = true;
     workZoneResults = null;
@@ -1188,7 +1228,15 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
     clearRoute();
     updateRouteButton();
   }
-  mode.addEventListener('change', updateMode);
+  let previousVehicleMode = mode.value;
+  mode.addEventListener('change', () => {
+    const special = v => /^(rv_|rental_)/.test(v);
+    if (previousVehicleMode !== mode.value && (special(previousVehicleMode) || special(mode.value))) {
+      for (const field of Object.values(rigInputs)) field.value = '';
+    }
+    previousVehicleMode = mode.value;
+    updateMode();
+  });
   compareRoutes.addEventListener('change', clearRoute);
   for (const field of Object.values(rigInputs)) {
     field.addEventListener('input', () => { clearRoute(); updateRouteButton(); });
@@ -1300,6 +1348,60 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
     updateRouteButton();
   };
 
+  // BEGIN terrain preview. Only selected route geometry; no device tracking or extra storage.
+  function terrainAssessment(geometry) {
+    const result = {curve:null,up:null,down:null,curveSamples:0,gradeSamples:0};
+    const lines = geometry?.type === 'LineString' ? [geometry.coordinates] : geometry?.type === 'MultiLineString' ? geometry.coordinates : [];
+    if (!Array.isArray(lines)) return result;
+    const valid = p => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]) && Math.abs(p[0])<=180 && Math.abs(p[1])<=90;
+    const zValid = p => Number.isFinite(p?.[2]) && p[2]>=-500 && p[2]<=9000;
+    const rad = n=>n*Math.PI/180;
+    function vector(a,b) {
+      const dx=rad(((b[0]-a[0]+540)%360)-180)*Math.cos(rad((a[1]+b[1])/2))*6371000;
+      const dy=rad(b[1]-a[1])*6371000;
+      return {dx,dy,d:Math.hypot(dx,dy)};
+    }
+    let offset=0;
+    for (const line of lines) {
+      if (!Array.isArray(line) || line.length<2 || !line.every(valid)) continue;
+      const dist=[0],segments=[];
+      for(let i=1;i<line.length;i++){const v=vector(line[i-1],line[i]);segments.push(v);dist.push(dist[i-1]+v.d);}
+      // Sample actual vertices on both sides; avoid classifying tiny GPS/map wiggles.
+      let left=0,right=1,gradeStart=0;
+      for(let i=0;i<line.length;i++){
+        while(left+1<i && dist[i]-dist[left+1]>=30)left++;
+        right=Math.max(right,i+1);while(right<line.length && dist[right]-dist[i]<30)right++;
+        if(left<i && right<line.length && dist[i]-dist[left]>=30 && dist[i]-dist[left]<=150 && dist[right]-dist[i]<=150){
+          const a=vector(line[left],line[i]),b=vector(line[i],line[right]);
+          if(a.d>=20 && b.d>=20){result.curveSamples++;const angle=Math.acos(Math.max(-1,Math.min(1,(a.dx*b.dx+a.dy*b.dy)/(a.d*b.d))))*180/Math.PI;if(angle>=55 && !result.curve)result.curve={meters:offset+dist[i],angle};}
+        }
+        if(i && (!zValid(line[i-1]) || !zValid(line[i]) || segments[i-1].d>250))gradeStart=i;
+        while(gradeStart+1<i && dist[i]-dist[gradeStart+1]>=80)gradeStart++;
+        const length=dist[i]-dist[gradeStart];
+        if(length>=80 && length<=250 && zValid(line[gradeStart]) && zValid(line[i])){
+          result.gradeSamples++;const grade=100*(line[i][2]-line[gradeStart][2])/length;
+          // Implausible terrain samples are not used as road grades.
+          if(Math.abs(grade)>50){result.gradeSamples--;continue;}
+          if(grade>=8 && (!result.up || grade>result.up.grade))result.up={grade,meters:offset+dist[gradeStart]};
+          if(grade<=-8 && (!result.down || -grade>result.down.grade))result.down={grade:-grade,meters:offset+dist[gradeStart]};
+        }
+      }
+      offset+=dist[dist.length-1];
+    }
+    return result;
+  }
+  function showTerrain(geometry) {
+    const r=terrainAssessment(geometry);
+    const show=(id,visible)=>{$(id).hidden=!visible;};
+    const miles=m=>(m/1609.344).toFixed(1);
+    show('hsTerrainCurve',!!r.curve);show('hsTerrainNoCurve',!r.curve&&r.curveSamples>0);show('hsTerrainCurveUnknown',!r.curveSamples);
+    show('hsTerrainUp',!!r.up);show('hsTerrainDown',!!r.down);show('hsTerrainNoGrade',!r.up&&!r.down&&r.gradeSamples>0);show('hsTerrainGradeUnknown',!r.gradeSamples);
+    $('hsCurveMiles').textContent=r.curve?miles(r.curve.meters):'';
+    for(const [label,value] of [['Up',r.up],['Down',r.down]]){$('hs'+label+'Grade').textContent=value?value.grade.toFixed(1):'';$('hs'+label+'Miles').textContent=value?miles(value.meters):'';}
+    $('hsTerrain').hidden=false;
+  }
+  // END terrain preview
+
   function drawRoute(index, rig) {
     const feature = routeOptions[index];
     if (routeLayer) scoutMap.removeLayer(routeLayer);
@@ -1322,6 +1424,8 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
     }
     showWorkZones();
     showRoadReports(feature.geometry);
+    showTerrain(feature.geometry);
+    $('hsHistoricalNotice').hidden = !rig || routeNearHazard(feature.geometry,{center:[44.96534465,-93.28767670],radiusM:450}) !== true;
   }
 
   function showRouteChoices(rig, requested) {
@@ -1387,6 +1491,8 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
         if (routeLayer) { scoutMap.removeLayer(routeLayer); routeLayer = null; }
         routeStatus.textContent = error.message || 'Route calculation failed.';
         hazardStatus.hidden = true;
+        $('hsTerrain').hidden = true;
+    $('hsHistoricalNotice').hidden = true;
       }
     } finally { routing = false; updateRouteButton(); }
   };
@@ -1421,4 +1527,4 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
 (()=>{'use strict';const $=id=>document.getElementById(id),theme=$('hsTheme'),key='horizonscout.theme.v1',media=matchMedia('(prefers-color-scheme: dark)');let stored;try{stored=localStorage.getItem(key)}catch{}theme.value=['auto','day','night'].includes(stored)?stored:'auto';function paint(){const selected=theme.value==='auto'?(media.matches?'night':'day'):theme.value;document.documentElement.dataset.hsTheme=selected;document.querySelector('meta[name=theme-color]').content=selected==='night'?'#0c2028':'#f2f6f7'}theme.addEventListener('change',()=>{paint();try{localStorage.setItem(key,theme.value)}catch{}});media.addEventListener?.('change',()=>{if(theme.value==='auto')paint()});paint();
 const synth=window.speechSynthesis,begin=$('hsSpeakGuide'),stop=$('hsStopGuide');let active=null;const messages=['hsVoiceUnavailable','hsVoiceError','hsVoiceReading'];function status(id){for(const item of messages)$(item).hidden=item!==id}function cancel(){if(active){active=null;try{synth.cancel()}catch{}}stop.disabled=true;status(null)}stop.addEventListener('click',cancel);window.addEventListener('pagehide',cancel);new MutationObserver(cancel).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});begin.addEventListener('click',()=>{cancel();const language=document.documentElement.lang||'en';const voices=synth?.getVoices?.()||[];const voice=voices.find(v=>v.localService===true&&v.lang.toLowerCase().split(/[-_]/)[0]===language);if(!voice||!window.SpeechSynthesisUtterance){status('hsVoiceUnavailable');return}const nodes=[...document.querySelectorAll('#hsTripHelp ol [data-hs-key],#hsTripHelp > p [data-hs-key]')];const words=nodes.map(n=>n.textContent.split('\n')[0].replace(/[\u2066-\u2069]/g,'')).join(' ');if(!words){status('hsVoiceError');return}try{const utterance=new SpeechSynthesisUtterance(words);utterance.voice=voice;utterance.lang=voice.lang;utterance.rate=.85;active=utterance;stop.disabled=false;status('hsVoiceReading');utterance.onend=()=>{if(active===utterance){active=null;stop.disabled=true;status(null)}};utterance.onerror=()=>{if(active===utterance){active=null;stop.disabled=true;status('hsVoiceError')}};synth.speak(utterance)}catch{cancel();status('hsVoiceError')}});
 })();
-</script><script src="/languages.js"></script></body></html>
+</script><script>(()=>{'use strict';const $=id=>document.getElementById(id);const weight=$('liveWeight'),registered=$('hsRegisteredHeavy'),mode=$('liveRouteMode');function update(){const n=weight.valueAsNumber,valid=weight.value!==''&&weight.validity.valid&&Number.isFinite(n);const rv=mode.value.startsWith('rv_');registered.hidden=rv;registered.disabled=rv;$('hsRegisteredLabel').hidden=rv;$('hsRvLegal').hidden=!rv;const heavy=(valid&&n>10000)||registered.value==='yes';$('hsWeightReminder').hidden=rv||!heavy;$('hsWeightUnknown').hidden=rv||heavy||(valid&&registered.value==='no');}function reset(){registered.value='unknown';update();}weight.addEventListener('input',update);weight.addEventListener('change',update);registered.addEventListener('change',update);mode.addEventListener('change',reset);$('loadVehicleProfile').addEventListener('click',()=>queueMicrotask(reset));update();})();</script><script src="/languages.js"></script></body></html>

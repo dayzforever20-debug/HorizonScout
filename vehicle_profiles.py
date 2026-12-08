@@ -4,7 +4,7 @@ from uuid import UUID, uuid4
 
 from psycopg.types.json import Jsonb
 
-TRUCK_MODES = {'trailer', 'delivery', 'winter', 'cargo_van', 'box_truck', 'step_van', 'electric_van', 'electric_box_truck'}
+TRUCK_MODES = {'trailer', 'delivery', 'winter', 'cargo_van', 'box_truck', 'step_van', 'electric_van', 'electric_box_truck', 'rv_a', 'rv_b', 'rv_c', 'rv_super_c', 'rv_tow', 'rental_small', 'rental_medium', 'rental_large', 'rental_tow'}
 MAX_PROFILES = 8
 RIG_BOUNDS = {
     'length_ft': (10, 100, 0.3048),
@@ -74,7 +74,7 @@ def save(db, username, payload):
         raise ValueError('Enter a profile name from 2 to 48 characters.')
     mode = payload.get('mode')
     if not isinstance(mode, str) or mode not in TRUCK_MODES:
-        raise ValueError('Choose a truck, delivery or winter vehicle.')
+        raise ValueError('Choose a supported vehicle type.')
     rig = Jsonb(parse_rig(payload.get('rig')))
     if action == 'update':
         id_ = profile_id(payload.get('id'))
