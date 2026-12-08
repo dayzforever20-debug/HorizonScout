@@ -341,21 +341,22 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
     "id": "cottage-grove",
     "name": "103rd Street South railroad bridge, Cottage Grove",
     "center": [
-      44.8012739368,
-      -92.9732155693
+      44.80098,
+      -92.971405
     ],
-    "radiusM": 1000,
+    "radiusM": 40,
     "clearanceIn": 124,
     "label": "Cottage Grove \u00b7 103rd Street South",
-    "source": "https://www.cottagegrovemn.gov/DocumentCenter/View/926/2040-Comprehensive-Plan?bidId=",
+    "source": "https://www.cottagegrovemn.gov/DocumentCenter/View/926/2040-Comprehensive-Plan?bidId=#page=88",
+    "sourceLabel": "Cottage Grove Comprehensive Plan, p. 88",
     "sample": {
       "origin": [
-        44.8013,
-        -92.985
+        44.8005507,
+        -92.9736637
       ],
       "destination": [
-        44.8013,
-        -92.961
+        44.8009644,
+        -92.9701645
       ]
     }
   },
@@ -436,6 +437,7 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
   const retryMapStatus = $('retryMapStatus');
   // The marked areas include nearby roads and do not confirm a crossing.
   const hazards = JSON.parse($('pilotBridges').textContent);
+  const bridgeHeightCautionIn = 6;
   const bridgeSelector = $('pilotBridge');
   const hazardStatus = $('hazardStatus');
   const bridgeHeightAlerts = $('bridgeHeightAlerts');
@@ -487,14 +489,16 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
     if (!near) return 'outside';
     if (!rig) return 'near';
     if (rig.height_ft >= hazard.clearanceIn/12) return hazard.proximityOnly ? 'verify' : 'blocked';
+    if (rig.height_ft >= (hazard.clearanceIn-bridgeHeightCautionIn)/12) return 'close';
     return 'near';
   }
   function bridgeWarnings(geometry, rig) {
     const checked = hazards.map(hazard => ({hazard,level:hazardAssessment(geometry,rig,hazard)}));
-    const matches = checked.filter(entry => ['blocked','verify','near'].includes(entry.level));
+    const matches = checked.filter(entry => ['blocked','verify','close','near'].includes(entry.level));
     const level = checked[0].level === 'unchecked' ? 'unchecked'
       : matches.some(entry => entry.level === 'blocked') ? 'blocked'
       : matches.some(entry => entry.level === 'verify') ? 'verify'
+      : matches.some(entry => entry.level === 'close') ? 'close'
       : matches.length ? 'near' : 'outside';
     return {level,matches};
   }
@@ -520,11 +524,14 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
     }
     const prefix = 'HorizonScout pilot: ';
     if (matches.length) {
-      const places = matches.map(({hazard,level}) =>
-        `${hazard.name} (reported clearance ${clearanceText(hazard)}${level === 'blocked' || level === 'verify' ? ', entered height meets or exceeds it' : ''})`
-      ).join(' · ');
+      const places = matches.map(({hazard,level}) => {
+        const comparison = ['blocked','verify'].includes(level) ? ', entered height meets or exceeds it'
+          : level === 'close' ? `, entered height is within ${bridgeHeightCautionIn} in of it` : '';
+        return `${hazard.name} (reported clearance ${clearanceText(hazard)}${comparison})`;
+      }).join(' · ');
       const alert = level === 'blocked' ? 'DO NOT USE THIS ROUTE WITHOUT INDEPENDENT VERIFICATION. '
         : level === 'verify' ? 'CLEARANCE CHECK REQUIRED if you use the road beneath the bridge. '
+        : level === 'close' ? 'CAUTION: Loaded height is close to a reported bridge clearance. '
         : 'Route enters a low-bridge warning area. ';
       hazardStatus.textContent = prefix + alert + places +
         '. The warning areas are approximate and the actual crossings are unconfirmed. Verify posted clearance and loaded height.';
@@ -620,11 +627,12 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
     const synthetic = {type:'LineString',coordinates:[[lng-0.02,lat],[lng+0.02,lat]]};
     const short = hazardAssessment(synthetic,{height_ft:8},hazard);
     const tall = hazardAssessment(synthetic,{height_ft:13.5},hazard);
+    const close = hazardAssessment(synthetic,{height_ft:(hazard.clearanceIn-1)/12},hazard);
     const exact = hazardAssessment(synthetic,{height_ft:hazard.clearanceIn/12},hazard);
     const expected = hazard.proximityOnly ? 'verify' : 'blocked';
-    const pass = short === 'near' && tall === expected && exact === expected;
+    const pass = short === 'near' && close === 'close' && tall === expected && exact === expected;
     $('hazardTestStatus').textContent = pass
-      ? `SIMULATION PASSED for ${hazard.name}. 8 ft = caution. 13.5 ft and the reported limit (${clearanceText(hazard)}) = ${hazard.proximityOnly ? 'clearance check' : 'stop warning'}. No actual route tested.`
+      ? `SIMULATION PASSED for ${hazard.name}. 8 ft = nearby warning. 1 in below the reported limit = close clearance caution. 13.5 ft and the reported limit (${clearanceText(hazard)}) = ${hazard.proximityOnly ? 'clearance check' : 'stop warning'}. No actual route tested.`
       : 'SIMULATION FAILED. Verify posted clearance independently.';
   };
 
@@ -1757,7 +1765,7 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
     activeGeometry = feature.geometry;
     refreshPlaceSections();
     const color = ['blocked','verify'].includes(assessment) ? '#dc2626' :
-      assessment === 'near' || assessment === 'unchecked' || hasBridgeWeightPosting ? '#d97706' : '#2563eb';
+      ['near','close','unchecked'].includes(assessment) || hasBridgeWeightPosting ? '#d97706' : '#2563eb';
     routeLayer = L.geoJSON(feature,{style:{color,weight:6,opacity:0.9}}).addTo(scoutMap);
     scoutMap.fitBounds(routeLayer.getBounds(),{padding:[30,30],maxZoom:16});
     const summary = feature.properties.summary;
@@ -1783,7 +1791,8 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
       ? 'Compare estimated times, bridge warnings, 511 work zones and driver reports. Estimates exclude live traffic.'
       : 'The mapping provider returned one route for these locations and vehicle settings.';
     if (routeOptions.length < 2) return;
-    const labels = {blocked:'Bridge stop warning',verify:'Verify clearance if using lower road',near:'Near bridge warning area',
+    const labels = {blocked:'Bridge stop warning',verify:'Verify clearance if using lower road',
+      close:'Height close to reported clearance',near:'Near bridge warning area',
       outside:'Outside pilot bridge warning area',unchecked:'Bridge check unavailable'};
     routeOptions.forEach((option,index) => {
       const summary = option.properties.summary;
