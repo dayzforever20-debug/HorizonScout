@@ -97,3 +97,20 @@ class EndpointTest(unittest.TestCase):
         self.session.return_value='other'
         self.assertEqual(self.request('/api/beta/manage',{'username':'other','action':'approve'},server.ADMIN)[0],403)
         self.assertEqual(self.request('/api/beta/feedback',{'category':'safety','rating':1,'note':'x'})[0],403)
+
+    def test_approved_tester_feedback_appears_in_owner_list(self):
+        approval = {'username': 'tester', 'action': 'approve'}
+        self.assertEqual(self.request('/api/beta/manage', approval, server.ADMIN)[0], 200)
+
+        self.session.return_value = 'tester'
+        feedback = {'category': 'usability', 'rating': 4, 'note': 'The signup instructions were clear.'}
+        status, receipt, _ = self.request('/api/beta/feedback', feedback)
+        self.assertEqual((status, receipt), (201, {'received': True}))
+
+        self.session.return_value = 'owner'
+        status, results, _ = self.request('/api/beta/members', key=server.ADMIN)
+        self.assertEqual(status, 200)
+        self.assertEqual(len(results['feedback']), 1)
+        entry = results['feedback'][0]
+        self.assertEqual(entry['username'], 'tester')
+        self.assertEqual({field: entry[field] for field in feedback}, feedback)
