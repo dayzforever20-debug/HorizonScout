@@ -418,6 +418,28 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_data(json.dumps({'reports':reports}))
             except psycopg.Error:
                 return self.send_data('{}',503)
+        if path == '/api/owner/summary':
+            if not FREE_TIER or not OWNER_USERNAME:
+                return self.send_data('{}',404)
+            if not self.auth('X-Admin-Key',ADMIN):
+                return self.send_data('{}',403)
+            try:
+                with connect() as db:
+                    if not is_owner(accounts.session_user(db,self.account_token())):
+                        return self.send_data('{}',403)
+                    total = db.execute('SELECT count(*) FROM accounts').fetchone()[0]
+                    active = db.execute('SELECT count(DISTINCT username) FROM account_sessions WHERE expires_at > now()').fetchone()[0]
+                    routes = db.execute('SELECT coalesce(sum(routes),0) FROM account_route_usage WHERE month=%s', (accounts.current_month(),)).fetchone()[0]
+                return self.send_data(json.dumps({'accounts':total,'accounts_with_valid_sessions':active,'metered_routes_this_month':routes,'billing_configured':False,'pro_subscribers':None,'revenue':None}))
+            except psycopg.Error:
+                return self.send_data('{}',503)
+        if path == '/ready':
+            try:
+                with connect() as db:
+                    db.execute('SELECT 1').fetchone()
+                return self.send_data('{"ready":true}')
+            except psycopg.Error:
+                return self.send_data('{"ready":false}',503)
         if path=='/health':
             return self.send_data('{"ok":true}')
         if path=='/api/work-zones':
