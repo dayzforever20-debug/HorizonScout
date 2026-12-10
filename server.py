@@ -19,6 +19,7 @@ import fuel_prices
 import place_review
 import beta_management
 import deployment_guard
+import account_deletion
 
 ROOT = Path(__file__).resolve().parent
 DATABASE_URL = os.environ.get('DATABASE_URL', '')
@@ -32,6 +33,8 @@ FREE_TIER = os.getenv('HORIZONSCOUT_FREE_TIER') == '1'
 FLEET_PREVIEW = os.getenv('HORIZONSCOUT_FLEET_PREVIEW') == '1'
 OWNER_USERNAME = os.getenv('HORIZONSCOUT_OWNER_USERNAME', '').strip().lower()
 BETA_MANAGEMENT = FREE_TIER and bool(OWNER_USERNAME)
+DELETION_PREVIEW = (FREE_TIER and os.getenv('HORIZONSCOUT_ENVIRONMENT') == 'staging'
+                    and os.getenv('HORIZONSCOUT_DELETION_PREVIEW') == '1')
 BETA_TESTERS = frozenset(name.strip().lower() for name in
     os.getenv('HORIZONSCOUT_BETA_TESTERS', '').split(',')
     if accounts.ACCOUNT_NAME.fullmatch(name.strip()))
@@ -70,6 +73,8 @@ def init_db():
         db.execute('CREATE TABLE IF NOT EXISTS quota (day TEXT PRIMARY KEY, calls INTEGER NOT NULL)')
         if FREE_TIER:
             accounts.init(db)
+            if DELETION_PREVIEW:
+                account_deletion.init(db)
             road_reports.init(db)
             place_review.init(db)
             fuel_prices.init(db)
@@ -291,6 +296,30 @@ class Handler(BaseHTTPRequestHandler):
         except psycopg.Error:
             return self.send_data('{}',503)
 
+    def deletion_request(self, write=False):
+        if not DELETION_PREVIEW:
+            return self.send_data('{}',404)
+        if write and (self.headers.get_content_type() != 'application/json'
+                      or self.headers.get('Sec-Fetch-Site') != 'same-origin'):
+            return self.send_data('{}',403)
+        try:
+            with connect() as db:
+                token = self.account_token()
+                user = accounts.session_user(db, token)
+                if not user:
+                    return self.send_data('{"error":"Sign in first."}',401)
+                if not allow('deletion-global',30) or not allow('deletion-user:'+user,5):
+                    return self.send_data('{"error":"Please wait before trying again."}',429)
+                if write:
+                    status, body = account_deletion.request(db,token,self.read_json(),OWNER_USERNAME)
+                else:
+                    status, body = 200, account_deletion.status(db,user)
+            return self.send_data(json.dumps(body),status)
+        except (ValueError, TypeError, RecursionError) as error:
+            return self.send_data(json.dumps({'error':'Invalid deletion request.'}),400)
+        except psycopg.Error:
+            return self.send_data('{"error":"Deletion service temporarily unavailable."}',503)
+
     def vehicle_profile_request(self,write=False):
         if not FREE_TIER or not (PROFILE_PREVIEW or OWNER_USERNAME or BETA_TESTERS):
             return self.send_data('{}',404)
@@ -397,6 +426,10 @@ class Handler(BaseHTTPRequestHandler):
             pages['/beta-testers']='beta-testers.html'
         if FREE_TIER and OWNER_USERNAME:
             pages['/place-review']='place-review.html'
+        if DELETION_PREVIEW:
+            pages['/account-deletion']='account-deletion.html'
+        if path == '/api/account/deletion-request':
+            return self.deletion_request()
         if path == '/api/place-suggestions/review':
             return self.place_review_request('list')
         if path in ('/api/beta/members','/api/beta/self'):
@@ -596,6 +629,8 @@ class Handler(BaseHTTPRequestHandler):
         path=urlparse(self.path).path
         if path in ('/api/beta/manage','/api/beta/consent','/api/beta/feedback','/api/beta/delete-feedback'):
             return self.beta_request(path.rsplit('/',1)[-1],write=True)
+        if path == '/api/account/deletion-request':
+            return self.deletion_request(write=True)
         if path == '/api/place-suggestions':
             return self.place_review_request('submit')
         if path == '/api/place-suggestions/review':
