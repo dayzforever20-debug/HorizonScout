@@ -1,1 +1,72 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>HorizonScout | Pilot dashboard</title><style>body{margin:0;background:#0c1d29;color:#eef8fa;font:16px system-ui}main{max-width:1050px;margin:auto;padding:24px}h1{color:#76e5cd}section,article{background:#19303c;padding:16px;border-radius:12px;margin:12px 0}button{background:#76e5cd;color:#0b1827;padding:12px;border:0;border-radius:8px;font-weight:bold}small{color:#b6c9d4}p{overflow-wrap:anywhere}strong{color:#76e5cd}</style><main><h1>HorizonScout / Pilot dashboard</h1><p><a href="/beta-testers" style="color:#79efcf">Manage beta tester accounts and feedback</a></p><section><strong>Private owner dashboard</strong><p>Enter your administrator key. Share only your public beta link and separate pilot code with testers. Feedback updates every 2 seconds.</p><input id="owner" type="password" autocomplete="off" placeholder="Administrator key" style="padding:12px;max-width:100%"><button id="login">Unlock</button><p id="metrics">Loading feedback…</p><section><strong>Account overview</strong><p>Sign in to your owner account on the main app first, then unlock this dashboard.</p><p id="accountSummary" role="status">Account overview locked.</p><button id="summaryRefresh">Refresh account overview</button></section><button id="export">Export all shared feedback (CSV)</button><p><small id="status" role="status"></small></p></section><div id="feed"></div></main><script>let headers={};document.getElementById('login').onclick=()=>{headers={'X-Admin-Key':document.getElementById('owner').value};document.getElementById('owner').value='';refresh();refreshSummary();};async function refresh(){if(!headers['X-Admin-Key'])return;try{const r=await fetch('/api/results',{headers});if(!r.ok)throw Error(r.status);const a=await r.json();let rated=a.filter(x=>x.rating),avg=rated.length?(rated.reduce((s,x)=>s+Number(x.rating),0)/rated.length).toFixed(1):'—';document.getElementById('metrics').textContent=`${a.length} feedback entries · ${new Set(a.map(x=>x.session)).size} contributing sessions · average ease ${avg}/5`;const root=document.getElementById('feed');root.replaceChildren();for(const x of a){const el=document.createElement('article'),h=document.createElement('strong'),p=document.createElement('p'),s=document.createElement('small');h.textContent=x.kind+' · '+x.task;p.textContent=x.note;s.textContent=x.trailer+' · '+(x.rating?x.rating+'/5 · ':'')+'Received '+new Date(x.received).toLocaleString()+' · session '+x.session.slice(0,8);el.append(h,p,s);root.append(el);}document.getElementById('status').textContent='Updated '+new Date().toLocaleTimeString();}catch{document.getElementById('status').textContent='Access denied or connection interrupted. Check administrator key.';}}refresh();setInterval(refresh,2000);document.getElementById('export').onclick=async()=>{try{let r=await fetch('/api/export',{headers});if(!r.ok)throw Error();let u=URL.createObjectURL(await r.blob()),a=document.createElement('a');a.href=u;a.download='HorizonScout-shared-feedback.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}catch{alert('Export failed. Try again.');}};async function refreshSummary(){const el=document.getElementById('accountSummary');try{const r=await fetch('/api/owner/summary',{headers,cache:'no-store'});if(!r.ok)throw Error();const a=await r.json();el.textContent=`Registered accounts: ${a.accounts} · Accounts with unexpired sessions: ${a.accounts_with_valid_sessions} · Metered routes this month: ${a.metered_routes_this_month} · Billing: not configured`;}catch{el.textContent='Overview unavailable. Sign in as owner and enter the administrator key.';}}document.getElementById('summaryRefresh').onclick=refreshSummary;</script></html>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>HorizonScout | Pilot dashboard</title><style>body{margin:0;background:#0c1d29;color:#eef8fa;font:16px system-ui}main{max-width:1050px;margin:auto;padding:24px}h1{color:#76e5cd}section,article{background:#19303c;padding:16px;border-radius:12px;margin:12px 0}button{background:#76e5cd;color:#0b1827;padding:12px;border:0;border-radius:8px;font-weight:bold}small{color:#b6c9d4}p{overflow-wrap:anywhere}strong{color:#76e5cd}</style><main><h1>HorizonScout / Pilot dashboard</h1><p><a href="/beta-testers" style="color:#79efcf">Manage beta tester accounts and feedback</a></p><section><strong>Private owner dashboard</strong><p>Sign in as the owner in the main app first, then enter your administrator key. Never share that key. Feedback updates every 5 seconds while unlocked.</p><input id="owner" type="password" autocomplete="off" placeholder="Administrator key" style="padding:12px;max-width:100%"><button id="login">Unlock</button> <button id="lock" type="button">Lock and clear</button><p id="metrics">Loading feedback…</p><section><strong>Account overview</strong><p>Sign in to your owner account on the main app first, then unlock this dashboard.</p><p id="accountSummary" role="status">Account overview locked.</p><button id="summaryRefresh">Refresh account overview</button></section><button id="export">Export all shared feedback (CSV)</button><p><small id="status" role="status"></small></p></section><div id="feed"></div></main><script>
+let headers={}, generation=0, busy=false;
+const byId=id=>document.getElementById(id);
+function lock(message='Dashboard locked.'){
+  generation++; headers={}; busy=false;
+  byId('owner').value=''; byId('feed').replaceChildren();
+  byId('metrics').textContent='Feedback locked.';
+  byId('accountSummary').textContent='Account overview locked.';
+  byId('status').textContent=message;
+  byId('export').disabled=true; byId('summaryRefresh').disabled=true;
+}
+byId('lock').onclick=()=>lock();
+byId('login').onclick=()=>{
+  const key=byId('owner').value;
+  lock();
+  if(!key)return;
+  headers={'X-Admin-Key':key};
+  byId('export').disabled=false; byId('summaryRefresh').disabled=false;
+  refresh();refreshSummary();
+};
+async function refresh(){
+  if(!headers['X-Admin-Key']||busy)return;
+  const id=generation;busy=true;
+  try{
+    const r=await fetch('/api/results',{headers,cache:'no-store'});
+    if(id!==generation)return;
+    if(!r.ok)throw Error();
+    const a=await r.json();
+    if(id!==generation)return;
+    const rated=a.filter(x=>x.rating),avg=rated.length?(rated.reduce((s,x)=>s+Number(x.rating),0)/rated.length).toFixed(1):'—';
+    byId('metrics').textContent=`${a.length} feedback entries · ${new Set(a.map(x=>x.session)).size} contributing sessions · average ease ${avg}/5`;
+    const root=byId('feed');root.replaceChildren();
+    for(const x of a){
+      const el=document.createElement('article'),h=document.createElement('strong'),p=document.createElement('p'),t=document.createElement('small');
+      h.textContent=x.kind+' · '+x.task;p.textContent=x.note;t.textContent=x.trailer+' · '+(x.rating?x.rating+'/5 · ':'')+'Received '+new Date(x.received).toLocaleString()+' · session '+String(x.session||'').slice(0,8);
+      el.append(h,p,t);root.append(el);
+    }
+    byId('status').textContent='Updated '+new Date().toLocaleTimeString();
+  }catch{if(id===generation)lock('Access denied or connection interrupted. Sign in as owner and unlock again.');}
+  finally{if(id===generation)busy=false;}
+}
+async function refreshSummary(){
+  if(!headers['X-Admin-Key'])return;
+  const id=generation;
+  try{
+    const r=await fetch('/api/owner/summary',{headers,cache:'no-store'});
+    if(id!==generation)return;
+    if(!r.ok)throw Error();
+    const a=await r.json();
+    if(id!==generation)return;
+    byId('accountSummary').textContent=`Registered accounts: ${a.accounts} · Accounts with unexpired sessions: ${a.accounts_with_valid_sessions} · Metered routes this month: ${a.metered_routes_this_month} · Billing: not configured`;
+  }catch{if(id===generation)lock('Overview unavailable. Sign in as owner and unlock again.');}
+}
+byId('summaryRefresh').onclick=refreshSummary;
+byId('export').onclick=async()=>{
+  if(!headers['X-Admin-Key'])return;
+  const id=generation;
+  try{
+    const r=await fetch('/api/export',{headers,cache:'no-store'});
+    if(id!==generation)return;
+    if(!r.ok)throw Error();
+    const blob=await r.blob();
+    if(id!==generation)return;
+    const url=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=url;a.download='HorizonScout-shared-feedback.csv';a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }catch{if(id===generation)lock('Export unavailable. Sign in as owner and unlock again.');}
+};
+window.addEventListener('pagehide',()=>lock());
+document.addEventListener('visibilitychange',()=>{if(document.hidden)lock();});
+lock();setInterval(refresh,5000);
+</script></html>
