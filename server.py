@@ -453,10 +453,17 @@ class Handler(BaseHTTPRequestHandler):
                 status['reason'] = 'not_configured'
             return self.send_data(json.dumps(status))
         if path in ('/api/results','/api/export'):
-            if not self.auth('X-Admin-Key',ADMIN):
+            # Fail closed: possession of a static key alone cannot expose feedback.
+            if not FREE_TIER or not OWNER_USERNAME or not self.auth('X-Admin-Key',ADMIN):
                 return self.send_data('{}',403)
             try:
-                data=rows()
+                with connect() as db:
+                    if not is_owner(accounts.session_user(db,self.account_token())):
+                        return self.send_data('{}',403)
+                    if not allow('owner-feedback-read',60):
+                        return self.send_data('{}',429)
+                    data = [dict(json.loads(p), received=t) for t,p in db.execute(
+                        'SELECT received,payload FROM feedback ORDER BY received DESC')]
             except psycopg.Error:
                 return self.send_data('{}',503)
             if path.endswith('results'):
