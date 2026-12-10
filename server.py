@@ -18,6 +18,7 @@ import places
 import fuel_prices
 import place_review
 import beta_management
+import deployment_guard
 
 ROOT = Path(__file__).resolve().parent
 DATABASE_URL = os.environ.get('DATABASE_URL', '')
@@ -60,10 +61,11 @@ if not DATABASE_URL.startswith(('postgresql://', 'postgres://')):
     raise SystemExit('Set DATABASE_URL to the Neon PostgreSQL connection URI.')
 
 def connect():
-    return psycopg.connect(DATABASE_URL, connect_timeout=10, sslmode='require')
+    return psycopg.connect(**deployment_guard.connection_options(DATABASE_URL, os.environ))
 
 def init_db():
     with connect() as db:
+        deployment_guard.verify_identity(db, os.environ.get('HORIZONSCOUT_ENVIRONMENT'))
         db.execute('CREATE TABLE IF NOT EXISTS feedback (id TEXT PRIMARY KEY, received TEXT NOT NULL, payload TEXT NOT NULL)')
         db.execute('CREATE TABLE IF NOT EXISTS quota (day TEXT PRIMARY KEY, calls INTEGER NOT NULL)')
         if FREE_TIER:
@@ -818,8 +820,8 @@ def clean_expired_data():
 if __name__=='__main__':
     try:
         init_db()
-    except psycopg.Error:
-        raise SystemExit('Database initialization failed. Check the Neon DATABASE_URL and connectivity.') from None
+    except (psycopg.Error, deployment_guard.DeploymentError):
+        raise SystemExit('Database startup refused. Verify deployment identity, approved hostname, credentials and TLS trust configuration.') from None
     if FREE_TIER:
         threading.Thread(target=clean_expired_data,daemon=True).start()
     port=int(os.getenv('PORT','8765'))
