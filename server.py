@@ -797,14 +797,22 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_data('{}',502)
 
 
-def clean_fuel_prices():
+def prune_expired_private_data(db):
+    # Apply the existing retention limits even when no new reports or signups arrive.
+    db.execute("DELETE FROM account_sessions WHERE expires_at <= now()")
+    db.execute("DELETE FROM account_signup_limits WHERE day < (now() AT TIME ZONE 'UTC')::date")
+    db.execute("DELETE FROM road_reports WHERE expires_at < now() - interval '24 hours'")
+    fuel_prices.prune(db)
+
+
+def clean_expired_data():
     while True:
-        time.sleep(3600)
         try:
             with connect() as db:
-                fuel_prices.prune(db)
+                prune_expired_private_data(db)
         except psycopg.Error:
-            pass  # Expired prices are still excluded from public reads.
+            print('Scheduled retention cleanup failed; retrying.', flush=True)
+        time.sleep(3600)
 
 
 if __name__=='__main__':
@@ -813,7 +821,7 @@ if __name__=='__main__':
     except psycopg.Error:
         raise SystemExit('Database initialization failed. Check the Neon DATABASE_URL and connectivity.') from None
     if FREE_TIER:
-        threading.Thread(target=clean_fuel_prices,daemon=True).start()
+        threading.Thread(target=clean_expired_data,daemon=True).start()
     port=int(os.getenv('PORT','8765'))
     print(f'HorizonScout beta listening on port {port}',flush=True)
     ThreadingHTTPServer(('0.0.0.0',port),Handler).serve_forever()
