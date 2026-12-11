@@ -734,7 +734,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_data('{}',404)
         user = None
         try:
-            if not self.auth('X-Pilot-Code',CODE):
+            # A pilot invitation never replaces account authentication for free-tier maps.
+            pilot_ok = (not FREE_TIER or path == '/api/feedback') and self.auth('X-Pilot-Code',CODE)
+            if not pilot_ok:
                 if not FREE_TIER or path == '/api/feedback':
                     return self.send_data('{}',403)
                 if self.headers.get_content_type() != 'application/json':
