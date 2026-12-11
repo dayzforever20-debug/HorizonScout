@@ -53,6 +53,7 @@ class EndpointTest(unittest.TestCase):
         p=patch.object(server.accounts,'session_user',return_value='owner');self.session=p.start();self.addCleanup(p.stop)
         # Simulate a previously verified owner session; the MFA verifier has separate tests.
         p=patch.object(server.owner_mfa,'granted',return_value=True);self.grant=p.start();self.addCleanup(p.stop)
+        p=patch.object(server.owner_audit,'record');self.audit=p.start();self.addCleanup(p.stop)
     def request(self,path,payload=None,key=None,cross=False):
         c=HTTPConnection('127.0.0.1',self.http.server_port,timeout=5)
         headers={'Content-Type':'application/json'}
