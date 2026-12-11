@@ -20,6 +20,7 @@ import place_review
 import beta_management
 import deployment_guard
 import account_deletion
+import owner_mfa
 
 ROOT = Path(__file__).resolve().parent
 DATABASE_URL = os.environ.get('DATABASE_URL', '')
@@ -33,6 +34,7 @@ FREE_TIER = os.getenv('HORIZONSCOUT_FREE_TIER') == '1'
 FLEET_PREVIEW = os.getenv('HORIZONSCOUT_FLEET_PREVIEW') == '1'
 OWNER_USERNAME = os.getenv('HORIZONSCOUT_OWNER_USERNAME', '').strip().lower()
 BETA_MANAGEMENT = FREE_TIER and bool(OWNER_USERNAME)
+OWNER_TOTP_SEED = os.getenv('HORIZONSCOUT_OWNER_TOTP_SEED','')
 DELETION_PREVIEW = (FREE_TIER and os.getenv('HORIZONSCOUT_ENVIRONMENT') == 'staging'
                     and os.getenv('HORIZONSCOUT_DELETION_PREVIEW') == '1')
 BETA_TESTERS = frozenset(name.strip().lower() for name in
@@ -73,6 +75,8 @@ def init_db():
         db.execute('CREATE TABLE IF NOT EXISTS quota (day TEXT PRIMARY KEY, calls INTEGER NOT NULL)')
         if FREE_TIER:
             accounts.init(db)
+            if OWNER_USERNAME:
+                owner_mfa.init(db)
             if DELETION_PREVIEW:
                 account_deletion.init(db)
             road_reports.init(db)
@@ -211,6 +215,42 @@ class Handler(BaseHTTPRequestHandler):
 
     def account_token(self):
         return accounts.get_token(self.headers.get('Cookie',''))
+
+    def owner_authorized(self,db,user):
+        return (is_owner(user) and self.auth('X-Admin-Key',ADMIN)
+                and owner_mfa.granted(db,self.account_token(),user,OWNER_USERNAME,OWNER_TOTP_SEED))
+
+    def owner_security(self):
+        if not FREE_TIER or not OWNER_USERNAME:
+            return self.send_data('{}',404)
+        if (self.headers.get_content_type() != 'application/json'
+                or self.headers.get('Sec-Fetch-Site') != 'same-origin'):
+            return self.send_data('{}',403)
+        if not self.auth('X-Admin-Key',ADMIN):
+            return self.send_data('{}',403)
+        if not owner_mfa.seed_tag(OWNER_TOTP_SEED):
+            return self.send_data('{"error":"Owner verification is not configured."}',503)
+        try:
+            payload=self.read_json()
+            with connect() as db:
+                token=self.account_token()
+                user=accounts.session_user(db,token)
+                if not is_owner(user):
+                    return self.send_data('{}',403)
+                if payload == {'action':'lock'}:
+                    owner_mfa.revoke(db,token)
+                    verified=False
+                elif set(payload)=={'code'}:
+                    verified=owner_mfa.verify(db,token,user,OWNER_USERNAME,OWNER_TOTP_SEED,payload['code'])
+                else:
+                    return self.send_data('{}',400)
+            if payload == {'action':'lock'}:
+                return self.send_data('{"locked":true}')
+            return self.send_data(json.dumps({'verified':verified,'expires_in_seconds':600 if verified else 0}),200 if verified else 403)
+        except (ValueError,TypeError,RecursionError):
+            return self.send_data('{}',400)
+        except (psycopg.Error,ImportError):
+            return self.send_data('{"error":"Owner verification unavailable."}',503)
 
     def account_status(self):
         if not FREE_TIER:
@@ -386,8 +426,8 @@ class Handler(BaseHTTPRequestHandler):
                 user = accounts.session_user(db,self.account_token())
                 if not user:
                     return self.send_data('{"error":"Sign in first."}',401)
-                if action in ('members','manage') and (not is_owner(user) or not self.auth('X-Admin-Key',ADMIN)):
-                    return self.send_data('{"error":"Owner account and administrator key required."}',403)
+                if action in ('members','manage') and not self.owner_authorized(db,user):
+                    return self.send_data('{"error":"Owner session, administrator key and recent authenticator verification required."}',403)
                 if not allow('beta-management:'+user,30):
                     return self.send_data('{"error":"Please try again shortly."}',429)
                 if action == 'members':
@@ -426,6 +466,8 @@ class Handler(BaseHTTPRequestHandler):
             pages['/beta-testers']='beta-testers.html'
         if FREE_TIER and OWNER_USERNAME:
             pages['/place-review']='place-review.html'
+        if FREE_TIER and OWNER_USERNAME:
+            pages['/owner-security']='owner-security.html'
         if DELETION_PREVIEW:
             pages['/account-deletion']='account-deletion.html'
         if path == '/api/account/deletion-request':
@@ -460,7 +502,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_data('{}',403)
             try:
                 with connect() as db:
-                    if not is_owner(accounts.session_user(db,self.account_token())):
+                    if not self.owner_authorized(db,accounts.session_user(db,self.account_token())):
                         return self.send_data('{}',403)
                     total = db.execute('SELECT count(*) FROM accounts').fetchone()[0]
                     active = db.execute('SELECT count(DISTINCT username) FROM account_sessions WHERE expires_at > now()').fetchone()[0]
@@ -493,7 +535,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_data('{}',403)
             try:
                 with connect() as db:
-                    if not is_owner(accounts.session_user(db,self.account_token())):
+                    if not self.owner_authorized(db,accounts.session_user(db,self.account_token())):
                         return self.send_data('{}',403)
                     if not allow('owner-feedback-read',60):
                         return self.send_data('{}',429)
@@ -583,8 +625,8 @@ class Handler(BaseHTTPRequestHandler):
                 user=accounts.session_user(db,self.account_token())
                 if not user:
                     return self.send_data('{"error":"Sign in first."}',401)
-                if action != 'submit' and (not is_owner(user) or not self.auth('X-Admin-Key',ADMIN)):
-                    return self.send_data('{"error":"Owner account and administrator key required."}',403)
+                if action != 'submit' and not self.owner_authorized(db,user):
+                    return self.send_data('{"error":"Owner session, administrator key and recent authenticator verification required."}',403)
                 if not allow('place-review-global',60) or not allow('place-review:'+action+':'+user,5 if action=='submit' else 30,3600 if action=='submit' else 60):
                     return self.send_data('{"error":"Request limit reached."}',429)
                 if action=='submit':
@@ -627,6 +669,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path=urlparse(self.path).path
+        if path == '/api/owner/security':
+            return self.owner_security()
         if path in ('/api/beta/manage','/api/beta/consent','/api/beta/feedback','/api/beta/delete-feedback'):
             return self.beta_request(path.rsplit('/',1)[-1],write=True)
         if path == '/api/account/deletion-request':
