@@ -106,7 +106,7 @@ html[data-hs-text=large]{font-size:20px}html[data-hs-text=xlarge]{font-size:24px
     <small id="originStatus" role="status"></small>
     <div id="originResults" class="search-results"></div>
     <p id="originLabel" class="muted">Start: Not selected</p>
-<section id="hsFavorites" aria-labelledby="hsFavTitle" style="border:1px solid #60818a;border-radius:12px;padding:12px;margin:12px 0"><h3 id="hsFavTitle"><span data-hs-key="Saved destinations">Saved destinations</span></h3><p><span data-hs-key="Choose a saved place, then find and confirm the correct destination. No route starts automatically.">Choose a saved place, then find and confirm the correct destination. No route starts automatically.</span></p><div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" id="hsFavUsehome" disabled><span data-hs-key="Go home">Go home</span></button><button type="button" id="hsFavUsework" disabled><span data-hs-key="Go to work">Go to work</span></button><button type="button" id="hsFavUsefavorite" disabled><span data-hs-key="Go to favorite">Go to favorite</span></button></div><details id="hsFavManage"><summary><span data-hs-key="Manage saved destinations">Manage saved destinations</span></summary><p><span data-hs-key="Saved on this browser only, not in your account. Anyone using this browser profile may see these addresses. Avoid saving addresses on shared devices.">Saved on this browser only, not in your account. Anyone using this browser profile may see these addresses. Avoid saving addresses on shared devices.</span></p><label for="hsFavhome"><span data-hs-key="Home address">Home address</span></label><input type="text" maxlength="200" autocomplete="off" id="hsFavhome"><label for="hsFavwork"><span data-hs-key="Work address">Work address</span></label><input type="text" maxlength="200" autocomplete="off" id="hsFavwork"><label for="hsFavfavorite"><span data-hs-key="Favorite address">Favorite address</span></label><input type="text" maxlength="200" autocomplete="off" id="hsFavfavorite"><button type="button" id="hsFavSave"><span data-hs-key="Save destinations">Save destinations</span></button> <button type="button" class="secondary" id="hsFavDelete"><span data-hs-key="Delete all saved destinations">Delete all saved destinations</span></button><div id="hsFavConfirm" hidden><p><span data-hs-key="Confirm deletion of all saved destinations?">Confirm deletion of all saved destinations?</span></p><button type="button" id="hsFavYes"><span data-hs-key="Delete saved places">Delete saved places</span></button> <button type="button" id="hsFavNo"><span data-hs-key="Cancel deletion">Cancel deletion</span></button></div></details><div aria-live="polite"><p id="hsFavSaved" hidden><span data-hs-key="Saved successfully.">Saved successfully.</span></p><p id="hsFavDeleted" hidden><span data-hs-key="Saved destinations deleted from this browser.">Saved destinations deleted from this browser.</span></p><p id="hsFavError" hidden><span data-hs-key="Browser storage is unavailable. Nothing was changed.">Browser storage is unavailable. Nothing was changed.</span></p><p id="hsFavFilled" hidden><span data-hs-key="Destination filled. Select Find Destination to confirm the location.">Destination filled. Select Find Destination to confirm the location.</span></p></div></section>
+<details id="hsFavorites" aria-labelledby="hsFavTitle" style="border:1px solid #60818a;border-radius:12px;padding:12px;margin:12px 0"><summary id="hsFavTitle"><span data-hs-key="Saved destinations">Saved destinations</span></summary><p><span data-hs-key="Choose a saved place, then find and confirm the correct destination. No route starts automatically.">Choose a saved place, then find and confirm the correct destination. No route starts automatically.</span></p><div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" id="hsFavUsehome" disabled><span data-hs-key="Go home">Go home</span></button><button type="button" id="hsFavUsework" disabled><span data-hs-key="Go to work">Go to work</span></button><button type="button" id="hsFavUsefavorite" disabled><span data-hs-key="Go to favorite">Go to favorite</span></button></div><details id="hsFavManage"><summary><span data-hs-key="Manage saved destinations">Manage saved destinations</span></summary><p><span data-hs-key="Saved on this browser only, not in your account. Anyone using this browser profile may see these addresses. Avoid saving addresses on shared devices.">Saved on this browser only, not in your account. Anyone using this browser profile may see these addresses. Avoid saving addresses on shared devices.</span></p><label for="hsFavhome"><span data-hs-key="Home address">Home address</span></label><input type="text" maxlength="200" autocomplete="off" id="hsFavhome"><label for="hsFavwork"><span data-hs-key="Work address">Work address</span></label><input type="text" maxlength="200" autocomplete="off" id="hsFavwork"><label for="hsFavfavorite"><span data-hs-key="Favorite address">Favorite address</span></label><input type="text" maxlength="200" autocomplete="off" id="hsFavfavorite"><button type="button" id="hsFavSave"><span data-hs-key="Save destinations">Save destinations</span></button> <button type="button" class="secondary" id="hsFavDelete"><span data-hs-key="Delete all saved destinations">Delete all saved destinations</span></button><div id="hsFavConfirm" hidden><p><span data-hs-key="Confirm deletion of all saved destinations?">Confirm deletion of all saved destinations?</span></p><button type="button" id="hsFavYes"><span data-hs-key="Delete saved places">Delete saved places</span></button> <button type="button" id="hsFavNo"><span data-hs-key="Cancel deletion">Cancel deletion</span></button></div></details><div aria-live="polite"><p id="hsFavSaved" hidden><span data-hs-key="Saved successfully.">Saved successfully.</span></p><p id="hsFavDeleted" hidden><span data-hs-key="Saved destinations deleted from this browser.">Saved destinations deleted from this browser.</span></p><p id="hsFavError" hidden><span data-hs-key="Browser storage is unavailable. Nothing was changed.">Browser storage is unavailable. Nothing was changed.</span></p><p id="hsFavFilled" hidden><span data-hs-key="Destination filled. Select Find Destination to confirm the location.">Destination filled. Select Find Destination to confirm the location.</span></p></div></details>
     <label for="destinationSearch"><span data-hs-key="Destination">Destination</span></label>
     <input id="destinationSearch" type="search" disabled maxlength="200" placeholder="Enter address, city or business" data-hs-placeholder="Enter address, city or business">
     <button id="destinationButton" type="button" disabled><span data-hs-key="Find Destination">Find Destination</span></button>
@@ -202,7 +202,7 @@ html[data-hs-text=large]{font-size:20px}html[data-hs-text=xlarge]{font-size:24px
     <label class="compare-toggle"><input type="checkbox" id="compareRoutes" disabled> <span data-hs-key="Compare route options">Compare route options</span></label>
     <button id="calculateRoute" type="button" aria-describedby="routeHelp" disabled><span data-hs-key="Calculate Route">Calculate Route</span></button>
     <p id="routeHelp" class="muted">Select a start and destination to calculate a route.</p>
-    <p id="routeStatus" role="status"></p><details id="hsDirectionsPreview" class="panel" hidden><summary><span data-hs-key="Review route directions while parked">Review route directions while parked</span></summary><p class="fine amber"><span data-hs-key="Planning preview only. Not live navigation: no GPS tracking, automatic rerouting or turn alerts. Provider instructions may be in English. Follow road signs.">Planning preview only. Not live navigation: no GPS tracking, automatic rerouting or turn alerts. Provider instructions may be in English. Follow road signs.</span></p><p id="hsDirectionStep" role="status"></p><button type="button" id="hsDirectionBack" class="secondary"><span data-hs-key="Previous step">Previous step</span></button><button type="button" id="hsDirectionNext" class="secondary"><span data-hs-key="Next step">Next step</span></button><button type="button" id="hsDirectionSpeak" class="secondary"><span data-hs-key="Read this step aloud">Read this step aloud</span></button><button type="button" id="hsDirectionStop" class="secondary"><span data-hs-key="Stop speaking">Stop speaking</span></button><p id="hsDirectionMessage" role="status"></p></details>
+    <p id="routeStatus" role="status"></p><details id="hsDirectionsPreview" class="panel" hidden><summary><span data-hs-key="Review route directions while parked">Review route directions while parked</span></summary><p class="fine amber"><span data-hs-key="Planning preview only. No automatic rerouting or live turn alerts. Provider instructions may be in English. Follow road signs.">Planning preview only. No automatic rerouting or live turn alerts. Provider instructions may be in English. Follow road signs.</span></p><p id="hsDirectionStep" role="status"></p><button type="button" id="hsDirectionBack" class="secondary"><span data-hs-key="Previous step">Previous step</span></button><button type="button" id="hsDirectionNext" class="secondary"><span data-hs-key="Next step">Next step</span></button><button type="button" id="hsDirectionSpeak" class="secondary"><span data-hs-key="Read this step aloud">Read this step aloud</span></button><button type="button" id="hsDirectionStop" class="secondary"><span data-hs-key="Stop speaking">Stop speaking</span></button><p id="hsDirectionMessage" role="status"></p></details>
     <section id="routeChoices" aria-labelledby="routeChoicesTitle" hidden>
       <h3 id="routeChoicesTitle"><span data-hs-key="Compare routes">Compare routes</span></h3>
       <p id="routeChoicesHelp" class="muted"><span data-hs-key="Travel times are estimates without live traffic. Driver reports may be incomplete." data-hs-bilingual="1">Travel times are estimates without live traffic. Driver reports may be incomplete.</span></p>
@@ -250,6 +250,12 @@ html[data-hs-text=large]{font-size:20px}html[data-hs-text=xlarge]{font-size:24px
   <div class="planner-map">
     <h3 id="mapTitle"><span data-hs-key="Route map">Route map</span></h3>
     <div id="horizon-map" role="region" aria-labelledby="mapTitle"></div>
+    <details class="panel" id="hsPositionPreview"><summary>Live position preview (parked testing)</summary>
+      <p class="fine amber">Shows your device location on the map while this page is visible. This is not navigation or a safe-route check. Do not operate the controls while driving. Location fixes are not uploaded or saved by this feature.</p>
+      <button type="button" id="hsPositionStart" class="secondary" disabled>Start live position preview</button>
+      <button type="button" id="hsPositionStop" class="secondary" disabled>Stop and clear position</button>
+      <p id="hsPositionStatus" role="status">Position preview off.</p>
+    </details>
     <p class="official-traffic"><a href="https://511mn.org/" target="_blank" rel="noopener noreferrer"><span data-hs-key="Check the official Minnesota 511 map">Check the official Minnesota 511 map</span></a><br>
       <small><span data-hs-key="Traffic speeds, closures, cameras and winter road conditions.">Traffic speeds, closures, cameras and winter road conditions.</span></small></p>
     <details id="reportPanel" class="panel" hidden>
@@ -848,6 +854,11 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
   let sendingReport = false;
   let reportRefresh = 0;
 
+  let positionWatch = null;
+  let positionEpoch = 0;
+  let positionActive = false;
+  let positionMarker = null;
+  let positionAccuracy = null;
   let gpsPending = false;
   let gpsRevision = 0;
   let mapState = 'checking';
@@ -1548,6 +1559,9 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
     compareRoutes.disabled = !canRoute || routing;
     swapLocations.disabled = !canRoute || !bothSelected || pendingSearches.size > 0;
     $('originGps').disabled = !canRoute || routing || gpsPending || pendingSearches.has('origin') || !navigator.geolocation || !window.isSecureContext;
+    if (!canRoute && positionActive) stopPositionPreview('Position preview stopped because access changed.');
+    $('hsPositionStart').disabled = !canRoute || positionActive || document.hidden || !navigator.geolocation || !window.isSecureContext;
+    $('hsPositionStop').disabled = !positionActive;
     loadBridgeSample.disabled = !canRoute || routing || pendingSearches.size > 0;
     for (const type of ['origin','destination']) {
       $(type + 'Search').disabled = !canRoute;
@@ -1564,6 +1578,7 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
   }
 
   function clearRoute() {
+    if (positionActive) stopPositionPreview('Position preview stopped because the trip changed.');
     clearPlaces();
     version++;
     if (routeLayer) { scoutMap.removeLayer(routeLayer); routeLayer = null; }
@@ -1762,6 +1777,73 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
     updateRouteButton();
   };
 
+  // BEGIN foreground position preview. No route snapping, upload, history or auto-reroute.
+  function clearPositionMarkers() {
+    if (positionMarker) { scoutMap.removeLayer(positionMarker); positionMarker = null; }
+    if (positionAccuracy) { scoutMap.removeLayer(positionAccuracy); positionAccuracy = null; }
+  }
+
+  function stopPositionPreview(message = 'Position preview off.') {
+    positionEpoch++;
+    positionActive = false;
+    const watch = positionWatch;
+    positionWatch = null;
+    if (watch !== null) navigator.geolocation?.clearWatch(watch);
+    clearPositionMarkers();
+    $('hsPositionStatus').textContent = message;
+    $('hsPositionStop').disabled = true;
+    $('hsPositionStart').disabled = !canUseMaps() || document.hidden || !navigator.geolocation || !window.isSecureContext;
+  }
+
+  $('hsPositionStart').onclick = () => {
+    if ($('hsPositionStart').disabled || !canUseMaps() || document.hidden || positionActive) return;
+    const epoch = ++positionEpoch;
+    positionActive = true;
+    $('hsPositionStart').disabled = true;
+    $('hsPositionStop').disabled = false;
+    $('hsPositionStatus').textContent = 'Waiting for a device location…';
+    let centered = false;
+    try {
+      const watch = navigator.geolocation.watchPosition(fix => {
+        if (epoch !== positionEpoch || !positionActive) return;
+        if (document.hidden || !canUseMaps()) { stopPositionPreview(); return; }
+        const {latitude,longitude,accuracy} = fix.coords;
+        if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(latitude)>90 || Math.abs(longitude)>180 ||
+            !Number.isFinite(accuracy) || accuracy<0 || accuracy>100 ||
+            !Number.isFinite(fix.timestamp) || Date.now()-fix.timestamp>15000 || fix.timestamp>Date.now()+5000) {
+          clearPositionMarkers();
+          $('hsPositionStatus').textContent = 'Location uncertain or outdated. Waiting for a fresh, accurate fix.';
+          return;
+        }
+        const point = [latitude,longitude];
+        if (!positionMarker) {
+          positionAccuracy = L.circle(point,{radius:accuracy,color:'#2563eb',fillOpacity:0.09,weight:1,interactive:false}).addTo(scoutMap);
+          positionMarker = L.circleMarker(point,{radius:9,color:'#ffffff',weight:3,fillColor:'#2563eb',fillOpacity:1,interactive:false}).addTo(scoutMap);
+        } else {
+          positionMarker.setLatLng(point);
+          positionAccuracy.setLatLng(point);
+          positionAccuracy.setRadius(accuracy);
+        }
+        if (!centered) { scoutMap.setView(point,Math.max(14,scoutMap.getZoom())); centered=true; }
+        $('hsPositionStatus').textContent = 'Device position updated. Estimated accuracy: '+Math.ceil(accuracy)+' m. Not live guidance.';
+      }, () => {
+        if (epoch === positionEpoch) stopPositionPreview('Position unavailable. Preview stopped; restart while parked if needed.');
+      }, {enableHighAccuracy:true,timeout:15000,maximumAge:0});
+      if (epoch === positionEpoch && positionActive) positionWatch=watch;
+      else navigator.geolocation.clearWatch(watch);
+    } catch {
+      if (epoch === positionEpoch) stopPositionPreview('Location permission or positioning unavailable.');
+    }
+  };
+  $('hsPositionStop').onclick = () => stopPositionPreview();
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && positionActive) stopPositionPreview('Position preview stopped when the page was hidden.');
+    else if (!document.hidden) updateRouteButton();
+  });
+  window.addEventListener('pagehide', () => { if (positionActive) stopPositionPreview(); });
+  signOut.addEventListener('click', () => { if (positionActive) stopPositionPreview(); });
+  // END foreground position preview.
+
   // BEGIN terrain preview. Only selected route geometry; no device tracking or extra storage.
   function terrainAssessment(geometry) {
     const result = {curve:null,up:null,down:null,curveSamples:0,gradeSamples:0};
@@ -1817,6 +1899,7 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
   // END terrain preview
 
   function drawRoute(index, rig) {
+    if (positionActive) stopPositionPreview('Position preview stopped because the route changed.');
     const feature = routeOptions[index];
     if (routeLayer) scoutMap.removeLayer(routeLayer);
     selectedRoute = index;
