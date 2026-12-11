@@ -48,7 +48,7 @@ class EndpointTest(unittest.TestCase):
     setUpClass=classmethod(test_live_maps.MappingEndpointsTest.setUpClass.__func__)
     def setUp(self):
         self.db=DB();self.addCleanup(self.db.conn.close)
-        for name,value in [('FREE_TIER',True),('BETA_MANAGEMENT',True),('FLEET_PREVIEW',True),('PROFILE_PREVIEW',False),('OWNER_USERNAME','owner'),('BETA_TESTERS',frozenset({'legacy'})),('MAPS_KEY','test'),('connect',lambda:self.db),('allow',lambda *args:True, ('allow_all', lambda *_: True)),('quota',lambda *_: True)]:
+        for name,value in [('FREE_TIER',True),('BETA_MANAGEMENT',True),('FLEET_PREVIEW',True),('PROFILE_PREVIEW',False),('OWNER_USERNAME','owner'),('BETA_TESTERS',frozenset({'legacy'})),('MAPS_KEY','test'),('connect',lambda:self.db),('allow',lambda *args:True), ('allow_all', lambda *_: True),('quota',lambda *_: True)]:
             p=patch.object(server,name,value);p.start();self.addCleanup(p.stop)
         p=patch.object(server.accounts,'session_user',return_value='owner');self.session=p.start();self.addCleanup(p.stop)
         # Simulate a previously verified owner session; the MFA verifier has separate tests.
