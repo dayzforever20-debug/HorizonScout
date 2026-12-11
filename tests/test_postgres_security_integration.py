@@ -11,6 +11,7 @@ import accounts
 import account_deletion
 import owner_mfa
 import owner_audit
+import map_quota
 
 # Intentionally fixed loopback fixture; never read DATABASE_URL or deployment secrets.
 DSN = "postgresql://hs_fixture:hs_fixture_only@127.0.0.1:5432/hs_fixture"
@@ -103,6 +104,20 @@ class PostgreSQLSecurityTests(unittest.TestCase):
         self.assertEqual(accounts.session_user(self.db, other_token), "fixture_other")
         payload = {"password":"fictional-test-password","confirm":"DELETE MY ACCOUNT"}
         self.assertEqual(account_deletion.request(self.db, token, payload, "fixture_owner")[0], 401)
+
+    def test_map_provider_budget_isolated(self):
+        map_quota.init(self.db)
+        secret="fictional-ci-quota-key"
+        for _ in range(map_quota.PRINCIPAL_DAILY):
+            self.assertTrue(map_quota.reserve(self.db,"account:fixture_a",secret))
+        for _ in range(10):
+            self.assertFalse(map_quota.reserve(self.db,"account:fixture_a",secret))
+        self.assertEqual(self.db.execute("SELECT calls FROM quota").fetchone()[0],map_quota.PRINCIPAL_DAILY)
+        self.assertTrue(map_quota.reserve(self.db,"account:fixture_b",secret))
+        self.assertEqual(self.db.execute("SELECT calls FROM quota").fetchone()[0],map_quota.PRINCIPAL_DAILY+1)
+        self.db.execute("UPDATE quota SET calls=%s",(map_quota.GLOBAL_DAILY,))
+        self.assertFalse(map_quota.reserve(self.db,"account:fixture_c",secret))
+        self.assertEqual(self.db.execute("SELECT count(*) FROM map_principal_quota").fetchone()[0],2)
 
     def test_audit_does_not_accept_arbitrary_content(self):
         owner_audit.record(self.db, "owner_verify", "allowed")
