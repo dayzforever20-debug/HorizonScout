@@ -112,7 +112,7 @@ test('hide, exit, sign-out, and denied permission stop watch and clear markers',
     const f=previewFixture();f.start();f.watches[0].ok(liveFix());f.state.document.hidden=true;
     f.element(id).events[event]();assert.deepEqual(f.cleared,[0]);assert.equal(f.state.positionActive,false);assert.equal(f.state.positionMarker,null);
   }
-  const f=previewFixture();f.start();f.watches[0].fail();assert.deepEqual(f.cleared,[0]);
+  const f=previewFixture();f.start();f.watches[0].fail({code:1});assert.deepEqual(f.cleared,[0]);
 });
 
 test('distance is measured to route segments, not only vertices, including the date line',()=>{
@@ -181,4 +181,35 @@ test('position expires without a fresh callback and old callbacks cannot revive 
   f.watches[0].ok(liveFix(10,45,now+1));assert.equal(f.layers.length,4);
   f.stop();assert.equal(f.timers.size,0);
   timer.fn();assert.equal(f.state.positionActive,false);
+});
+
+test('temporary GPS errors clear the position but allow recovery',()=>{
+  const f=previewFixture();f.start();f.watches[0].ok(liveFix());
+  f.watches[0].fail({code:3});
+  assert.equal(f.state.positionActive,true);
+  assert.equal(f.state.positionMarker,null);
+  assert.equal(f.timers.size,0);
+  assert.equal(f.element('hsRoutePositionStatus').hidden,true);
+  assert.match(f.element('hsPositionStatus').textContent,/GPS signal lost/);
+  f.watches[0].ok(liveFix());assert.equal(f.layers.length,4);
+  f.stop();
+});
+test('canceled start position explains how to retry',()=>{
+  const f=fixture();f.click();f.state.version++;f.callbacks[0].ok(position());
+  assert.equal(f.selected.length,0);
+  assert.match(f.element('originStatus').textContent,/Trip or account changed/);
+});
+test('vehicle changes clear dimensions without altering same-mode values',()=>{
+  const start=html.indexOf('  let previousVehicleMode = mode.value;');
+  const end=html.indexOf("  compareRoutes.addEventListener",start);
+  assert.ok(start>=0 && end>start);
+  let changeMode;
+  const mode={value:'trailer',addEventListener(event,fn){changeMode=fn;}};
+  const rigInputs={height:{value:'13'},weight:{value:'18000'}};
+  vm.runInNewContext(html.slice(start,end),{mode,rigInputs,updateMode(){}});
+  changeMode();assert.equal(rigInputs.height.value,'13');
+  mode.value='box_truck';changeMode();
+  assert.equal(rigInputs.height.value,'');assert.equal(rigInputs.weight.value,'');
+  rigInputs.height.value='10';mode.value='cargo_van';changeMode();
+  assert.equal(rigInputs.height.value,'');
 });
