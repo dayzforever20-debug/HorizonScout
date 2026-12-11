@@ -60,3 +60,50 @@ test('a changed route or account rejects pending position',()=>{
     assert.equal(f.selected.length,0);
   }
 });
+
+const previewStart=html.indexOf('  // BEGIN foreground position preview.');
+const previewEnd=html.indexOf('  // END foreground position preview.',previewStart);
+assert.ok(previewStart>=0 && previewEnd>previewStart);
+function previewFixture(){
+  const elements=new Map(), watches=[], cleared=[], layers=[], removed=[];
+  function element(id){
+    if(!elements.has(id))elements.set(id,{disabled:false,textContent:'',events:{},addEventListener(event,fn){this.events[event]=fn;}});
+    return elements.get(id);
+  }
+  function layer(point,options){
+    const item={point,options,addTo(){layers.push(this);return this;},setLatLng(p){this.point=p;},setRadius(n){this.options.radius=n;}};
+    return item;
+  }
+  const state={
+    $:element,positionWatch:null,positionEpoch:0,positionActive:false,positionMarker:null,positionAccuracy:null,
+    canUseMaps:()=>true,updateRouteButton:()=>{},signOut:element('signOut'),
+    document:element('document'),window:element('window'),
+    navigator:{geolocation:{watchPosition(ok,fail,options){watches.push({ok,fail,options});return watches.length-1;},clearWatch(id){cleared.push(id);}}},
+    scoutMap:{setView(){},getZoom(){return 11;},removeLayer(l){removed.push(l);}},
+    L:{circle:layer,circleMarker:layer}
+  };
+  state.document.hidden=false;state.window.isSecureContext=true;
+  vm.createContext(state);vm.runInContext(html.slice(previewStart,previewEnd),state);
+  return {state,element,watches,cleared,layers,removed,start:()=>element('hsPositionStart').onclick(),stop:()=>element('hsPositionStop').onclick()};
+}
+function liveFix(accuracy=10,latitude=45,timestamp=Date.now()){return {coords:{latitude,longitude:-94,accuracy},timestamp};}
+test('live position starts only on request, updates markers, stops and discards stale callbacks',()=>{
+  const f=previewFixture();assert.equal(f.watches.length,0);f.start();assert.equal(f.watches.length,1);
+  f.watches[0].ok(liveFix());assert.equal(f.layers.length,2);
+  f.watches[0].ok(liveFix(20,46));assert.equal(f.layers.length,2);assert.equal(f.layers[1].point[0],46);
+  f.stop();assert.deepEqual(f.cleared,[0]);assert.equal(f.removed.length,2);assert.equal(f.state.positionActive,false);
+  f.watches[0].ok(liveFix());assert.equal(f.layers.length,2);
+});
+test('inaccurate or stale positions clear the last marker',()=>{
+  const f=previewFixture();f.start();f.watches[0].ok(liveFix());f.watches[0].ok(liveFix(150));
+  assert.equal(f.removed.length,2);assert.equal(f.state.positionMarker,null);
+  f.watches[0].ok(liveFix(10,45,Date.now()-16000));assert.equal(f.layers.length,2);
+  f.watches[0].ok(liveFix());assert.equal(f.layers.length,4);
+});
+test('hide, exit, sign-out, and denied permission stop watch and clear markers',()=>{
+  for(const [id,event] of [['document','visibilitychange'],['window','pagehide'],['signOut','click']]){
+    const f=previewFixture();f.start();f.watches[0].ok(liveFix());f.state.document.hidden=true;
+    f.element(id).events[event]();assert.deepEqual(f.cleared,[0]);assert.equal(f.state.positionActive,false);assert.equal(f.state.positionMarker,null);
+  }
+  const f=previewFixture();f.start();f.watches[0].fail();assert.deepEqual(f.cleared,[0]);
+});
