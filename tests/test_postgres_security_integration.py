@@ -70,6 +70,40 @@ class PostgreSQLSecurityTests(unittest.TestCase):
         self.assertEqual(accounts.session_user(self.db, other_token), "fixture_other")
         self.assertEqual(self.db.execute("SELECT count(*) FROM accounts").fetchone()[0], 2)
 
+    def test_mfa_attempt_limit_expiry_and_explicit_revocation(self):
+        token, _ = self.create_account("fixture_owner")
+        stamp = 1800000015
+        code = pyotp.TOTP(SEED).at(stamp)
+        wrong = "000000" if code != "000000" else "999999"
+        with patch.object(owner_mfa.time, "time", return_value=stamp):
+            for _ in range(owner_mfa.MAX_ATTEMPTS):
+                self.assertFalse(owner_mfa.verify(self.db, token, "fixture_owner", "fixture_owner", SEED, wrong))
+            self.assertFalse(owner_mfa.verify(self.db, token, "fixture_owner", "fixture_owner", SEED, code))
+            self.db.execute("UPDATE owner_mfa_state SET window_start=now()-interval '6 minutes'")
+            self.assertTrue(owner_mfa.verify(self.db, token, "fixture_owner", "fixture_owner", SEED, code))
+            self.assertTrue(owner_mfa.granted(self.db, token, "fixture_owner", "fixture_owner", SEED))
+            self.db.execute("UPDATE owner_mfa_grants SET expires_at=now()-interval '1 second'")
+            self.assertFalse(owner_mfa.granted(self.db, token, "fixture_owner", "fixture_owner", SEED))
+        with patch.object(owner_mfa.time, "time", return_value=stamp+30):
+            self.assertTrue(owner_mfa.verify(self.db, token, "fixture_owner", "fixture_owner", SEED, pyotp.TOTP(SEED).at(stamp+30)))
+        owner_mfa.revoke(self.db, token)
+        self.assertFalse(owner_mfa.granted(self.db, token, "fixture_owner", "fixture_owner", SEED))
+        self.assertEqual(accounts.session_user(self.db, token), "fixture_owner")
+
+    def test_expired_session_and_independent_route_allowance(self):
+        token, _ = self.create_account("fixture_customer")
+        other_token, _ = self.create_account("fixture_other")
+        self.assertEqual(accounts.remaining(self.db, "fixture_customer"), accounts.FREE_ROUTES)
+        for remaining in reversed(range(accounts.FREE_ROUTES)):
+            self.assertEqual(accounts.use_route(self.db, "fixture_customer"), remaining)
+        self.assertIsNone(accounts.use_route(self.db, "fixture_customer"))
+        self.assertEqual(accounts.remaining(self.db, "fixture_other"), accounts.FREE_ROUTES)
+        self.db.execute("UPDATE account_sessions SET expires_at=now()-interval '1 second' WHERE token_hash=%s", (accounts.token_hash(token),))
+        self.assertIsNone(accounts.session_user(self.db, token))
+        self.assertEqual(accounts.session_user(self.db, other_token), "fixture_other")
+        payload = {"password":"fictional-test-password","confirm":"DELETE MY ACCOUNT"}
+        self.assertEqual(account_deletion.request(self.db, token, payload, "fixture_owner")[0], 401)
+
     def test_audit_does_not_accept_arbitrary_content(self):
         owner_audit.record(self.db, "owner_verify", "allowed")
         owner_audit.record(self.db, "feedback_export", "allowed")
