@@ -80,7 +80,7 @@ class EndpointTest(unittest.TestCase):
         self.assertTrue(body['beta_program'])
         self.assertEqual(self.request('/api/beta/consent',{'consent':True})[0],200)
         route={'features':[{'properties':{'summary':{'distance':100,'duration':30}},'geometry':{'type':'LineString','coordinates':[[-94,45],[-94,46]]}}]}
-        p={'origin':'45,-94','destination':'46,-94'}
+        p={'origin':'45,-94','destination':'46,-94', 'vehicle_mode': 'car'}
         with patch.object(server,'urlopen',return_value=io.BytesIO(json.dumps(route).encode())),patch.object(server.accounts,'use_route') as use:
             self.assertEqual(self.request('/api/maps/route',p)[::2],(200,'unlimited'));use.assert_not_called()
         self.assertEqual(self.request('/api/beta/self')[1]['route_count'],1)
