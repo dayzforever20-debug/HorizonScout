@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HorizonScout | Account deletion preview</title>
+<style>body{font:16px system-ui;background:#10242c;color:#eef8fa;margin:0}main{max-width:550px;margin:auto;padding:24px}a{color:#8ce8ce}label,input,button{display:block;margin:12px 0;width:100%;box-sizing:border-box}input,button{font:inherit;padding:12px;border-radius:8px}button{background:#8ce8ce;color:#10242c;border:0;font-weight:700}button:disabled{opacity:.5}p{line-height:1.6}</style></head>
+<body><main><h1>Account deletion request</h1><p><strong>Staging test only. Use fictional accounts.</strong> This preview records a deletion request; it does not delete your account or cancel subscriptions.</p><p><a href="/">Return to the app to sign in</a></p><p id="status" role="status">Checking account…</p>
+<form id="form" hidden><label for="password">Current password</label><input type="password" id="password" autocomplete="current-password" required maxlength="128"><label for="confirm">Type DELETE MY ACCOUNT to confirm</label><input id="confirm" required autocomplete="off"><button id="submit">Request deletion</button></form>
+</main><script>
+const el=id=>document.getElementById(id);
+async function load(){
+ try{const r=await fetch('/api/account/deletion-request',{cache:'no-store'});if(!r.ok)throw Error();const a=await r.json();
+ el('status').textContent=a.pending?'Deletion request pending. No account data has been erased.':'No pending deletion request.';
+ el('form').hidden=a.pending;
+ }catch{el('form').hidden=true;el('status').textContent='Sign in first or try again later.';}
+}
+el('form').onsubmit=async e=>{
+ e.preventDefault();el('submit').disabled=true;
+ const password=el('password').value,confirm=el('confirm').value;
+ el('password').value='';el('confirm').value='';
+ try{const r=await fetch('/api/account/deletion-request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password,confirm}),cache:'no-store'});const a=await r.json();if(!r.ok)throw Error(a.error||'Request not accepted.');el('status').textContent='Deletion request pending. No account data has been erased.';el('form').hidden=true;}
+ catch(e){el('status').textContent=e.message||'Request failed.';}finally{el('submit').disabled=false;}
+};
+window.addEventListener('pagehide',()=>{el('password').value='';el('confirm').value='';});load();
+</script></body></html>

@@ -5,7 +5,7 @@ from urllib.parse import urlparse, urlencode
 from urllib.request import urlopen
 from urllib.error import HTTPError
 from datetime import datetime, timezone
-import json, os, csv, io, hmac, ipaddress, threading, time
+import json, os, csv, io, hmac, ipaddress, threading, time, base64
 from contextlib import nullcontext
 import psycopg
 import accounts
@@ -18,6 +18,12 @@ import places
 import fuel_prices
 import place_review
 import beta_management
+import deployment_guard
+import account_deletion
+import owner_mfa
+import owner_audit
+import map_quota
+from request_limits import allow, allow_all
 
 ROOT = Path(__file__).resolve().parent
 DATABASE_URL = os.environ.get('DATABASE_URL', '')
@@ -31,6 +37,13 @@ FREE_TIER = os.getenv('HORIZONSCOUT_FREE_TIER') == '1'
 FLEET_PREVIEW = os.getenv('HORIZONSCOUT_FLEET_PREVIEW') == '1'
 OWNER_USERNAME = os.getenv('HORIZONSCOUT_OWNER_USERNAME', '').strip().lower()
 BETA_MANAGEMENT = FREE_TIER and bool(OWNER_USERNAME)
+OWNER_TOTP_SEED = os.getenv('HORIZONSCOUT_OWNER_TOTP_SEED','')
+STAGING = os.getenv('HORIZONSCOUT_ENVIRONMENT') == 'staging'
+STAGING_ACCESS_KEY = os.getenv('HORIZONSCOUT_STAGING_ACCESS_KEY','')
+if STAGING and (len(STAGING_ACCESS_KEY)<32 or STAGING_ACCESS_KEY in (CODE,ADMIN)):
+    raise SystemExit('Set an independent staging access key of at least 32 characters.')
+DELETION_PREVIEW = (FREE_TIER and os.getenv('HORIZONSCOUT_ENVIRONMENT') == 'staging'
+                    and os.getenv('HORIZONSCOUT_DELETION_PREVIEW') == '1')
 BETA_TESTERS = frozenset(name.strip().lower() for name in
     os.getenv('HORIZONSCOUT_BETA_TESTERS', '').split(',')
     if accounts.ACCOUNT_NAME.fullmatch(name.strip()))
@@ -60,14 +73,20 @@ if not DATABASE_URL.startswith(('postgresql://', 'postgres://')):
     raise SystemExit('Set DATABASE_URL to the Neon PostgreSQL connection URI.')
 
 def connect():
-    return psycopg.connect(DATABASE_URL, connect_timeout=10, sslmode='require')
+    return psycopg.connect(**deployment_guard.connection_options(DATABASE_URL, os.environ))
 
 def init_db():
     with connect() as db:
+        deployment_guard.verify_identity(db, os.environ.get('HORIZONSCOUT_ENVIRONMENT'))
         db.execute('CREATE TABLE IF NOT EXISTS feedback (id TEXT PRIMARY KEY, received TEXT NOT NULL, payload TEXT NOT NULL)')
-        db.execute('CREATE TABLE IF NOT EXISTS quota (day TEXT PRIMARY KEY, calls INTEGER NOT NULL)')
+        map_quota.init(db)
         if FREE_TIER:
             accounts.init(db)
+            if OWNER_USERNAME:
+                owner_mfa.init(db)
+                owner_audit.init(db)
+            if DELETION_PREVIEW:
+                account_deletion.init(db)
             road_reports.init(db)
             place_review.init(db)
             fuel_prices.init(db)
@@ -79,25 +98,10 @@ def init_db():
         if FREE_TIER and (PROFILE_PREVIEW or OWNER_USERNAME or BETA_TESTERS):
             vehicle_profiles.init(db)
 
-lock = threading.Lock()
-limits = {}
-
-def allow(bucket, limit, period=60):
-    now = time.monotonic()
-    with lock:
-        a = [t for t in limits.get(bucket, []) if now-t < period]
-        limits[bucket] = a
-        if len(a) >= limit:
-            return False
-        a.append(now)
-        return True
-
-def quota():
+def quota(principal):
     with connect() as db:
-        day = datetime.now(timezone.utc).date().isoformat()
-        db.execute('INSERT INTO quota VALUES (%s,0) ON CONFLICT (day) DO NOTHING', (day,))
-        n = db.execute('UPDATE quota SET calls=calls+1 WHERE day=%s AND calls<100', (day,)).rowcount
-        return bool(n)
+        return map_quota.reserve(db, principal, ADMIN)
+
 
 def rows():
     with connect() as db:
@@ -166,6 +170,7 @@ def valid_route_response(body):
 
 
 class Handler(BaseHTTPRequestHandler):
+    timeout = 15  # Bound idle socket reads; not a complete slow-client defense.
     def log_message(self,*args):
         pass  # Avoid logging private information.
 
@@ -205,6 +210,44 @@ class Handler(BaseHTTPRequestHandler):
     def account_token(self):
         return accounts.get_token(self.headers.get('Cookie',''))
 
+    def owner_authorized(self,db,user):
+        return (is_owner(user) and self.auth('X-Admin-Key',ADMIN)
+                and owner_mfa.granted(db,self.account_token(),user,OWNER_USERNAME,OWNER_TOTP_SEED))
+
+    def owner_security(self):
+        if not FREE_TIER or not OWNER_USERNAME:
+            return self.send_data('{}',404)
+        if (self.headers.get_content_type() != 'application/json'
+                or self.headers.get('Sec-Fetch-Site') != 'same-origin'):
+            return self.send_data('{}',403)
+        if not self.auth('X-Admin-Key',ADMIN):
+            return self.send_data('{}',403)
+        if not owner_mfa.seed_tag(OWNER_TOTP_SEED):
+            return self.send_data('{"error":"Owner verification is not configured."}',503)
+        try:
+            payload=self.read_json()
+            with connect() as db:
+                token=self.account_token()
+                user=accounts.session_user(db,token)
+                if not is_owner(user):
+                    return self.send_data('{}',403)
+                if payload == {'action':'lock'}:
+                    owner_mfa.revoke(db,token)
+                    owner_audit.record(db,'owner_revoke','completed')
+                    verified=False
+                elif set(payload)=={'code'}:
+                    verified=owner_mfa.verify(db,token,user,OWNER_USERNAME,OWNER_TOTP_SEED,payload['code'])
+                    owner_audit.record(db,'owner_verify','allowed' if verified else 'denied')
+                else:
+                    return self.send_data('{}',400)
+            if payload == {'action':'lock'}:
+                return self.send_data('{"locked":true}')
+            return self.send_data(json.dumps({'verified':verified,'expires_in_seconds':600 if verified else 0}),200 if verified else 403)
+        except (ValueError,TypeError,RecursionError):
+            return self.send_data('{}',400)
+        except (psycopg.Error,ImportError):
+            return self.send_data('{"error":"Owner verification unavailable."}',503)
+
     def account_status(self):
         if not FREE_TIER:
             return self.send_data('{"enabled":false}')
@@ -239,7 +282,7 @@ class Handler(BaseHTTPRequestHandler):
             self.client_address[0], ','.join(self.headers.get_all('X-Forwarded-For',[])), TRUSTED_PROXIES
         )
         if path != '/api/account/logout' and (
-            not allow('account-auth',30) or not allow('account-auth:'+network,8)
+            not allow_all(('account-auth:'+network,8,60), ('account-auth',30,60))
         ):
             return self.send_data('{"error":"Too many attempts. Try again in a minute."}',429)
         try:
@@ -288,6 +331,30 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_data(json.dumps({'error':str(error)}),400)
         except psycopg.Error:
             return self.send_data('{}',503)
+
+    def deletion_request(self, write=False):
+        if not DELETION_PREVIEW:
+            return self.send_data('{}',404)
+        if write and (self.headers.get_content_type() != 'application/json'
+                      or self.headers.get('Sec-Fetch-Site') != 'same-origin'):
+            return self.send_data('{}',403)
+        try:
+            with connect() as db:
+                token = self.account_token()
+                user = accounts.session_user(db, token)
+                if not user:
+                    return self.send_data('{"error":"Sign in first."}',401)
+                if not allow_all(('deletion-user:'+user,5,60), ('deletion-global',30,60)):
+                    return self.send_data('{"error":"Please wait before trying again."}',429)
+                if write:
+                    status, body = account_deletion.request(db,token,self.read_json(),OWNER_USERNAME)
+                else:
+                    status, body = 200, account_deletion.status(db,user)
+            return self.send_data(json.dumps(body),status)
+        except (ValueError, TypeError, RecursionError) as error:
+            return self.send_data(json.dumps({'error':'Invalid deletion request.'}),400)
+        except psycopg.Error:
+            return self.send_data('{"error":"Deletion service temporarily unavailable."}',503)
 
     def vehicle_profile_request(self,write=False):
         if not FREE_TIER or not (PROFILE_PREVIEW or OWNER_USERNAME or BETA_TESTERS):
@@ -355,15 +422,17 @@ class Handler(BaseHTTPRequestHandler):
                 user = accounts.session_user(db,self.account_token())
                 if not user:
                     return self.send_data('{"error":"Sign in first."}',401)
-                if action in ('members','manage') and (not is_owner(user) or not self.auth('X-Admin-Key',ADMIN)):
-                    return self.send_data('{"error":"Owner account and administrator key required."}',403)
+                if action in ('members','manage') and not self.owner_authorized(db,user):
+                    return self.send_data('{"error":"Owner session, administrator key and recent authenticator verification required."}',403)
                 if not allow('beta-management:'+user,30):
                     return self.send_data('{"error":"Please try again shortly."}',429)
                 if action == 'members':
+                    owner_audit.record(db,'beta_members_read','allowed')
                     status,body = 200,{'members':beta_management.list_members(db,BETA_TESTERS,OWNER_USERNAME),
                                        'feedback':beta_management.recent_feedback(db)}
                 elif action == 'manage':
                     status,body = beta_management.manage(db,self.read_json(),OWNER_USERNAME)
+                    owner_audit.record(db,'beta_access_change','completed' if status==200 else 'rejected')
                 elif is_owner(user):
                     return self.send_data('{"error":"Use the owner dashboard."}',403)
                 elif action == 'self':
@@ -386,15 +455,34 @@ class Handler(BaseHTTPRequestHandler):
         except psycopg.Error:
             return self.send_data('{"error":"Beta management temporarily unavailable."}',503)
 
+    def staging_allowed(self,path,write=False):
+        if not STAGING or (not write and path in ('/health','/ready')):
+            return True
+        expected = b'Basic '+base64.b64encode(('staging:'+STAGING_ACCESS_KEY).encode('utf-8'))
+        if len(STAGING_ACCESS_KEY)>=32 and hmac.compare_digest(self.headers.get('Authorization','').encode('utf-8'),expected):
+            return True
+        self.send_data('{"error":"Private synthetic testing environment."}',401,
+                       headers=(('WWW-Authenticate','Basic realm="HorizonScout staging"'),))
+        return False
+
     def do_GET(self):
         path=urlparse(self.path).path
-        pages={'/':'index.html','/dashboard':'dashboard.html','/privacy':'privacy.html'}
+        if not self.staging_allowed(path):
+            return
+        pages={'/':'index.html','/dashboard':'dashboard.html','/privacy':'privacy.html',
+               '/camera-transparency':'camera-transparency.html'}
         if FREE_TIER and FLEET_PREVIEW:
             pages['/fleet']='fleet.html'
         if BETA_MANAGEMENT:
             pages['/beta-testers']='beta-testers.html'
         if FREE_TIER and OWNER_USERNAME:
             pages['/place-review']='place-review.html'
+        if FREE_TIER and OWNER_USERNAME:
+            pages['/owner-security']='owner-security.html'
+        if DELETION_PREVIEW:
+            pages['/account-deletion']='account-deletion.html'
+        if path == '/api/account/deletion-request':
+            return self.deletion_request()
         if path == '/api/place-suggestions/review':
             return self.place_review_request('list')
         if path in ('/api/beta/members','/api/beta/self'):
@@ -418,6 +506,29 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_data(json.dumps({'reports':reports}))
             except psycopg.Error:
                 return self.send_data('{}',503)
+        if path == '/api/owner/summary':
+            if not FREE_TIER or not OWNER_USERNAME:
+                return self.send_data('{}',404)
+            if not self.auth('X-Admin-Key',ADMIN):
+                return self.send_data('{}',403)
+            try:
+                with connect() as db:
+                    if not self.owner_authorized(db,accounts.session_user(db,self.account_token())):
+                        return self.send_data('{}',403)
+                    owner_audit.record(db,'account_summary','allowed')
+                    total = db.execute('SELECT count(*) FROM accounts').fetchone()[0]
+                    active = db.execute('SELECT count(DISTINCT username) FROM account_sessions WHERE expires_at > now()').fetchone()[0]
+                    routes = db.execute('SELECT coalesce(sum(routes),0) FROM account_route_usage WHERE month=%s', (accounts.current_month(),)).fetchone()[0]
+                return self.send_data(json.dumps({'accounts':total,'accounts_with_valid_sessions':active,'metered_routes_this_month':routes,'billing_configured':False,'pro_subscribers':None,'revenue':None}))
+            except psycopg.Error:
+                return self.send_data('{}',503)
+        if path == '/ready':
+            try:
+                with connect() as db:
+                    db.execute('SELECT 1').fetchone()
+                return self.send_data('{"ready":true}')
+            except psycopg.Error:
+                return self.send_data('{"ready":false}',503)
         if path=='/health':
             return self.send_data('{"ok":true}')
         if path=='/api/work-zones':
@@ -431,10 +542,18 @@ class Handler(BaseHTTPRequestHandler):
                 status['reason'] = 'not_configured'
             return self.send_data(json.dumps(status))
         if path in ('/api/results','/api/export'):
-            if not self.auth('X-Admin-Key',ADMIN):
+            # Fail closed: possession of a static key alone cannot expose feedback.
+            if not FREE_TIER or not OWNER_USERNAME or not self.auth('X-Admin-Key',ADMIN):
                 return self.send_data('{}',403)
             try:
-                data=rows()
+                with connect() as db:
+                    if not self.owner_authorized(db,accounts.session_user(db,self.account_token())):
+                        return self.send_data('{}',403)
+                    if not allow('owner-feedback-read',60):
+                        return self.send_data('{}',429)
+                    owner_audit.record(db,'feedback_export' if path.endswith('export') else 'feedback_read','allowed')
+                    data = [dict(json.loads(p), received=t) for t,p in db.execute(
+                        'SELECT received,payload FROM feedback ORDER BY received DESC')]
             except psycopg.Error:
                 return self.send_data('{}',503)
             if path.endswith('results'):
@@ -459,7 +578,7 @@ class Handler(BaseHTTPRequestHandler):
         if not key:
             return self.send_data('{"error":"Charging directory is not configured yet."}',503)
         network = accounts.network_address(self.client_address[0], ','.join(self.headers.get_all('X-Forwarded-For',[])), TRUSTED_PROXIES)
-        if not allow('ev-charging',30) or not allow('ev-charging:'+network,5):
+        if not allow_all(('ev-charging:'+network,5,60), ('ev-charging',30,60)):
             return self.send_data('{"error":"Charging search limit reached. Try again shortly."}',429)
         try:
             stations = ev_charging.lookup(query,key)
@@ -481,7 +600,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_data('{"error":"not_configured"}',503)
         network = accounts.network_address(self.client_address[0], ','.join(self.headers.get_all('X-Forwarded-For',[])), TRUSTED_PROXIES)
         # Separate request budgets from route calculations; no search history.
-        if not allow('places-global-day',100,86400) or not allow('places-global-minute',20) or not allow('places:'+network,5):
+        if not allow_all(('places:'+network,5,60), ('places-global-minute',20,60), ('places-global-day',100,86400)):
             return self.send_data('{"error":"limit"}',429)
         try:
             results = places.lookup(query,MAPS_KEY)
@@ -519,16 +638,18 @@ class Handler(BaseHTTPRequestHandler):
                 user=accounts.session_user(db,self.account_token())
                 if not user:
                     return self.send_data('{"error":"Sign in first."}',401)
-                if action != 'submit' and (not is_owner(user) or not self.auth('X-Admin-Key',ADMIN)):
-                    return self.send_data('{"error":"Owner account and administrator key required."}',403)
-                if not allow('place-review-global',60) or not allow('place-review:'+action+':'+user,5 if action=='submit' else 30,3600 if action=='submit' else 60):
+                if action != 'submit' and not self.owner_authorized(db,user):
+                    return self.send_data('{"error":"Owner session, administrator key and recent authenticator verification required."}',403)
+                if not allow_all(('place-review:'+action+':'+user,5 if action=='submit' else 30,3600 if action=='submit' else 60), ('place-review-global',60,60)):
                     return self.send_data('{"error":"Request limit reached."}',429)
                 if action=='submit':
                     status,body=place_review.submit(db,self.read_json())
                 elif action=='list':
+                    owner_audit.record(db,'place_review_read','allowed')
                     status,body=200,{'items':place_review.queue(db)}
                 else:
                     status,body=place_review.review(db,self.read_json())
+                    owner_audit.record(db,'place_review_change','completed' if status==200 else 'rejected')
             return self.send_data(json.dumps(body),status)
         except (ValueError,TypeError,OverflowError,RecursionError):
             return self.send_data('{"error":"Invalid suggestion or review."}',400)
@@ -547,7 +668,7 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError,TypeError,OverflowError):
             return self.send_data('{"error":"invalid"}',400)
         network=accounts.network_address(self.client_address[0], ','.join(self.headers.get_all('X-Forwarded-For',[])), TRUSTED_PROXIES)
-        if not allow('fuel-global',60) or not allow('fuel-network:'+network,12):
+        if not allow_all(('fuel-network:'+network,12,60), ('fuel-global',60,60)):
             return self.send_data('{"error":"limit"}',429)
         try:
             with connect() as db:
@@ -563,8 +684,14 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path=urlparse(self.path).path
+        if not self.staging_allowed(path,write=True):
+            return
+        if path == '/api/owner/security':
+            return self.owner_security()
         if path in ('/api/beta/manage','/api/beta/consent','/api/beta/feedback','/api/beta/delete-feedback'):
             return self.beta_request(path.rsplit('/',1)[-1],write=True)
+        if path == '/api/account/deletion-request':
+            return self.deletion_request(write=True)
         if path == '/api/place-suggestions':
             return self.place_review_request('submit')
         if path == '/api/place-suggestions/review':
@@ -607,7 +734,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_data('{}',404)
         user = None
         try:
-            if not self.auth('X-Pilot-Code',CODE):
+            # A pilot invitation never replaces account authentication for free-tier maps.
+            pilot_ok = (not FREE_TIER or path == '/api/feedback') and self.auth('X-Pilot-Code',CODE)
+            if not pilot_ok:
                 if not FREE_TIER or path == '/api/feedback':
                     return self.send_data('{}',403)
                 if self.headers.get_content_type() != 'application/json':
@@ -618,7 +747,11 @@ class Handler(BaseHTTPRequestHandler):
                     user = accounts.session_user(db,self.account_token())
                 if not user:
                     return self.send_data('{"error":"Sign in to use live routing."}',401)
-            if not allow('feedback' if path=='/api/feedback' else 'maps',120 if path=='/api/feedback' else 20):
+            network = accounts.network_address(self.client_address[0], ','.join(self.headers.get_all('X-Forwarded-For',[])), TRUSTED_PROXIES)
+            principal = 'account:'+user if user else 'pilot:'+network
+            group = 'feedback' if path=='/api/feedback' else 'maps'
+            if not allow_all((group+':'+principal, 10 if group=='feedback' else 8,60),
+                             (group,120 if group=='feedback' else 20,60)):
                 return self.send_data('{}',429)
             p=self.read_json()
             if path=='/api/feedback':
@@ -637,7 +770,7 @@ class Handler(BaseHTTPRequestHandler):
                 if not MAPS_KEY:
                     return self.send_data(MAPS_UNAVAILABLE,503)
 
-                if not quota():
+                if not quota(principal):
                     return self.send_data('{}', 429)
 
                 url = 'https://api.heigit.org/pelias/v1/search'
@@ -659,22 +792,16 @@ class Handler(BaseHTTPRequestHandler):
                 if not MAPS_KEY:
                     return self.send_data(MAPS_UNAVAILABLE,503)
 
-                fields = {'origin', 'destination'}
-                if not fields <= p.keys() or p.keys() - fields - {'rig','alternatives'}:
+                fields = {'origin', 'destination', 'vehicle_mode'}
+                if not isinstance(p, dict) or not {'origin','destination'} <= p.keys() or p.keys() - fields - {'rig','alternatives'}:
                     raise ValueError()
                 if 'alternatives' in p and type(p['alternatives']) is not bool:
                     raise ValueError()
 
-                profile = 'driving-car'
-                options = None
-                if 'rig' in p:
-                    rig = vehicle_profiles.parse_rig(p['rig'])
-                    restrictions = vehicle_profiles.provider_restrictions(rig)
-                    profile = 'driving-hgv'
-                    options = {
-                        'vehicle_type': 'hgv',
-                        'profile_params': {'restrictions': restrictions}
-                    }
+                try:
+                    profile, options = vehicle_profiles.route_configuration(p)
+                except ValueError as error:
+                    return self.send_data(json.dumps({'error': str(error)}),400)
 
                 coordinates = []
 
@@ -720,7 +847,7 @@ class Handler(BaseHTTPRequestHandler):
                         remaining = accounts.use_route(usage_db,user)
                         if remaining is None:
                             return self.send_data('{"error":"You have used all 3 free routes this month."}',429)
-                    if not quota():
+                    if not quota(principal):
                         if usage_db:
                             usage_db.rollback()
                         return self.send_data('{}',429)
@@ -737,7 +864,7 @@ class Handler(BaseHTTPRequestHandler):
                                 raise
                             error.close()
                             del payload[optional]
-                            if not quota():
+                            if not quota(principal):
                                 if usage_db:
                                     usage_db.rollback()
                                 return self.send_data('{}',429)
@@ -768,23 +895,34 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_data('{}',502)
 
 
-def clean_fuel_prices():
+def prune_expired_private_data(db):
+    # Apply the existing retention limits even when no new reports or signups arrive.
+    db.execute("DELETE FROM account_sessions WHERE expires_at <= now()")
+    db.execute("DELETE FROM account_signup_limits WHERE day < (now() AT TIME ZONE 'UTC')::date")
+    db.execute("DELETE FROM road_reports WHERE expires_at < now() - interval '24 hours'")
+    fuel_prices.prune(db)
+
+
+def clean_expired_data():
     while True:
-        time.sleep(3600)
         try:
             with connect() as db:
-                fuel_prices.prune(db)
+                prune_expired_private_data(db)
+                map_quota.prune(db)
+                if OWNER_USERNAME:
+                    owner_audit.prune(db)
         except psycopg.Error:
-            pass  # Expired prices are still excluded from public reads.
+            print('Scheduled retention cleanup failed; retrying.', flush=True)
+        time.sleep(3600)
 
 
 if __name__=='__main__':
     try:
         init_db()
-    except psycopg.Error:
-        raise SystemExit('Database initialization failed. Check the Neon DATABASE_URL and connectivity.') from None
+    except (psycopg.Error, deployment_guard.DeploymentError):
+        raise SystemExit('Database startup refused. Verify deployment identity, approved hostname, credentials and TLS trust configuration.') from None
     if FREE_TIER:
-        threading.Thread(target=clean_fuel_prices,daemon=True).start()
+        threading.Thread(target=clean_expired_data,daemon=True).start()
     port=int(os.getenv('PORT','8765'))
     print(f'HorizonScout beta listening on port {port}',flush=True)
     ThreadingHTTPServer(('0.0.0.0',port),Handler).serve_forever()

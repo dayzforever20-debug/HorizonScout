@@ -1,0 +1,50 @@
+name: Synthetic launch security tests
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [launch-readiness-dec10]
+permissions:
+  contents: read
+jobs:
+  synthetic-security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: hs_fixture
+          POSTGRES_PASSWORD: hs_fixture_only
+          POSTGRES_DB: hs_fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-launch.txt
+      - run: python -m compileall -q .
+      - run: |
+          python -m unittest discover -s tests -p 'test_private_feedback.py'
+          python -m unittest discover -s tests -p 'test_deployment_guard.py'
+          python -m unittest discover -s tests -p 'test_account_deletion.py'
+          python -m unittest discover -s tests -p 'test_owner_mfa.py'
+
+          python -m unittest discover -s tests -p 'test_staging_access.py'
+          python -m unittest discover -s tests -p 'test_owner_audit.py'
+          python -m unittest discover -s tests -p 'test_request_limits.py' -v
+      - name: Test one-shot device positioning
+        run: node --test tests/test_device_location.js
+      - name: Test with disposable PostgreSQL only
+        env:
+          HORIZONSCOUT_LOCAL_CI: '1'
+        run: python -m unittest discover -s tests -p 'test_postgres_security_integration.py' -v

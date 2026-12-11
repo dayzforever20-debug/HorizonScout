@@ -36,7 +36,7 @@ class EVEndpointTests(test_live_maps.MappingEndpointsTest):
     def test_invalid_request_and_rate_limit(self):
         with patch.dict(server.os.environ,{'AFDC_API_KEY':'test-key'}),patch.object(ev,'lookup') as lookup:
             self.assertEqual(self.request('/api/ev/charging',dict(P,radius=999))[0],400)
-            with patch.object(server,'allow',return_value=False):self.assertEqual(self.request('/api/ev/charging',P)[0],429)
+            with patch.object(server,'allow_all',return_value=False):self.assertEqual(self.request('/api/ev/charging',P)[0],429)
             lookup.assert_not_called()
     def test_provider_error(self):
         with patch.dict(server.os.environ,{'AFDC_API_KEY':'test-key'}),patch.object(ev,'lookup',side_effect=ValueError('invalid')):

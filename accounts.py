@@ -158,11 +158,19 @@ def replace_recovery_code(db, username, password):
 def reset_password(db, username, recovery, password):
     if not isinstance(recovery, str) or not SESSION_TOKEN.fullmatch(recovery.strip()):
         return None
+    supplied_hash = token_hash(recovery.strip())
+    # Reject invalid high-entropy recovery tokens before expensive scrypt.
+    # Lock the matching account so a concurrent reset cannot reuse the token.
+    if not db.execute(
+        'SELECT username FROM accounts WHERE username=%s AND recovery_hash=%s FOR UPDATE',
+        (username, supplied_hash)
+    ).fetchone():
+        return None
     replacement = secrets.token_urlsafe(32)
     salt = secrets.token_bytes(16)
     updated = db.execute(
         'UPDATE accounts SET password_hash=%s,salt=%s,recovery_hash=%s WHERE username=%s AND recovery_hash=%s',
-        (password_hash(password, salt), salt, token_hash(replacement), username, token_hash(recovery.strip()))
+        (password_hash(password, salt), salt, token_hash(replacement), username, supplied_hash)
     ).rowcount
     if not updated:
         return None

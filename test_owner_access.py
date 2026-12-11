@@ -9,23 +9,25 @@ import server
 class OwnerAccessTest(unittest.TestCase):
     setUpClass = classmethod(test_live_maps.MappingEndpointsTest.setUpClass.__func__)
     def setUp(self):
-        for name, value in [('FREE_TIER', True), ('PROFILE_PREVIEW', False), ('OWNER_USERNAME', 'owner_test'), ('BETA_TESTERS', frozenset({'beta_test'})), ('MAPS_KEY','test-key'), ('allow',lambda *_: True)]:
+        for name, value in [('FREE_TIER', True), ('PROFILE_PREVIEW', False), ('OWNER_USERNAME', 'owner_test'), ('BETA_TESTERS', frozenset({'beta_test'})), ('MAPS_KEY','test-key'), ('allow',lambda *_: True), ('allow_all', lambda *_: True)]:
             p=patch.object(server,name,value);p.start();self.addCleanup(p.stop)
         self.db=MagicMock(); self.db.__enter__.return_value=self.db
-        for target,value in [('connect',lambda:self.db),('quota',lambda:True)]:
+        for target,value in [('connect',lambda:self.db),('quota',lambda *_: True)]:
             p=patch.object(server,target,value);p.start();self.addCleanup(p.stop)
         self.session=patch.object(server.accounts,'session_user',return_value='owner_test').start()
         self.addCleanup(patch.stopall)
-    def request(self,path,payload=None):
+    def request(self,path,payload=None,pilot_code=None):
         c=HTTPConnection('127.0.0.1',self.http.server_port,timeout=5)
         try:
-            c.request('GET' if payload is None else 'POST',path,None if payload is None else json.dumps(payload),{'Content-Type':'application/json'})
+            headers={'Content-Type':'application/json'}
+            if pilot_code is not None: headers['X-Pilot-Code']=pilot_code
+            c.request('GET' if payload is None else 'POST',path,None if payload is None else json.dumps(payload),headers)
             r=c.getresponse();return r.status,json.loads(r.read()),r.getheader('X-Routes-Remaining')
         finally:c.close()
     def route(self):
         data={'features':[{'properties':{'summary':{'distance':100,'duration':30}},'geometry':{'type':'LineString','coordinates':[[-94,45],[-94,46]]}}]}
         with patch.object(server,'urlopen',return_value=io.BytesIO(json.dumps(data).encode())):
-            return self.request('/api/maps/route',{'origin':'45,-94','destination':'46,-94'})
+            return self.request('/api/maps/route',{'origin':'45,-94','destination':'46,-94', 'vehicle_mode': 'car'})
     def test_owner_status(self):
         with patch.object(server.accounts,'remaining') as remaining:
             status,body,_=self.request('/api/account')
@@ -50,7 +52,7 @@ class OwnerAccessTest(unittest.TestCase):
             self.assertEqual(self.request('/api/account/register',{'username':'Owner_Test','password':'test-password-123'})[0],409);auth.assert_not_called()
     def test_owner_invalid_route_rejected(self):
         with patch.object(server,'urlopen',return_value=io.BytesIO(b'{}')):
-            self.assertEqual(self.request('/api/maps/route',{'origin':'45,-94','destination':'46,-94'})[0],502)
+            self.assertEqual(self.request('/api/maps/route',{'origin':'45,-94','destination':'46,-94', 'vehicle_mode': 'car'})[0],502)
 
     def test_beta_status_not_owner(self):
         self.session.return_value = 'beta_test'
@@ -91,3 +93,21 @@ class OwnerAccessTest(unittest.TestCase):
             self.assertFalse(body['beta_tester'])
             self.assertEqual(body['remaining'],2)
             self.assertFalse(body['vehicle_profiles'])
+
+    def test_pilot_code_cannot_replace_account_authentication(self):
+        self.session.return_value=None
+        with patch.object(server,'urlopen') as provider, patch.object(server,'quota') as quota:
+            for path,payload in [
+                ('/api/maps/geocode',{'q':'Howard Lake'}),
+                ('/api/maps/route',{'origin':'45,-94','destination':'46,-94','vehicle_mode':'car'})
+            ]:
+                self.assertEqual(self.request(path,payload,server.CODE)[0],401)
+            provider.assert_not_called()
+            quota.assert_not_called()
+
+    def test_pilot_code_cannot_bypass_monthly_allowance(self):
+        self.session.return_value='regular'
+        payload={'origin':'45,-94','destination':'46,-94','vehicle_mode':'car'}
+        with patch.object(server.accounts,'use_route',return_value=None) as use:
+            self.assertEqual(self.request('/api/maps/route',payload,server.CODE)[0],429)
+            use.assert_called_once()

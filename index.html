@@ -13,7 +13,7 @@ html[data-hs-calm=true] *,html[data-hs-calm=true] *::before,html[data-hs-calm=tr
 html[data-hs-text=large]{font-size:20px}html[data-hs-text=xlarge]{font-size:24px}html:is([data-hs-text=large],[data-hs-text=xlarge]) body{font-size:1rem!important}html:is([data-hs-text=large],[data-hs-text=xlarge]) :is(label,small,.muted,.fine,button,select,input,textarea,.notice,.hs-local-status,.metrics span){font-size:1rem!important;line-height:1.5}html:is([data-hs-text=large],[data-hs-text=xlarge]) :is(h1,h2,h3){font-size:1.2rem!important}html[data-hs-text=xlarge] .hsVehicleGrid{grid-template-columns:1fr}html[data-hs-text=xlarge] #liveRigFields .dims{grid-template-columns:1fr}
 @media(max-width:340px){.hsVehicleGrid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;transition-duration:.001ms!important;scroll-behavior:auto!important}}
-</style><style>#hsJourneyPurpose{border:1px solid #60818a;border-radius:12px;padding:12px;margin:14px 0}.hsPurposeGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.hsPurposeChoice{overflow-wrap:anywhere;min-height:54px;padding:8px}.hsPurposeChoice[aria-pressed=true]{outline:3px solid #079d83;outline-offset:-3px}.hsPurposeChoice[aria-pressed=true]::after{content:" ✓";white-space:nowrap}html[data-hs-text=xlarge] .hsPurposeGrid{grid-template-columns:1fr}@media(max-width:440px){.hsPurposeGrid{grid-template-columns:1fr}}</style><style>.hsPlaceGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.hsPlaceGrid button{min-height:48px;overflow-wrap:anywhere}#hsPlaces button{min-height:48px}#hsPlaceResults .panel{overflow-wrap:anywhere}#hsPlaceSection{direction:ltr}</style></head><body><main>
+</style><style>#hsJourneyPurpose{border:1px solid #60818a;border-radius:12px;padding:12px;margin:14px 0}.hsPurposeGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.hsPurposeChoice{overflow-wrap:anywhere;min-height:54px;padding:8px}.hsPurposeChoice[aria-pressed=true]{outline:3px solid #079d83;outline-offset:-3px}.hsPurposeChoice[aria-pressed=true]::after{content:" ✓";white-space:nowrap}html[data-hs-text=xlarge] .hsPurposeGrid{grid-template-columns:1fr}@media(max-width:440px){.hsPurposeGrid{grid-template-columns:1fr}}</style><style>.hsPlaceGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.hsPlaceGrid button{min-height:48px;overflow-wrap:anywhere}#hsPlaces button{min-height:48px}#hsPlaceResults .panel{overflow-wrap:anywhere}#hsPlaceSection{direction:ltr}</style><style>html[data-hs-theme=day] #welcomePlannerLink,html[data-hs-theme=day] #welcomePlannerLink span{background:#14614e;color:#fff}html[data-hs-theme=night] #welcomePlannerLink span{color:#102b2b}</style></head><body><main>
 <header><svg style="width:43px;flex:none" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="#18333e" stroke="#6ce5c7" stroke-width="2"/><path d="M31 11 27 28 15 37 20 20Z" fill="#6ce5c7"/><path d="M24 5V9M24 39V43M5 24H9M39 24H43" stroke="#6ce5c7" stroke-width="2"/></svg><div><h1>HorizonScout</h1><small><span data-hs-key="Real drivers. Real routes. Safer routes.">Real drivers. Real routes. Safer routes.</span></small></div></header>
 
 <section class="welcome" aria-labelledby="welcomeTitle" id="home">
@@ -28,6 +28,7 @@ html[data-hs-text=large]{font-size:20px}html[data-hs-text=xlarge]{font-size:24px
     <span data-hs-key="Try the practice drive">Try the practice drive</span>
     <small data-hs-key="No account needed">No account needed</small>
   </a>
+  <a class="secondary" href="/camera-transparency"><span>Roadside camera information</span><small>Flock / ALPR transparency and public traffic cameras</small></a>
   <a class="secondary" href="/beta-testers" id="betaProgramLink" hidden>
     <span id="betaFeedbackLinkText" data-hs-key="Send beta feedback">Send beta feedback</span>
     <span id="betaManageLinkText" data-hs-key="Manage beta testers" hidden>Manage beta testers</span>
@@ -100,10 +101,12 @@ html[data-hs-text=large]{font-size:20px}html[data-hs-text=xlarge]{font-size:24px
     <label for="originSearch"><span data-hs-key="Starting location">Starting location</span></label>
     <input id="originSearch" type="search" disabled maxlength="200" placeholder="Enter starting address or city" data-hs-placeholder="Enter starting address or city">
     <button id="originButton" type="button" disabled><span data-hs-key="Find Starting Location">Find Starting Location</span></button>
+    <button id="originGps" type="button" class="secondary" aria-describedby="originGpsHelp" disabled>Use my current location</button>
+    <small id="originGpsHelp">Optional one-time location while parked. Confirm the starting point. No background tracking. Calculating a route shares the selected coordinates with the routing provider.</small>
     <small id="originStatus" role="status"></small>
     <div id="originResults" class="search-results"></div>
     <p id="originLabel" class="muted">Start: Not selected</p>
-<section id="hsFavorites" aria-labelledby="hsFavTitle" style="border:1px solid #60818a;border-radius:12px;padding:12px;margin:12px 0"><h3 id="hsFavTitle"><span data-hs-key="Saved destinations">Saved destinations</span></h3><p><span data-hs-key="Choose a saved place, then find and confirm the correct destination. No route starts automatically.">Choose a saved place, then find and confirm the correct destination. No route starts automatically.</span></p><div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" id="hsFavUsehome" disabled><span data-hs-key="Go home">Go home</span></button><button type="button" id="hsFavUsework" disabled><span data-hs-key="Go to work">Go to work</span></button><button type="button" id="hsFavUsefavorite" disabled><span data-hs-key="Go to favorite">Go to favorite</span></button></div><details id="hsFavManage"><summary><span data-hs-key="Manage saved destinations">Manage saved destinations</span></summary><p><span data-hs-key="Saved on this browser only, not in your account. Anyone using this browser profile may see these addresses. Avoid saving addresses on shared devices.">Saved on this browser only, not in your account. Anyone using this browser profile may see these addresses. Avoid saving addresses on shared devices.</span></p><label for="hsFavhome"><span data-hs-key="Home address">Home address</span></label><input type="text" maxlength="200" autocomplete="off" id="hsFavhome"><label for="hsFavwork"><span data-hs-key="Work address">Work address</span></label><input type="text" maxlength="200" autocomplete="off" id="hsFavwork"><label for="hsFavfavorite"><span data-hs-key="Favorite address">Favorite address</span></label><input type="text" maxlength="200" autocomplete="off" id="hsFavfavorite"><button type="button" id="hsFavSave"><span data-hs-key="Save destinations">Save destinations</span></button> <button type="button" class="secondary" id="hsFavDelete"><span data-hs-key="Delete all saved destinations">Delete all saved destinations</span></button><div id="hsFavConfirm" hidden><p><span data-hs-key="Confirm deletion of all saved destinations?">Confirm deletion of all saved destinations?</span></p><button type="button" id="hsFavYes"><span data-hs-key="Delete saved places">Delete saved places</span></button> <button type="button" id="hsFavNo"><span data-hs-key="Cancel deletion">Cancel deletion</span></button></div></details><div aria-live="polite"><p id="hsFavSaved" hidden><span data-hs-key="Saved successfully.">Saved successfully.</span></p><p id="hsFavDeleted" hidden><span data-hs-key="Saved destinations deleted from this browser.">Saved destinations deleted from this browser.</span></p><p id="hsFavError" hidden><span data-hs-key="Browser storage is unavailable. Nothing was changed.">Browser storage is unavailable. Nothing was changed.</span></p><p id="hsFavFilled" hidden><span data-hs-key="Destination filled. Select Find Destination to confirm the location.">Destination filled. Select Find Destination to confirm the location.</span></p></div></section>
+<details id="hsFavorites" aria-labelledby="hsFavTitle" style="border:1px solid #60818a;border-radius:12px;padding:12px;margin:12px 0"><summary id="hsFavTitle"><span data-hs-key="Saved destinations">Saved destinations</span></summary><p><span data-hs-key="Choose a saved place, then find and confirm the correct destination. No route starts automatically.">Choose a saved place, then find and confirm the correct destination. No route starts automatically.</span></p><div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" id="hsFavUsehome" disabled><span data-hs-key="Go home">Go home</span></button><button type="button" id="hsFavUsework" disabled><span data-hs-key="Go to work">Go to work</span></button><button type="button" id="hsFavUsefavorite" disabled><span data-hs-key="Go to favorite">Go to favorite</span></button></div><details id="hsFavManage"><summary><span data-hs-key="Manage saved destinations">Manage saved destinations</span></summary><p><span data-hs-key="Saved on this browser only, not in your account. Anyone using this browser profile may see these addresses. Avoid saving addresses on shared devices.">Saved on this browser only, not in your account. Anyone using this browser profile may see these addresses. Avoid saving addresses on shared devices.</span></p><label for="hsFavhome"><span data-hs-key="Home address">Home address</span></label><input type="text" maxlength="200" autocomplete="off" id="hsFavhome"><label for="hsFavwork"><span data-hs-key="Work address">Work address</span></label><input type="text" maxlength="200" autocomplete="off" id="hsFavwork"><label for="hsFavfavorite"><span data-hs-key="Favorite address">Favorite address</span></label><input type="text" maxlength="200" autocomplete="off" id="hsFavfavorite"><button type="button" id="hsFavSave"><span data-hs-key="Save destinations">Save destinations</span></button> <button type="button" class="secondary" id="hsFavDelete"><span data-hs-key="Delete all saved destinations">Delete all saved destinations</span></button><div id="hsFavConfirm" hidden><p><span data-hs-key="Confirm deletion of all saved destinations?">Confirm deletion of all saved destinations?</span></p><button type="button" id="hsFavYes"><span data-hs-key="Delete saved places">Delete saved places</span></button> <button type="button" id="hsFavNo"><span data-hs-key="Cancel deletion">Cancel deletion</span></button></div></details><div aria-live="polite"><p id="hsFavSaved" hidden><span data-hs-key="Saved successfully.">Saved successfully.</span></p><p id="hsFavDeleted" hidden><span data-hs-key="Saved destinations deleted from this browser.">Saved destinations deleted from this browser.</span></p><p id="hsFavError" hidden><span data-hs-key="Browser storage is unavailable. Nothing was changed.">Browser storage is unavailable. Nothing was changed.</span></p><p id="hsFavFilled" hidden><span data-hs-key="Destination filled. Select Find Destination to confirm the location.">Destination filled. Select Find Destination to confirm the location.</span></p></div></details>
     <label for="destinationSearch"><span data-hs-key="Destination">Destination</span></label>
     <input id="destinationSearch" type="search" disabled maxlength="200" placeholder="Enter address, city or business" data-hs-placeholder="Enter address, city or business">
     <button id="destinationButton" type="button" disabled><span data-hs-key="Find Destination">Find Destination</span></button>
@@ -115,7 +118,8 @@ html[data-hs-text=large]{font-size:20px}html[data-hs-text=xlarge]{font-size:24px
     <details id="hsArrivalChecklist"><summary><span data-hs-key="Arrival accessibility checklist">Arrival accessibility checklist</span></summary><p><span data-hs-key="Choose what to check before leaving. This is a personal checklist only; it does not change the route or verify accessibility. Call the destination or check official information." data-hs-bilingual="1">Choose what to check before leaving. This is a personal checklist only; it does not change the route or verify accessibility. Call the destination or check official information.</span></p><label class="hsCheck"><input type="checkbox" data-arrival="parking"><span data-hs-key="Accessible parking">Accessible parking</span></label><label class="hsCheck"><input type="checkbox" data-arrival="space"><span data-hs-key="Extra space beside the vehicle">Extra space beside the vehicle</span></label><label class="hsCheck"><input type="checkbox" data-arrival="entrance"><span data-hs-key="Accessible entrance">Accessible entrance</span></label><label class="hsCheck"><input type="checkbox" data-arrival="walk"><span data-hs-key="Short walking distance">Short walking distance</span></label><label class="hsCheck"><input type="checkbox" data-arrival="ramps"><span data-hs-key="Check parking ramp clearance">Check parking ramp clearance</span></label><label class="hsCheck"><input type="checkbox" data-arrival="hills"><span data-hs-key="Check for steep hills">Check for steep hills</span></label><label class="hsCheck"><input type="checkbox" data-arrival="rest"><span data-hs-key="Accessible restroom or rest stop">Accessible restroom or rest stop</span></label><label class="hsCheck"><input type="checkbox" id="hsKeepArrival"><span data-hs-key="Remember this checklist on this device">Remember this checklist on this device</span></label><button class="secondary" id="hsClearArrival" type="button"><span data-hs-key="Clear checklist">Clear checklist</span></button><p><span data-hs-key="Settings stay in this browser. Do not save them on a shared device.">Settings stay in this browser. Do not save them on a shared device.</span></p></details><fieldset class="planner-fields">
     <legend>2. <span data-hs-key="Vehicle">Vehicle</span></legend>
     <p class="muted"><span data-hs-key="Plan while parked. Confirm your destination and vehicle before leaving." data-hs-bilingual="1">Plan while parked. Confirm your destination and vehicle before leaving.</span></p><details id="hsVisualVehicles"><summary><span data-hs-key="Choose by picture">Choose by picture</span></summary><p><span data-hs-key="Tap the picture closest to your vehicle. The illustrations are examples, not measurements.">Tap the picture closest to your vehicle. The illustrations are examples, not measurements.</span></p><div class="hsVehicleGrid"><button class="secondary hsVehicleTile" type="button" data-mode="car" data-choice="0" aria-pressed="false"><svg viewBox="0 0 168 82" aria-hidden="true" focusable="false"><rect x="1" y="1" width="166" height="80" rx="6" fill="#eef1ef"/><ellipse cx="83" cy="73" rx="75" ry="4" fill="#b8c4c3" opacity=".6"/><path d="M13 54 L19 46 43 42 57 29 Q65 24 82 24 L101 25 Q108 26 124 42 L143 46 Q153 48 155 56 L154 64 10 64 10 57Z" fill="#7193ab" stroke="#344550" stroke-width="1" stroke-linejoin="round"/><path d="M49 42 61 30 Q68 27 79 28 L82 42Z M86 28 101 29 117 42 86 42Z" fill="#435f70" stroke="#253d4a" stroke-width="1" stroke-linejoin="round"/><path d="M84 44V61 M120 44L122 57 M50 44L47 58" fill="none" stroke="#415562" stroke-width="0.8" stroke-linejoin="round"/><path d="M18 46H32L28 51H14Z" fill="#f3e6bd" stroke="#344550" stroke-width="1" stroke-linejoin="round"/><rect x="148" y="45" width="5" height="7" rx="1" fill="#a45148" stroke="#41545e" stroke-width=".8"/><path d="M10 59H19 M139 59H155" fill="none" stroke="#b7c3c7" stroke-width="2.5" stroke-linejoin="round"/><path d="M42 54H51 M80 48H87" fill="none" stroke="#c0cdd1" stroke-width="1.2" stroke-linejoin="round"/><circle cx="36" cy="65" r="10" fill="#283238" stroke="#182129"/><circle cx="36" cy="65" r="6.1" fill="#c5cfd1" stroke="#74828a"/><circle cx="36" cy="65" r="2.9" fill="#667780"/><circle cx="130" cy="65" r="10" fill="#283238" stroke="#182129"/><circle cx="130" cy="65" r="6.1" fill="#c5cfd1" stroke="#74828a"/><circle cx="130" cy="65" r="2.9" fill="#667780"/></svg><span data-hs-key="Car">Car</span></button><button class="secondary hsVehicleTile" type="button" data-mode="car" data-choice="1" aria-pressed="false"><svg viewBox="0 0 168 82" aria-hidden="true" focusable="false"><rect x="1" y="1" width="166" height="80" rx="6" fill="#eef1ef"/><ellipse cx="83" cy="73" rx="75" ry="4" fill="#b8c4c3" opacity=".6"/><path d="M10 54 15 41 32 38 44 22 Q50 19 60 19 H118 L143 33 153 45 156 63 H10Z" fill="#718e79" stroke="#344550" stroke-width="1" stroke-linejoin="round"/><path d="M37 39 49 24H71V39Z M76 24H101V39H76Z M106 24H118L139 38H106Z" fill="#435f70" stroke="#253d4a" stroke-width="1" stroke-linejoin="round"/><path d="M73 41V61 M104 41V61 M140 41V58" fill="none" stroke="#415562" stroke-width="0.8" stroke-linejoin="round"/><path d="M18 46H32L28 51H14Z" fill="#f3e6bd" stroke="#344550" stroke-width="1" stroke-linejoin="round"/><rect x="148" y="45" width="5" height="7" rx="1" fill="#a45148" stroke="#41545e" stroke-width=".8"/><path d="M10 59H19 M139 59H155" fill="none" stroke="#b7c3c7" stroke-width="2.5" stroke-linejoin="round"/><path d="M42 54H51 M80 48H87" fill="none" stroke="#c0cdd1" stroke-width="1.2" stroke-linejoin="round"/><circle cx="36" cy="65" r="10" fill="#283238" stroke="#182129"/><circle cx="36" cy="65" r="6.1" fill="#c5cfd1" stroke="#74828a"/><circle cx="36" cy="65" r="2.9" fill="#667780"/><circle cx="130" cy="65" r="10" fill="#283238" stroke="#182129"/><circle cx="130" cy="65" r="6.1" fill="#c5cfd1" stroke="#74828a"/><circle cx="130" cy="65" r="2.9" fill="#667780"/></svg><span data-hs-key="SUV or minivan">SUV or minivan</span></button><button class="secondary hsVehicleTile" type="button" data-mode="trailer" data-choice="2" aria-pressed="false"><svg viewBox="0 0 168 82" aria-hidden="true" focusable="false"><rect x="1" y="1" width="166" height="80" rx="6" fill="#eef1ef"/><ellipse cx="83" cy="73" rx="75" ry="4" fill="#b8c4c3" opacity=".6"/><path d="M9 53 14 43 37 40 49 24 91 24 105 42 154 42 155 63H9Z" fill="#6d8598" stroke="#344550" stroke-width="1" stroke-linejoin="round"/><path d="M42 40 54 28H71V40Z M75 28H89L99 40H75Z" fill="#435f70" stroke="#253d4a" stroke-width="1" stroke-linejoin="round"/><path d="M74 42V61 M104 42V61 M108 48H151" fill="none" stroke="#415562" stroke-width="0.8" stroke-linejoin="round"/><path d="M18 46H32L28 51H14Z" fill="#f3e6bd" stroke="#344550" stroke-width="1" stroke-linejoin="round"/><rect x="148" y="45" width="5" height="7" rx="1" fill="#a45148" stroke="#41545e" stroke-width=".8"/><path d="M10 59H19 M139 59H155" fill="none" stroke="#b7c3c7" stroke-width="2.5" stroke-linejoin="round"/><path d="M42 54H51 M80 48H87" fill="none" stroke="#c0cdd1" stroke-width="1.2" stroke-linejoin="round"/><circle cx="36" cy="65" r="10" fill="#283238" stroke="#182129"/><circle cx="36" cy="65" r="6.1" fill="#c5cfd1" stroke="#74828a"/><circle cx="36" cy="65" r="2.9" fill="#667780"/><circle cx="130" cy="65" r="10" fill="#283238" stroke="#182129"/><circle cx="130" cy="65" r="6.1" fill="#c5cfd1" stroke="#74828a"/><circle cx="130" cy="65" r="2.9" fill="#667780"/></svg><span data-hs-key="Pickup truck">Pickup truck</span></button><button class="secondary hsVehicleTile" type="button" data-mode="trailer" data-choice="3" aria-pressed="false"><svg viewBox="0 0 168 82" aria-hidden="true" focusable="false"><rect x="1" y="1" width="166" height="80" rx="6" fill="#eef1ef"/><ellipse cx="83" cy="73" rx="75" ry="4" fill="#b8c4c3" opacity=".6"/><g transform="translate(1 21) scale(0.68)"><path d="M9 53 14 43 37 40 49 24 91 24 105 42 154 42 155 63H9Z" fill="#6d8598" stroke="#344550" stroke-width="1" stroke-linejoin="round"/><path d="M42 40 54 28H71V40Z M75 28H89L99 40H75Z" fill="#435f70" stroke="#253d4a" stroke-width="1" stroke-linejoin="round"/><path d="M74 42V61 M104 42V61 M108 48H151" fill="none" stroke="#415562" stroke-width="0.8" stroke-linejoin="round"/><path d="M18 46H32L28 51H14Z" fill="#f3e6bd" stroke="#344550" stroke-width="1" stroke-linejoin="round"/><rect x="148" y="45" width="5" height="7" rx="1" fill="#a45148" stroke="#41545e" stroke-width=".8"/><path d="M10 59H19 M139 59H155" fill="none" stroke="#b7c3c7" stroke-width="2.5" stroke-linejoin="round"/><path d="M42 54H51 M80 48H87" fill="none" stroke="#c0cdd1" stroke-width="1.2" stroke-linejoin="round"/><circle cx="36" cy="65" r="10" fill="#283238" stroke="#182129"/><circle cx="36" cy="65" r="6.1" fill="#c5cfd1" stroke="#74828a"/><circle cx="36" cy="65" r="2.9" fill="#667780"/><circle cx="130" cy="65" r="10" fill="#283238" stroke="#182129"/><circle cx="130" cy="65" r="6.1" fill="#c5cfd1" stroke="#74828a"/><circle cx="130" cy="65" r="2.9" fill="#667780"/></g><g transform="translate(108 19) scale(0.77)"><path d="M0 57H9L17 48V23Q18 17 25 17H69V61H17V57Z" fill="#d0d8d9" stroke="#344550" stroke-width="1" stroke-linejoin="round"/><rect x="25" y="23" width="37" height="30" rx="2" fill="#e2e5e3" stroke="#41545e" stroke-width=".8"/><path d="M59 25V54" fill="none" stroke="#7e9094" stroke-width="1" stroke-linejoin="round"/><circle cx="34" cy="62" r="8" fill="#283238" stroke="#182129"/><circle cx="34" cy="62" r="4.88" fill="#c5cfd1" stroke="#74828a"/><circle cx="34" cy="62" r="2.32" fill="#667780"/><circle cx="52" cy="62" r="8" fill="#283238" stroke="#182129"/><circle cx="52" cy="62" r="4.88" fill="#c5cfd1" stroke="#74828a"/><circle cx="52" cy="62" r="2.32" fill="#667780"/></g></svg><span data-hs-key="Truck with trailer">Truck with trailer</span></button></div><details class="hsVehicleGroup"><summary><span data-hs-key="Motorhomes and camper vans">Motorhomes and camper vans</span></summary><div class="hsVehicleGrid"><button class="secondary hsVehicleTile" type="button" data-mode="rv_a" data-choice="4" aria-pressed="false"><svg viewBox="0 0 168 82" aria-hidden="true" focusable="false"><rect x="1" y="1" width="166" height="80" rx="6" fill="#eef1ef"/><ellipse cx="83" cy="73" rx="75" ry="4" fill="#b8c4c3" opacity=".6"/><path d="M8 61V27Q10 14 23 12H144Q155 12 155 24V63H8Z" fill="#e5e1d6" stroke="#344550" stroke-width="1" stroke-linejoin="round"/><path d="M13 24Q15 17 25 17H33V40H13Z" fill="#435f70" stroke="#253d4a" stroke-width="1" stroke-linejoin="round"/><rect x="38" y="19" width="25" height="20" rx="2" fill="#435f70" stroke="#41545e" stroke-width=".8"/><rect x="72" y="20" width="28" height="16" rx="2" fill="#435f70" stroke="#41545e" stroke-width=".8"/><rect x="115" y="20" width="27" height="16" rx="2" fill="#435f70" stroke="#41545e" stroke-width=".8"/><rect x="64" y="42" width="19" height="20" rx="2" fill="#dddcd4" stroke="#41545e" stroke-width=".8"/><path d="M15 47H150L126 53H15Z" fill="#78948f" stroke="none" stroke-width="1" stroke-linejoin="round"/><path d="M20 55H150L126 58H20Z" fill="#9eafa8" stroke="none" stroke-width="1" stroke-linejoin="round"/><rect x="102" y="7" width="27" height="6" rx="2" fill="#aeb9bc" stroke="#41545e" stroke-width=".8"/><rect x="149" y="44" width="5" height="9" rx="2" fill="#ac534c" stroke="#41545e" stroke-width=".8"/><circle cx="34" cy="65" r="10" fill="#283238" stroke="#182129"/><circle cx="34" cy="65" r="6.1" fill="#c5cfd1" stroke="#74828a"/><circle cx="34" cy="65" r="2.9" fill="#667780"/><circle cx="133" cy="65" r="10" fill="#283238" stroke="#182129"/><circle cx="133" cy="65" r="6.1" fill="#c5cfd1" stroke="#74828a"/><circle cx="133" cy="65" r="2.9" fill="#667780"/></svg><span data-hs-key="Class A motorhome">Class A motorhome</span></button><button class="secondary hsVehicleTile" type="button" data-mode="rv_b" data-choice="5" aria-pressed="false"><svg viewBox="0 0 168 82" aria-hidden="true" focusable="false"><rect x="1" y="1" width="166" height="80" rx="6" fill="#eef1ef"/><ellipse cx="83" cy="73" rx="75" ry="4" fill="#b8c4c3" opacity=".6"/><path d="M10 53 15 39 32 35 47 16 Q51 12 63 12H140Q150 12 154 23L157 63H10Z" fill="#e6e3d9" stroke="#344550" stroke-width="1" stroke-linejoin="round"/><path d="M34 37 50 19H65V37Z" fill="#435f70" stroke="#253d4a" stroke-width="1" stroke-linejoin="round"/><path d="M70 16V62 M130 16V62" fill="none" stroke="#77868a" stroke-width="1" stroke-linejoin="round"/><rect x="14" y="43" width="12" height="6" rx="2" fill="#f5e7bb" stroke="#41545e" stroke-width=".8"/><rect x="151" y="37" width="4" height="11" rx="2" fill="#a45148" stroke="#41545e" stroke-width=".8"/><rect x="78" y="23" width="33" height="18" rx="2" fill="#435f70" stroke="#41545e" stroke-width=".8"/><rect x="118" y="24" width="22" height="15" rx="2" fill="#435f70" stroke="#41545e" stroke-width=".8"/><rect x="91" y="8" width="26" height="5" rx="2" fill="#bcc4c5" stroke="#41545e" stroke-width=".8"/><path d="M72 48H149L130 53H72Z" fill="#819e9c" stroke="none" stroke-width="1" stroke-linejoin="round"/><circle cx="35" cy="65" r="10" fill="#283238" stroke="#182129"/><circle cx="35" cy="65" r="6.1" fill="#c5cfd1" stroke="#74828a"/><circle cx="35" cy="65" r="2.9" fill="#667780"/><circle cx="133" cy="65" r="10" fill="#283238" stroke="#182129"/><circle cx="133" cy="65" r="6.1" fill="#c5cfd1" stroke="#74828a"/><circle cx="133" cy="65" r="2.9" fill="#667780"/></svg><span data-hs-key="Class B camper van">Class B camper van</span></button><button class="secondary hsVehicleTile" type="button" data-mode="rv_c" data-choice="6" aria-pressed="false"><svg viewBox="0 0 168 82" aria-hidden="true" focusable="false"><rect x="1" y="1" width="166" height="80" rx="6" fill="#eef1ef"/><ellipse cx="83" cy="73" rx="75" ry="4" fill="#b8c4c3" opacity=".6"/><path d="M9 54 14 43 33 38 45 29 33 29V14Q35 10 45 10H145L155 17V63H9Z" fill="#e7e5db" stroke="#344550" stroke-width="1" stroke-linejoin="round"/><path d="M34 39 47 30H59V39Z" fill="#435f70" stroke="#253d4a" stroke-width="1" stroke-linejoin="round"/><rect x="76" y="18" width="28" height="17" rx="2" fill="#435f70" stroke="#41545e" stroke-width=".8"/><rect x="118" y="19" width="24" height="16" rx="2" fill="#435f70" stroke="#41545e" stroke-width=".8"/><rect x="65" y="36" width="15" height="25" rx="2" fill="#d6d7d1" stroke="#41545e" stroke-width=".8"/><path d="M15 47H150L126 53H15Z" fill="#78948f" stroke="none" stroke-width="1" stroke-linejoin="round"/><path d="M20 55H150L126 58H20Z" fill="#9eafa8" stroke="none" stroke-width="1" stroke-linejoin="round"/><rect x="102" y="7" width="27" height="6" rx="2" fill="#aeb9bc" stroke="#41545e" stroke-width=".8"/><rect x="149" y="44" width="5" height="9" rx="2" fill="#ac534c" stroke="#41545e" stroke-width=".8"/><circle cx="34" cy="65" r="10" fill="#283238" stroke="#182129"/><circle cx="34" cy="65" r="6.1" fill="#c5cfd1" stroke="#74828a"/><circle cx="34" cy="65" r="2.9" fill="#667780"/><circle cx="133" cy="65" r="10" fill="#283238" stroke="#182129"/><circle cx="133" cy="65" r="6.1" fill="#c5cfd1" stroke="#74828a"/><circle cx="133" cy="65" r="2.9" fill="#667780"/></svg><span data-hs-key="Class C motorhome">Class C motorhome</span></button><button class="secondary hsVehicleTile" type="button" data-mode="rv_super_c" data-choice="7" aria-pressed="false"><svg viewBox="0 0 168 82" aria-hidden="true" focusable="false"><rect x="1" y="1" width="166" height="80" rx="6" fill="#eef1ef"/><ellipse cx="83" cy="73" rx="75" ry="4" fill="#b8c4c3" opacity=".6"/><path d="M7 55 10 44 33 40 43 30 54 30 54 13 145 13 154 21V63H7Z" fill="#e7e5db" stroke="#344550" stroke-width="1" stroke-linejoin="round"/><path d="M34 39 47 30H59V39Z" fill="#435f70" stroke="#253d4a" stroke-width="1" stroke-linejoin="round"/><rect x="76" y="18" width="28" height="17" rx="2" fill="#435f70" stroke="#41545e" stroke-width=".8"/><rect x="118" y="19" width="24" height="16" rx="2" fill="#435f70" stroke="#41545e" stroke-width=".8"/><rect x="65" y="36" width="15" height="25" rx="2" fill="#d6d7d1" stroke="#41545e" stroke-width=".8"/><rect x="10" y="48" width="17" height="7" rx="2" fill="#78898d" stroke="#41545e" stroke-width=".8"/><rect x="58" y="8" width="28" height="5" rx="2" fill="#a8b6b9" stroke="#41545e" stroke-width=".8"/><path d="M15 47H150L126 53H15Z" fill="#78948f" stroke="none" stroke-width="1" stroke-linejoin="round"/><path d="M20 55H150L126 58H20Z" fill="#9eafa8" stroke="none" stroke-width="1" stroke-linejoin="round"/><rect x="102" y="7" width="27" height="6" rx="2" fill="#aeb9bc" stroke="#41545e" stroke-width=".8"/><rect x="149" y="44" width="5" height="9" rx="2" fill="#ac534c" stroke="#41545e" stroke-width=".8"/><circle cx="34" cy="65" r="10" fill="#283238" stroke="#182129"/><circle cx="34" cy="65" r="6.1" fill="#c5cfd1" stroke="#74828a"/><circle cx="34" cy="65" r="2.9" fill="#667780"/><circle cx="133" cy="65" r="10" fill="#283238" stroke="#182129"/><circle cx="133" cy="65" r="6.1" fill="#c5cfd1" stroke="#74828a"/><circle cx="133" cy="65" r="2.9" fill="#667780"/><circle cx="115" cy="65" r="8" fill="#283238" stroke="#182129"/><circle cx="115" cy="65" r="4.88" fill="#c5cfd1" stroke="#74828a"/><circle cx="115" cy="65" r="2.32" fill="#667780"/></svg><span data-hs-key="Super C motorhome">Super C motorhome</span></button><button class="secondary hsVehicleTile" type="button" data-mode="rv_tow" data-choice="8" aria-pressed="false"><svg viewBox="0 0 168 82" aria-hidden="true" focusable="false"><rect x="1" y="1" width="166" height="80" rx="6" fill="#eef1ef"/><ellipse cx="83" cy="73" rx="75" ry="4" fill="#b8c4c3" opacity=".6"/><g transform="translate(0 15) scale(0.72)"><path d="M8 61V27Q10 14 23 12H144Q155 12 155 24V63H8Z" fill="#e5e1d6" stroke="#344550" stroke-width="1" stroke-linejoin="round"/><path d="M13 24Q15 17 25 17H33V40H13Z" fill="#435f70" stroke="#253d4a" stroke-width="1" stroke-linejoin="round"/><rect x="38" y="19" width="25" height="20" rx="2" fill="#435f70" stroke="#41545e" stroke-width=".8"/><rect x="72" y="20" width="28" height="16" rx="2" fill="#435f70" stroke="#41545e" stroke-width=".8"/><rect x="115" y="20" width="27" height="16" rx="2" fill="#435f70" stroke="#41545e" stroke-width=".8"/><rect x="64" y="42" width="19" height="20" rx="2" fill="#dddcd4" stroke="#41545e" stroke-width=".8"/><path d="M15 47H150L126 53H15Z" fill="#78948f" stroke="none" stroke-width="1" stroke-linejoin="round"/><path d="M20 55H150L126 58H20Z" fill="#9eafa8" stroke="none" stroke-width="1" stroke-linejoin="round"/><rect x="102" y="7" width="27" height="6" rx="2" fill="#aeb9bc" stroke="#41545e" stroke-width=".8"/><rect x="149" y="44" width="5" height="9" rx="2" fill="#ac534c" stroke="#41545e" stroke-width=".8"/><circle cx="34" cy="65" r="10" fill="#283238" stroke="#182129"/><circle cx="34" cy="65" r="6.1" fill="#c5cfd1" stroke="#74828a"/><circle cx="34" cy="65" r="2.9" fill="#667780"/><circle cx="133" cy="65" r="10" fill="#283238" stroke="#182129"/><circle cx="133" cy="65" r="6.1" fill="#c5cfd1" stroke="#74828a"/><circle cx="133" cy="65" r="2.9" fill="#667780"/></g><path d="M111 61H124" fill="none" stroke="#59666a" stroke-width="2" stroke-linejoin="round"/><g transform="translate(119 43) scale(0.28)"><path d="M13 54 L19 46 43 42 57 29 Q65 24 82 24 L101 25 Q108 26 124 42 L143 46 Q153 48 155 56 L154 64 10 64 10 57Z" fill="#7193ab" stroke="#344550" stroke-width="1" stroke-linejoin="round"/><path d="M49 42 61 30 Q68 27 79 28 L82 42Z M86 28 101 29 117 42 86 42Z" fill="#435f70" stroke="#253d4a" stroke-width="1" stroke-linejoin="round"/><path d="M84 44V61 M120 44L122 57 M50 44L47 58" fill="none" stroke="#415562" stroke-width="0.8" stroke-linejoin="round"/><path d="M18 46H32L28 51H14Z" fill="#f3e6bd" stroke="#344550" stroke-width="1" stroke-linejoin="round"/><rect x="148" y="45" width="5" height="7" rx="1" fill="#a45148" stroke="#41545e" stroke-width=".8"/><path d="M10 59H19 M139 59H155" fill="none" stroke="#b7c3c7" stroke-width="2.5" stroke-linejoin="round"/><path d="M42 54H51 M80 48H87" fill="none" stroke="#c0cdd1" stroke-width="1.2" stroke-linejoin="round"/><circle cx="36" cy="65" r="10" fill="#283238" stroke="#182129"/><circle cx="36" cy="65" r="6.1" fill="#c5cfd1" stroke="#74828a"/><circle cx="36" cy="65" r="2.9" fill="#667780"/><circle cx="130" cy="65" r="10" fill="#283238" stroke="#182129"/><circle cx="130" cy="65" r="6.1" fill="#c5cfd1" stroke="#74828a"/><circle cx="130" cy="65" r="2.9" fill="#667780"/></g></svg><span data-hs-key="Motorhome towing a vehicle or trailer">Motorhome towing a vehicle or trailer</span></button></div></details><details class="hsVehicleGroup"><summary><span data-hs-key="Rental moving trucks">Rental moving trucks</span></summary><div class="hsVehicleGrid"><button class="secondary hsVehicleTile" type="button" data-mode="rental_small" data-choice="9" aria-pressed="false"><svg viewBox="0 0 168 82" aria-hidden="true" focusable="false"><rect x="1" y="1" width="166" height="80" rx="6" fill="#eef1ef"/><ellipse cx="83" cy="73" rx="75" ry="4" fill="#b8c4c3" opacity=".6"/><path d="M9 56 13 43 27 39 40 26H54L68 43V63H9Z" fill="#e1e4e2" stroke="#344550" stroke-width="1" stroke-linejoin="round"/><path d="M28 40 42 30H53L62 40Z" fill="#435f70" stroke="#253d4a" stroke-width="1" stroke-linejoin="round"/><rect x="12" y="45" width="12" height="6" rx="2" fill="#f4e3b4" stroke="#41545e" stroke-width=".8"/><rect x="66" y="24" width="58" height="39" rx="1" fill="#e8e6dc" stroke="#41545e" stroke-width=".8"/><rect x="70" y="28" width="50" height="30" rx="1" fill="#f3f1e9" stroke="#41545e" stroke-width=".8"/><path d="M70 47H120V53H70Z" fill="#bd8855" stroke="none" stroke-width="1" stroke-linejoin="round"/><path d="M116 28V60" fill="none" stroke="#879499" stroke-width="1" stroke-linejoin="round"/><rect x="119" y="55" width="4" height="6" rx="0" fill="#a45148" stroke="#41545e" stroke-width=".8"/><circle cx="35" cy="65" r="10" fill="#283238" stroke="#182129"/><circle cx="35" cy="65" r="6.1" fill="#c5cfd1" stroke="#74828a"/><circle cx="35" cy="65" r="2.9" fill="#667780"/><circle cx="109" cy="65" r="10" fill="#283238" stroke="#182129"/><circle cx="109" cy="65" r="6.1" fill="#c5cfd1" stroke="#74828a"/><circle cx="109" cy="65" r="2.9" fill="#667780"/></svg><span data-hs-key="Small rental moving truck">Small rental moving truck</span></button><button class="secondary hsVehicleTile" type="button" data-mode="rental_medium" data-choice="10" aria-pressed="false"><svg viewBox="0 0 168 82" aria-hidden="true" focusable="false"><rect x="1" y="1" width="166" height="80" rx="6" fill="#eef1ef"/><ellipse cx="83" cy="73" rx="75" ry="4" fill="#b8c4c3" opacity=".6"/><path d="M9 56 13 43 27 39 40 26H54L68 43V63H9Z" fill="#e1e4e2" stroke="#344550" stroke-width="1" stroke-linejoin="round"/><path d="M28 40 42 30H53L62 40Z" fill="#435f70" stroke="#253d4a" stroke-width="1" stroke-linejoin="round"/><rect x="12" y="45" width="12" height="6" rx="2" fill="#f4e3b4" stroke="#41545e" stroke-width=".8"/><rect x="66" y="14" width="77" height="49" rx="1" fill="#e8e6dc" stroke="#41545e" stroke-width=".8"/><rect x="70" y="18" width="69" height="40" rx="1" fill="#f3f1e9" stroke="#41545e" stroke-width=".8"/><path d="M70 47H139V53H70Z" fill="#bd8855" stroke="none" stroke-width="1" stroke-linejoin="round"/><path d="M135 18V60" fill="none" stroke="#879499" stroke-width="1" stroke-linejoin="round"/><rect x="138" y="55" width="4" height="6" rx="0" fill="#a45148" stroke="#41545e" stroke-width=".8"/><circle cx="35" cy="65" r="10" fill="#283238" stroke="#182129"/><circle cx="35" cy="65" r="6.1" fill="#c5cfd1" stroke="#74828a"/><circle cx="35" cy="65" r="2.9" fill="#667780"/><circle cx="128" cy="65" r="10" fill="#283238" stroke="#182129"/><circle cx="128" cy="65" r="6.1" fill="#c5cfd1" stroke="#74828a"/><circle cx="128" cy="65" r="2.9" fill="#667780"/></svg><span data-hs-key="Medium rental moving truck">Medium rental moving truck</span></button><button class="secondary hsVehicleTile" type="button" data-mode="rental_large" data-choice="11" aria-pressed="false"><svg viewBox="0 0 168 82" aria-hidden="true" focusable="false"><rect x="1" y="1" width="166" height="80" rx="6" fill="#eef1ef"/><ellipse cx="83" cy="73" rx="75" ry="4" fill="#b8c4c3" opacity=".6"/><path d="M9 56 13 43 27 39 40 26H54L68 43V63H9Z" fill="#e1e4e2" stroke="#344550" stroke-width="1" stroke-linejoin="round"/><path d="M28 40 42 30H53L62 40Z" fill="#435f70" stroke="#253d4a" stroke-width="1" stroke-linejoin="round"/><rect x="12" y="45" width="12" height="6" rx="2" fill="#f4e3b4" stroke="#41545e" stroke-width=".8"/><rect x="66" y="8" width="92" height="55" rx="1" fill="#e8e6dc" stroke="#41545e" stroke-width=".8"/><rect x="70" y="12" width="84" height="46" rx="1" fill="#f3f1e9" stroke="#41545e" stroke-width=".8"/><path d="M70 47H154V53H70Z" fill="#bd8855" stroke="none" stroke-width="1" stroke-linejoin="round"/><path d="M150 12V60" fill="none" stroke="#879499" stroke-width="1" stroke-linejoin="round"/><rect x="153" y="55" width="4" height="6" rx="0" fill="#a45148" stroke="#41545e" stroke-width=".8"/><circle cx="35" cy="65" r="10" fill="#283238" stroke="#182129"/><circle cx="35" cy="65" r="6.1" fill="#c5cfd1" stroke="#74828a"/><circle cx="35" cy="65" r="2.9" fill="#667780"/><circle cx="143" cy="65" r="10" fill="#283238" stroke="#182129"/><circle cx="143" cy="65" r="6.1" fill="#c5cfd1" stroke="#74828a"/><circle cx="143" cy="65" r="2.9" fill="#667780"/></svg><span data-hs-key="Large rental moving truck">Large rental moving truck</span></button><button class="secondary hsVehicleTile" type="button" data-mode="rental_tow" data-choice="12" aria-pressed="false"><svg viewBox="0 0 168 82" aria-hidden="true" focusable="false"><rect x="1" y="1" width="166" height="80" rx="6" fill="#eef1ef"/><ellipse cx="83" cy="73" rx="75" ry="4" fill="#b8c4c3" opacity=".6"/><g transform="translate(0 20) scale(0.7)"><path d="M9 56 13 43 27 39 40 26H54L68 43V63H9Z" fill="#e1e4e2" stroke="#344550" stroke-width="1" stroke-linejoin="round"/><path d="M28 40 42 30H53L62 40Z" fill="#435f70" stroke="#253d4a" stroke-width="1" stroke-linejoin="round"/><rect x="12" y="45" width="12" height="6" rx="2" fill="#f4e3b4" stroke="#41545e" stroke-width=".8"/><rect x="66" y="14" width="77" height="49" rx="1" fill="#e8e6dc" stroke="#41545e" stroke-width=".8"/><rect x="70" y="18" width="69" height="40" rx="1" fill="#f3f1e9" stroke="#41545e" stroke-width=".8"/><path d="M70 47H139V53H70Z" fill="#bd8855" stroke="none" stroke-width="1" stroke-linejoin="round"/><path d="M135 18V60" fill="none" stroke="#879499" stroke-width="1" stroke-linejoin="round"/><rect x="138" y="55" width="4" height="6" rx="0" fill="#a45148" stroke="#41545e" stroke-width=".8"/><circle cx="35" cy="65" r="10" fill="#283238" stroke="#182129"/><circle cx="35" cy="65" r="6.1" fill="#c5cfd1" stroke="#74828a"/><circle cx="35" cy="65" r="2.9" fill="#667780"/><circle cx="128" cy="65" r="10" fill="#283238" stroke="#182129"/><circle cx="128" cy="65" r="6.1" fill="#c5cfd1" stroke="#74828a"/><circle cx="128" cy="65" r="2.9" fill="#667780"/></g><g transform="translate(103 19) scale(0.82)"><path d="M0 57H9L17 48V23Q18 17 25 17H69V61H17V57Z" fill="#d0d8d9" stroke="#344550" stroke-width="1" stroke-linejoin="round"/><rect x="25" y="23" width="37" height="30" rx="2" fill="#e2e5e3" stroke="#41545e" stroke-width=".8"/><path d="M59 25V54" fill="none" stroke="#7e9094" stroke-width="1" stroke-linejoin="round"/><circle cx="34" cy="62" r="8" fill="#283238" stroke="#182129"/><circle cx="34" cy="62" r="4.88" fill="#c5cfd1" stroke="#74828a"/><circle cx="34" cy="62" r="2.32" fill="#667780"/><circle cx="52" cy="62" r="8" fill="#283238" stroke="#182129"/><circle cx="52" cy="62" r="4.88" fill="#c5cfd1" stroke="#74828a"/><circle cx="52" cy="62" r="2.32" fill="#667780"/></g></svg><span data-hs-key="Rental moving truck with trailer">Rental moving truck with trailer</span></button></div></details><details class="hsVehicleGroup"><summary><span data-hs-key="Work and delivery vehicles">Work and delivery vehicles</span></summary><div class="hsVehicleGrid"><button class="secondary hsVehicleTile" type="button" data-mode="cargo_van" data-choice="13" aria-pressed="false"><svg viewBox="0 0 168 82" aria-hidden="true" focusable="false"><rect x="1" y="1" width="166" height="80" rx="6" fill="#eef1ef"/><ellipse cx="83" cy="73" rx="75" ry="4" fill="#b8c4c3" opacity=".6"/><path d="M10 53 15 39 32 35 47 16 Q51 12 63 12H140Q150 12 154 23L157 63H10Z" fill="#bac6cb" stroke="#344550" stroke-width="1" stroke-linejoin="round"/><path d="M34 37 50 19H65V37Z" fill="#435f70" stroke="#253d4a" stroke-width="1" stroke-linejoin="round"/><path d="M70 16V62 M130 16V62" fill="none" stroke="#77868a" stroke-width="1" stroke-linejoin="round"/><rect x="14" y="43" width="12" height="6" rx="2" fill="#f5e7bb" stroke="#41545e" stroke-width=".8"/><rect x="151" y="37" width="4" height="11" rx="2" fill="#a45148" stroke="#41545e" stroke-width=".8"/><rect x="79" y="20" width="65" height="35" rx="2" fill="#cbd2d3" stroke="#41545e" stroke-width=".8"/><path d="M85 47H92" fill="none" stroke="#5e6f76" stroke-width="2" stroke-linejoin="round"/><circle cx="35" cy="65" r="10" fill="#283238" stroke="#182129"/><circle cx="35" cy="65" r="6.1" fill="#c5cfd1" stroke="#74828a"/><circle cx="35" cy="65" r="2.9" fill="#667780"/><circle cx="133" cy="65" r="10" fill="#283238" stroke="#182129"/><circle cx="133" cy="65" r="6.1" fill="#c5cfd1" stroke="#74828a"/><circle cx="133" cy="65" r="2.9" fill="#667780"/></svg><span data-hs-key="Cargo van">Cargo van</span></button><button class="secondary hsVehicleTile" type="button" data-mode="box_truck" data-choice="14" aria-pressed="false"><svg viewBox="0 0 168 82" aria-hidden="true" focusable="false"><rect x="1" y="1" width="166" height="80" rx="6" fill="#eef1ef"/><ellipse cx="83" cy="73" rx="75" ry="4" fill="#b8c4c3" opacity=".6"/><path d="M9 56 13 43 27 39 40 26H54L68 43V63H9Z" fill="#e1e4e2" stroke="#344550" stroke-width="1" stroke-linejoin="round"/><path d="M28 40 42 30H53L62 40Z" fill="#435f70" stroke="#253d4a" stroke-width="1" stroke-linejoin="round"/><rect x="12" y="45" width="12" height="6" rx="2" fill="#f4e3b4" stroke="#41545e" stroke-width=".8"/><rect x="66" y="13" width="87" height="50" rx="1" fill="#e8e6dc" stroke="#41545e" stroke-width=".8"/><rect x="70" y="17" width="79" height="41" rx="1" fill="#f3f1e9" stroke="#41545e" stroke-width=".8"/><path d="M70 47H149V53H70Z" fill="#7895a0" stroke="none" stroke-width="1" stroke-linejoin="round"/><path d="M145 17V60" fill="none" stroke="#879499" stroke-width="1" stroke-linejoin="round"/><rect x="148" y="55" width="4" height="6" rx="0" fill="#a45148" stroke="#41545e" stroke-width=".8"/><circle cx="35" cy="65" r="10" fill="#283238" stroke="#182129"/><circle cx="35" cy="65" r="6.1" fill="#c5cfd1" stroke="#74828a"/><circle cx="35" cy="65" r="2.9" fill="#667780"/><circle cx="138" cy="65" r="10" fill="#283238" stroke="#182129"/><circle cx="138" cy="65" r="6.1" fill="#c5cfd1" stroke="#74828a"/><circle cx="138" cy="65" r="2.9" fill="#667780"/></svg><span data-hs-key="Box truck">Box truck</span></button></div></details><div hidden></div><p><span data-hs-key="More vehicle types are available in the list below.">More vehicle types are available in the list below.</span></p><p class="amber"><span data-hs-key="Car and SUV use the standard car route. Parking ramp clearance is not checked. If your vehicle is oversized or towing, select a truck or trailer mode and confirm its actual measurements." data-hs-bilingual="1">Car and SUV use the standard car route. Parking ramp clearance is not checked. If your vehicle is oversized or towing, select a truck or trailer mode and confirm its actual measurements.</span></p></details><label for="liveRouteMode"><span data-hs-key="Vehicle type">Vehicle type</span></label>
-    <select id="liveRouteMode" aria-describedby="vehicleHelp">
+    <select id="liveRouteMode" aria-describedby="vehicleHelp" required>
+      <option value="" selected>Choose your actual vehicle before routing</option>
       <option value="car" data-hs-key="Standard car (no trailer)">Standard car (no trailer)</option>
       <option value="trailer" data-hs-key="Truck or truck and trailer">Truck or truck and trailer</option>
       <option value="delivery" data-hs-key="Delivery vehicle (general)">Delivery vehicle (general)</option>
@@ -198,7 +202,7 @@ html[data-hs-text=large]{font-size:20px}html[data-hs-text=xlarge]{font-size:24px
     <label class="compare-toggle"><input type="checkbox" id="compareRoutes" disabled> <span data-hs-key="Compare route options">Compare route options</span></label>
     <button id="calculateRoute" type="button" aria-describedby="routeHelp" disabled><span data-hs-key="Calculate Route">Calculate Route</span></button>
     <p id="routeHelp" class="muted">Select a start and destination to calculate a route.</p>
-    <p id="routeStatus" role="status"></p><details id="hsDirectionsPreview" class="panel" hidden><summary><span data-hs-key="Review route directions while parked">Review route directions while parked</span></summary><p class="fine amber"><span data-hs-key="Planning preview only. Not live navigation: no GPS tracking, automatic rerouting or turn alerts. Provider instructions may be in English. Follow road signs.">Planning preview only. Not live navigation: no GPS tracking, automatic rerouting or turn alerts. Provider instructions may be in English. Follow road signs.</span></p><p id="hsDirectionStep" role="status"></p><button type="button" id="hsDirectionBack" class="secondary"><span data-hs-key="Previous step">Previous step</span></button><button type="button" id="hsDirectionNext" class="secondary"><span data-hs-key="Next step">Next step</span></button><button type="button" id="hsDirectionSpeak" class="secondary"><span data-hs-key="Read this step aloud">Read this step aloud</span></button><button type="button" id="hsDirectionStop" class="secondary"><span data-hs-key="Stop speaking">Stop speaking</span></button><p id="hsDirectionMessage" role="status"></p></details>
+    <p id="routeStatus" role="status"></p><details id="hsDirectionsPreview" class="panel" hidden><summary><span data-hs-key="Review route directions while parked">Review route directions while parked</span></summary><p class="fine amber"><span data-hs-key="Planning preview only. No automatic rerouting or live turn alerts. Provider instructions may be in English. Follow road signs.">Planning preview only. No automatic rerouting or live turn alerts. Provider instructions may be in English. Follow road signs.</span></p><p id="hsDirectionStep" role="status"></p><button type="button" id="hsDirectionBack" class="secondary"><span data-hs-key="Previous step">Previous step</span></button><button type="button" id="hsDirectionNext" class="secondary"><span data-hs-key="Next step">Next step</span></button><button type="button" id="hsDirectionSpeak" class="secondary"><span data-hs-key="Read this step aloud">Read this step aloud</span></button><button type="button" id="hsDirectionStop" class="secondary"><span data-hs-key="Stop speaking">Stop speaking</span></button><p id="hsDirectionMessage" role="status"></p></details>
     <section id="routeChoices" aria-labelledby="routeChoicesTitle" hidden>
       <h3 id="routeChoicesTitle"><span data-hs-key="Compare routes">Compare routes</span></h3>
       <p id="routeChoicesHelp" class="muted"><span data-hs-key="Travel times are estimates without live traffic. Driver reports may be incomplete." data-hs-bilingual="1">Travel times are estimates without live traffic. Driver reports may be incomplete.</span></p>
@@ -216,7 +220,7 @@ html[data-hs-text=large]{font-size:20px}html[data-hs-text=xlarge]{font-size:24px
       <p class="fine"><span data-hs-key="A nearby alert does not confirm a crossing. Follow posted signs for your vehicle or trailer. Check seasonal and axle limits separately." data-hs-bilingual="1">A nearby alert does not confirm a crossing. Follow posted signs for your vehicle or trailer. Check seasonal and axle limits separately.</span></p>
       <p class="fine"><span data-hs-key="Sign dates were unavailable.">Sign dates were unavailable.</span> <a href="https://www.arcgis.com/home/item.html?id=182b48fd464544f188160d9063aa659b" target="_blank" rel="noopener noreferrer">MnDOT Bridges in Minnesota</a><span id="bridgeSurfaceSource" hidden> · Road surface: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a></span></p>
     </section>
-    <section id="hsTerrain" hidden aria-labelledby="hsTerrainTitle" style="border:1px solid #a37a36;border-radius:12px;padding:12px;margin:12px 0"><h3 id="hsTerrainTitle"><span data-hs-key="Road shape and terrain preview">Road shape and terrain preview</span></h3><div id="hsTerrainCurve" hidden><p><span data-hs-key="Possible sharp turn or curve on this route. Slow before entering and follow posted advisory speeds. Tall or top-heavy vehicles need extra caution." data-hs-bilingual="1">Possible sharp turn or curve on this route. Slow before entering and follow posted advisory speeds. Tall or top-heavy vehicles need extra caution.</span></p><p><span data-hs-key="Approximate miles from start">Approximate miles from start</span>: <strong id="hsCurveMiles" dir="ltr"></strong></p></div><p id="hsTerrainNoCurve" hidden><span data-hs-key="No sharp direction changes flagged by this limited check." data-hs-bilingual="1">No sharp direction changes flagged by this limited check.</span></p><p id="hsTerrainCurveUnknown" hidden><span data-hs-key="Road geometry too sparse for a useful turn check." data-hs-bilingual="1">Road geometry too sparse for a useful turn check.</span></p><div id="hsTerrainUp" hidden><p><span data-hs-key="Possible steep uphill grade. Allow extra space and check traction." data-hs-bilingual="1">Possible steep uphill grade. Allow extra space and check traction.</span></p><p><span data-hs-key="Estimated grade (%)">Estimated grade (%)</span>: <strong id="hsUpGrade" dir="ltr"></strong> · <span data-hs-key="Approximate miles from start">Approximate miles from start</span>: <strong id="hsUpMiles" dir="ltr"></strong></p></div><div id="hsTerrainDown" hidden><p><span data-hs-key="Possible steep downhill grade. Slow before descending and follow posted signs." data-hs-bilingual="1">Possible steep downhill grade. Slow before descending and follow posted signs.</span></p><p><span data-hs-key="Estimated grade (%)">Estimated grade (%)</span>: <strong id="hsDownGrade" dir="ltr"></strong> · <span data-hs-key="Approximate miles from start">Approximate miles from start</span>: <strong id="hsDownMiles" dir="ltr"></strong></p></div><p id="hsTerrainNoGrade" hidden><span data-hs-key="No steep grades flagged in the usable elevation samples." data-hs-bilingual="1">No steep grades flagged in the usable elevation samples.</span></p><p id="hsTerrainGradeUnknown" hidden><span data-hs-key="Elevation data missing or too sparse for a useful grade check." data-hs-bilingual="1">Elevation data missing or too sparse for a useful grade check.</span></p><p><span data-hs-key="Winter reminder: snow and ice can make hills and curves dangerous. Check current conditions before travel." data-hs-bilingual="1">Winter reminder: snow and ice can make hills and curves dangerous. Check current conditions before travel.</span></p><small><span data-hs-key="Estimated from route geometry and available terrain elevations; turns at intersections may also be flagged. Grades may be inaccurate at bridges, tunnels or other structures. This is not a road safety, traction or rollover assessment, and cannot establish a safe speed. Unflagged hazards may exist. Review while parked." data-hs-bilingual="1">Estimated from route geometry and available terrain elevations; turns at intersections may also be flagged. Grades may be inaccurate at bridges, tunnels or other structures. This is not a road safety, traction or rollover assessment, and cannot establish a safe speed. Unflagged hazards may exist. Review while parked.</span></small></section>
+    <section id="hsTerrain" hidden aria-labelledby="hsTerrainTitle" style="border:1px solid #a37a36;border-radius:12px;padding:12px;margin:12px 0"><h3 id="hsTerrainTitle"><span data-hs-key="Road shape and terrain preview">Road shape and terrain preview</span></h3><div id="hsTerrainCurve" hidden><p><span data-hs-key="Possible sharp turn or curve on this route. Slow before entering and follow posted advisory speeds. Tall or top-heavy vehicles need extra caution." data-hs-bilingual="1">Possible sharp turn or curve on this route. Slow before entering and follow posted advisory speeds. Tall or top-heavy vehicles need extra caution.</span></p><p><span data-hs-key="Approximate miles from start">Approximate miles from start</span>: <strong id="hsCurveMiles" dir="ltr"></strong></p></div><p id="hsTerrainNoCurve" hidden><span data-hs-key="No sharp direction changes flagged by this limited check." data-hs-bilingual="1">No sharp direction changes flagged by this limited check.</span></p><p id="hsTerrainCurveUnknown" hidden><span data-hs-key="Curve risk is not verified; this preview can miss curves." data-hs-bilingual="1">Curve risk is not verified; this preview can miss curves.</span></p><div id="hsTerrainUp" hidden><p><span data-hs-key="Possible steep uphill grade. Allow extra space and check traction." data-hs-bilingual="1">Possible steep uphill grade. Allow extra space and check traction.</span></p><p><span data-hs-key="Estimated grade (%)">Estimated grade (%)</span>: <strong id="hsUpGrade" dir="ltr"></strong> · <span data-hs-key="Approximate miles from start">Approximate miles from start</span>: <strong id="hsUpMiles" dir="ltr"></strong></p></div><div id="hsTerrainDown" hidden><p><span data-hs-key="Possible steep downhill grade. Slow before descending and follow posted signs." data-hs-bilingual="1">Possible steep downhill grade. Slow before descending and follow posted signs.</span></p><p><span data-hs-key="Estimated grade (%)">Estimated grade (%)</span>: <strong id="hsDownGrade" dir="ltr"></strong> · <span data-hs-key="Approximate miles from start">Approximate miles from start</span>: <strong id="hsDownMiles" dir="ltr"></strong></p></div><p id="hsTerrainNoGrade" hidden><span data-hs-key="No steep grades flagged in the usable elevation samples." data-hs-bilingual="1">No steep grades flagged in the usable elevation samples.</span></p><p id="hsTerrainGradeUnknown" hidden><span data-hs-key="Grade risk is not verified; this preview can miss steep grades." data-hs-bilingual="1">Grade risk is not verified; this preview can miss steep grades.</span></p><p><span data-hs-key="Winter reminder: snow and ice can make hills and curves dangerous. Check current conditions before travel." data-hs-bilingual="1">Winter reminder: snow and ice can make hills and curves dangerous. Check current conditions before travel.</span></p><small><span data-hs-key="Estimated from route geometry and available terrain elevations; turns at intersections may also be flagged. Grades may be inaccurate at bridges, tunnels or other structures. This is not a road safety, traction or rollover assessment, and cannot establish a safe speed. Unflagged hazards may exist. Review while parked." data-hs-bilingual="1">Estimated from route geometry and available terrain elevations; turns at intersections may also be flagged. Grades may be inaccurate at bridges, tunnels or other structures. This is not a road safety, traction or rollover assessment, and cannot establish a safe speed. Unflagged hazards may exist. Review while parked.</span></small></section>
 <section id="hsHistoricalNotice" hidden class="pilot-hazard" role="status"><span data-hs-key="Historical truck rollover area nearby: I-94 Lowry Hill Tunnel. This is not a current crash alert; nearby roads may also trigger this notice. Follow posted signs and check Minnesota 511." data-hs-bilingual="1">Historical truck rollover area nearby: I-94 Lowry Hill Tunnel. This is not a current crash alert; nearby roads may also trigger this notice. Follow posted signs and check Minnesota 511.</span></section><details id="hsMetroResearch"><summary><span data-hs-key="Metro road safety research (historical, not live)">Metro road safety research (historical, not live)</span></summary><p><span data-hs-key="These are historical findings and research candidates, not a ranking of dangerous roads. Reconstruction can change risk. Check current conditions before traveling." data-hs-bilingual="1">These are historical findings and research candidates, not a ranking of dangerous roads. Reconstruction can change risk. Check current conditions before traveling.</span></p><ul><li><strong dir="ltr">I-94 / MN 252</strong>: <span data-hs-key="MnDOT study found elevated crash rates in the study corridor." data-hs-bilingual="1">MnDOT study found elevated crash rates in the study corridor.</span> <a href="https://www.dot.state.mn.us/metro/projects/hwy252study/projectneed.html" target="_blank" rel="noopener noreferrer"><span data-hs-key="Source">Source</span></a></li><li><strong dir="ltr">MN 280 / Broadway St NE</strong>: <span data-hs-key="MnDOT found an elevated crash rate at the northbound intersection (2015–2019 data); safety improvements are planned." data-hs-bilingual="1">MnDOT found an elevated crash rate at the northbound intersection (2015–2019 data); safety improvements are planned.</span> <a href="https://www.dot.state.mn.us/metro/projects/hwy280stpaul-roseville/design.html" target="_blank" rel="noopener noreferrer"><span data-hs-key="Source">Source</span></a></li><li><strong dir="ltr">I-94 / Lowry Hill Tunnel</strong>: <span data-hs-key="Documented truck rollover, May 2025. Current risk is not quantified here." data-hs-bilingual="1">Documented truck rollover, May 2025. Current risk is not quantified here.</span> <a href="https://www.mprnews.org/story/2025/05/30/crash-closes-i94-through-lowry-hill-tunnel-in-minneapolis" target="_blank" rel="noopener noreferrer"><span data-hs-key="Source">Source</span></a></li><li><strong dir="ltr">I-94 / Albertville CR 19</strong>: <span data-hs-key="Historical tanker rollover; highway expansion completed November 2026. Post-construction risk needs study." data-hs-bilingual="1">Historical tanker rollover; highway expansion completed November 2026. Post-construction risk needs study.</span> <a href="https://www.fox9.com/news/semi-rollover-closes-i-94-in-both-directions-monday-near-albertville" target="_blank" rel="noopener noreferrer"><span data-hs-key="Source">Source</span></a></li><li><strong dir="ltr">I-35W / Stinson Boulevard</strong>: <span data-hs-key="Documented jackknife incident; no crash-rate classification established here." data-hs-bilingual="1">Documented jackknife incident; no crash-rate classification established here.</span> <a href="https://www.cbsnews.com/minnesota/news/minneapolis-stinson-boulevard-semi-crash-interstate-35w/" target="_blank" rel="noopener noreferrer"><span data-hs-key="Source">Source</span></a></li><li><strong dir="ltr">I-494 / US 169 to MSP airport</strong>: <span data-hs-key="MnDOT safety improvement corridor; current segment risk needs updated analysis." data-hs-bilingual="1">MnDOT safety improvement corridor; current segment risk needs updated analysis.</span> <a href="https://www.dot.state.mn.us/metro/projects/i494edina-richfield/background.html" target="_blank" rel="noopener noreferrer"><span data-hs-key="Source">Source</span></a></li><li><a href="https://olmwebservices.dot.state.mn.us/news/2026/11/19-d3-i94.html" target="_blank" rel="noopener noreferrer"><span data-hs-key="Albertville reconstruction update">Albertville reconstruction update</span></a></li></ul><p><span data-hs-key="Additional corridors awaiting segment-level crash-rate and traffic-volume analysis:">Additional corridors awaiting segment-level crash-rate and traffic-volume analysis:</span></p><p dir="ltr">I-35, I-35W, I-35E, I-94, I-394, I-494, I-694, US 8, 10, 12, 52, 61, 169, 212; MN 5, 7, 13, 36, 41, 47, 51, 55, 62, 65, 77, 95, 96, 100, 101, 120, 149, 156, 252, 280, 610; county and city roads.</p><p><a href="https://www.dot.state.mn.us/planning/program/corridor-planning-guidebook/transportation-safety.html" target="_blank" rel="noopener noreferrer"><span data-hs-key="MnDOT crash-risk analysis guidance">MnDOT crash-risk analysis guidance</span></a> · <a href="https://511mn.org/" target="_blank" rel="noopener noreferrer">Minnesota 511</a></p></details>
     <section id="workZoneAlerts" hidden aria-labelledby="workZoneTitle">
       <h3 id="workZoneTitle"><span data-hs-key="Minnesota 511 work zones">Minnesota 511 work zones</span></h3>
@@ -246,6 +250,13 @@ html[data-hs-text=large]{font-size:20px}html[data-hs-text=xlarge]{font-size:24px
   <div class="planner-map">
     <h3 id="mapTitle"><span data-hs-key="Route map">Route map</span></h3>
     <div id="horizon-map" role="region" aria-labelledby="mapTitle"></div>
+    <details class="panel" id="hsPositionPreview"><summary>Live position preview (parked testing)</summary>
+      <p class="fine amber">Shows your device location on the map while this page is visible. This is not navigation or a safe-route check. Do not operate the controls while driving. Location fixes are not uploaded or saved by this feature.</p>
+      <button type="button" id="hsPositionStart" class="secondary" disabled>Start live position preview</button>
+      <button type="button" id="hsPositionStop" class="secondary" disabled>Stop and clear position</button>
+      <p id="hsPositionStatus" role="status">Position preview off.</p>
+      <p id="hsRoutePositionStatus" role="status" class="fine amber" hidden></p>
+    </details>
     <p class="official-traffic"><a href="https://511mn.org/" target="_blank" rel="noopener noreferrer"><span data-hs-key="Check the official Minnesota 511 map">Check the official Minnesota 511 map</span></a><br>
       <small><span data-hs-key="Traffic speeds, closures, cameras and winter road conditions.">Traffic speeds, closures, cameras and winter road conditions.</span></small></p>
     <details id="reportPanel" class="panel" hidden>
@@ -540,7 +551,7 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
       hazardStatus.textContent = prefix + alert + places +
         '. The warning areas are approximate and the actual crossings are unconfirmed. Verify posted clearance and loaded height.';
     } else if (level === 'outside') {
-      hazardStatus.textContent = prefix + 'Route is outside the mapped pilot warning areas. Other hazards may be present.';
+      hazardStatus.textContent = prefix + 'Clearance NOT VERIFIED. The limited pilot dataset found no nearby recorded warning. Unknown or unmapped restrictions may exist.';
     } else {
       hazardStatus.textContent = prefix + 'Hazard check unavailable. Verify clearance before travel.';
     }
@@ -806,6 +817,7 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
   let version = 0;
   let routing = false;
   let activeGeometry = null;
+  let positionComparisonAllowed = false;
   let routeOptions = [];
   let selectedRoute = 0;
   const routeChoices = $('routeChoices');
@@ -844,6 +856,14 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
   let sendingReport = false;
   let reportRefresh = 0;
 
+  let positionWatch = null;
+  let positionExpiry = null;
+  let positionEpoch = 0;
+  let positionActive = false;
+  let positionMarker = null;
+  let positionAccuracy = null;
+  let gpsPending = false;
+  let gpsRevision = 0;
   let mapState = 'checking';
   let mapAccess;
   const mapCode = $('mapCode');
@@ -912,7 +932,7 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
       body: JSON.stringify(payload),
       signal: AbortSignal.timeout(payload.alternatives ? 50000 : 30000)
     });
-    if (response.status === 400) throw new Error('Invalid route or location parameters (400).');
+    if (response.status === 400) { const body = await response.json().catch(() => ({})); throw Error(body.error || 'Invalid route or location parameters (400).'); }
     if (response.status === 502 || response.status === 503) {
       const body = await response.json().catch(() => ({}));
       throw Error(body.error || (path.endsWith('/geocode')
@@ -960,7 +980,7 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
   };
 
   function usesTruckProfile() {
-    return mode.value !== 'car';
+    return Boolean(mode.value && mode.value !== 'car');
   }
 
   const evMarkers = L.layerGroup().addTo(scoutMap);
@@ -1538,9 +1558,13 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
     const bothSelected = Boolean(points.origin && points.destination);
     const needsDimensions = usesTruckProfile() && !readRig();
     const canRoute = canUseMaps();
-    routeButton.disabled = !canRoute || routing || !bothSelected || needsDimensions;
+    routeButton.disabled = !canRoute || routing || !bothSelected || !mode.value || needsDimensions;
     compareRoutes.disabled = !canRoute || routing;
     swapLocations.disabled = !canRoute || !bothSelected || pendingSearches.size > 0;
+    $('originGps').disabled = !canRoute || routing || gpsPending || pendingSearches.has('origin') || !navigator.geolocation || !window.isSecureContext;
+    if (!canRoute && positionActive) stopPositionPreview('Position preview stopped because access changed.');
+    $('hsPositionStart').disabled = !canRoute || positionActive || document.hidden || !navigator.geolocation || !window.isSecureContext;
+    $('hsPositionStop').disabled = !positionActive;
     loadBridgeSample.disabled = !canRoute || routing || pendingSearches.size > 0;
     for (const type of ['origin','destination']) {
       $(type + 'Search').disabled = !canRoute;
@@ -1551,11 +1575,13 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
     reportFromDestination.disabled = !points.destination;
     $('routeHelp').textContent = !canRoute ? ''
       : !bothSelected ? 'Select a start and destination to calculate a route.'
+      : !mode.value ? 'Choose your actual vehicle type before calculating a route.'
       : needsDimensions ? 'Enter all four loaded vehicle measurements to calculate a route.' : '';
     updateProfileControls();
   }
 
   function clearRoute() {
+    if (positionActive) stopPositionPreview('Position preview stopped because the trip changed.');
     clearPlaces();
     version++;
     if (routeLayer) { scoutMap.removeLayer(routeLayer); routeLayer = null; }
@@ -1569,6 +1595,7 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
     $('hsTerrain').hidden = true;
     $('hsHistoricalNotice').hidden = true;
     activeGeometry = null;
+    positionComparisonAllowed = false;
     refreshPlaceSections();
     workZoneAlerts.hidden = true;
     workZoneResults = null;
@@ -1582,15 +1609,14 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
 
   function updateMode() {
     $('liveRigFields').hidden = !usesTruckProfile();
-    $('vehicleHelp').textContent = vehicleHelp[mode.value];
+    $('vehicleHelp').textContent = vehicleHelp[mode.value] || 'Choose your actual vehicle and load. Never use car mode while towing.';
     if (mode.value.startsWith('electric_')) $('evPanel').open = true;
     clearRoute();
     updateRouteButton();
   }
   let previousVehicleMode = mode.value;
   mode.addEventListener('change', () => {
-    const special = v => /^(rv_|rental_)/.test(v);
-    if (previousVehicleMode !== mode.value && (special(previousVehicleMode) || special(mode.value))) {
+    if (previousVehicleMode !== mode.value) {
       for (const field of Object.values(rigInputs)) field.value = '';
     }
     previousVehicleMode = mode.value;
@@ -1693,6 +1719,57 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
   setupSearch('origin');
   setupSearch('destination');
 
+  // One user-initiated fix only. Never watch the device or persist coordinates.
+  function invalidateGpsFix() {
+    gpsRevision++;
+    if (gpsPending) $('originStatus').textContent = 'Location request canceled. Request your starting location again if needed.';
+    gpsPending = false;
+    updateRouteButton();
+  }
+  for (const id of ['originSearch','originButton','swapLocations','loadBridgeSample']) {
+    $(id).addEventListener(id === 'originSearch' ? 'input' : 'click', invalidateGpsFix);
+  }
+  signOut.addEventListener('click', invalidateGpsFix);
+  window.addEventListener('pagehide', () => { gpsRevision++; gpsPending = false; });
+  $('originGps').onclick = () => {
+    if ($('originGps').disabled || !canUseMaps()) return;
+    const revision = ++gpsRevision;
+    const routeVersion = version;
+    const accountVersion = accountRevision;
+    gpsPending = true;
+    updateRouteButton();
+    const status = $('originStatus');
+    status.textContent = 'Requesting one location fix…';
+    const finish = () => {
+      if (revision !== gpsRevision) return false;
+      gpsPending = false;
+      updateRouteButton();
+      if (version !== routeVersion || accountRevision !== accountVersion || !canUseMaps()) {
+        status.textContent = 'Trip or account changed. Request your starting location again.';
+        return false;
+      }
+      return true;
+    };
+    try {
+      navigator.geolocation.getCurrentPosition(position => {
+        if (!finish()) return;
+        const {latitude, longitude, accuracy} = position.coords;
+        if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(latitude)>90 || Math.abs(longitude)>180 || !Number.isFinite(accuracy) || accuracy<0 || accuracy>100) {
+          status.textContent = 'Location is not accurate enough. Search for your starting address instead.';
+          return;
+        }
+        clearRoute();
+        selectLocation('origin',[latitude,longitude],'Current device location');
+        status.textContent = 'Starting point selected (estimated accuracy: '+Math.ceil(accuracy)+' m). Check it while parked before calculating a route.';
+        updateRouteButton();
+      }, () => {
+        if (finish()) status.textContent = 'Location unavailable or permission declined. Enter your starting address instead.';
+      }, {enableHighAccuracy:true, timeout:12000, maximumAge:0});
+    } catch {
+      if (finish()) status.textContent = 'Location unavailable. Enter your starting address instead.';
+    }
+  };
+
   swapLocations.onclick = () => {
     if (swapLocations.disabled) return;
     const start = $('originSearch');
@@ -1707,6 +1784,216 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
     routeStatus.textContent = 'Start and destination swapped. Calculate a new route when ready.';
     updateRouteButton();
   };
+
+  // BEGIN foreground position preview. No route snapping, upload, history or auto-reroute.
+  // Great-circle segment distances, including routes crossing the date line.
+  // Refuse malformed or excessively large geometry instead of implying coverage.
+  const positionEarthM = 6371000;
+  const positionDot = (a,b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  const positionCross = (a,b) => [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  const positionUnit = (lat,lng) => {
+    const phi=lat*Math.PI/180, lambda=lng*Math.PI/180;
+    return [Math.cos(phi)*Math.cos(lambda),Math.cos(phi)*Math.sin(lambda),Math.sin(phi)];
+  };
+  const positionAngle = (a,b) => Math.atan2(Math.hypot(...positionCross(a,b)),positionDot(a,b));
+
+  function preparePositionRoute(geometry) {
+    const lines = geometry?.type === 'LineString' ? [geometry.coordinates] :
+      geometry?.type === 'MultiLineString' ? geometry.coordinates : null;
+    if (!Array.isArray(lines) || !lines.length) return null;
+    const segments=[];
+    let pointsSeen=0, total=0;
+    const continuous=lines.length===1;
+    for (const line of lines) {
+      if (!Array.isArray(line) || line.length<2 || (pointsSeen+=line.length)>50000) return null;
+      let previous=null;
+      for (const p of line) {
+        if (!Array.isArray(p) || !Number.isFinite(p[0]) || !Number.isFinite(p[1]) || Math.abs(p[0])>180 || Math.abs(p[1])>90) return null;
+        const current=positionUnit(p[1],p[0]);
+        if (previous) {
+          const cross=positionCross(previous,current), length=Math.hypot(...cross);
+          const arc=Math.atan2(length,positionDot(previous,current));
+          if (arc>Math.PI-1e-6) return null; // ambiguous near-antipodal arc
+          if (arc>1e-10) {
+            segments.push({a:previous,b:current,n:cross.map(x=>x/length),arc,offset:total});
+            total+=arc*positionEarthM;
+          }
+        }
+        previous=current;
+      }
+    }
+    segments.totalMeters=total;
+    segments.continuous=continuous;
+    return segments.length ? segments : null;
+  }
+
+  function positionRouteMatch(segments,lat,lng,accuracy=0) {
+    if (!segments?.length || !Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat)>90 || Math.abs(lng)>180) return null;
+    const p=positionUnit(lat,lng);
+    let best=Infinity, bestAlong=0;
+    const candidates=[];
+    for (const {a,b,n,arc,offset} of segments) {
+      const crossTrack=Math.max(-1,Math.min(1,positionDot(p,n)));
+      const q=p.map((x,i)=>x-crossTrack*n[i]);
+      const norm=Math.hypot(...q);
+      let distance, alongArc;
+      if (norm>1e-10) {
+        const unit=q.map(x=>x/norm);
+        const along=Math.atan2(positionDot(positionCross(a,unit),n),positionDot(a,unit));
+        if (along>=0 && along<=arc) { distance=Math.asin(Math.abs(crossTrack)); alongArc=along; }
+      }
+      if (distance===undefined) {
+        const da=positionAngle(a,p), db=positionAngle(b,p);
+        distance=Math.min(da,db); alongArc=da<=db ? 0 : arc;
+      }
+      const meters=distance*positionEarthM, along=offset+alongArc*positionEarthM;
+      if (meters<best) {best=meters;bestAlong=along;}
+      if (segments.continuous && meters<=Math.max(100,2*accuracy+50)) candidates.push({meters,along});
+    }
+    if (!Number.isFinite(best)) return null;
+    // Do not guess progress on a loop, parallel carriageway or overlapping path.
+    const ambiguous=candidates.some(c=>c.meters<=best+Math.max(20,2*accuracy) && Math.abs(c.along-bestAlong)>Math.max(150,4*accuracy));
+    const progress=segments.continuous && !ambiguous && best<=Math.max(30,accuracy+10)
+      ? Math.max(0,segments.totalMeters-bestAlong) : null;
+    return {distance:best,remaining:progress};
+  }
+
+  function positionRouteDistance(segments,lat,lng) {
+    return positionRouteMatch(segments,lat,lng)?.distance ?? null;
+  }
+
+  // Require distinct, time-separated fixes before showing a possible deviation.
+  function positionDeviation(state,distance,accuracy,stamp) {
+    if (!Number.isFinite(distance) || !Number.isFinite(accuracy) || accuracy<0 || accuracy>100 || !Number.isFinite(stamp)) {
+      state.first=null;state.last=null;state.count=0;
+      return 'unknown';
+    }
+    if (state.last!==null && stamp<=state.last) return 'repeat';
+    if (state.last!==null && stamp-state.last>15000) {state.first=null;state.last=null;state.count=0;}
+    if (distance<=Math.max(100,2*accuracy+50)) {
+      state.first=null;state.last=stamp;state.count=0;
+      return 'near';
+    }
+    if (state.first===null) {state.first=stamp;state.last=stamp;state.count=1;}
+    else if (stamp-state.last>=3000) {state.last=stamp;state.count++;}
+    return state.count>=3 && stamp-state.first>=10000 ? 'away' : 'checking';
+  }
+
+  function resetRoutePositionStatus() {
+    const status=$('hsRoutePositionStatus');
+    status.hidden=true;
+    status.textContent='';
+  }
+  function clearPositionMarkers() {
+    if (positionMarker) { scoutMap.removeLayer(positionMarker); positionMarker = null; }
+    if (positionAccuracy) { scoutMap.removeLayer(positionAccuracy); positionAccuracy = null; }
+  }
+
+  function stopPositionPreview(message = 'Position preview off.') {
+    positionEpoch++;
+    positionActive = false;
+    const watch = positionWatch;
+    positionWatch = null;
+    if (positionExpiry!==null) {clearTimeout(positionExpiry);positionExpiry=null;}
+    if (watch !== null) navigator.geolocation?.clearWatch(watch);
+    clearPositionMarkers();
+    resetRoutePositionStatus();
+    $('hsPositionStatus').textContent = message;
+    $('hsPositionStop').disabled = true;
+    $('hsPositionStart').disabled = !canUseMaps() || document.hidden || !navigator.geolocation || !window.isSecureContext;
+  }
+
+  $('hsPositionStart').onclick = () => {
+    if ($('hsPositionStart').disabled || !canUseMaps() || document.hidden || positionActive) return;
+    const epoch = ++positionEpoch;
+    positionActive = true;
+    $('hsPositionStart').disabled = true;
+    $('hsPositionStop').disabled = false;
+    $('hsPositionStatus').textContent = 'Waiting for a device location…';
+    let centered = false, lastFixStamp = null;
+    const comparison = positionComparisonAllowed ? preparePositionRoute(activeGeometry) : null;
+    const deviation = {first:null,last:null,count:0};
+    resetRoutePositionStatus();
+    try {
+      const watch = navigator.geolocation.watchPosition(fix => {
+        if (epoch !== positionEpoch || !positionActive) return;
+        if (document.hidden || !canUseMaps()) { stopPositionPreview(); return; }
+        const {latitude,longitude,accuracy} = fix.coords;
+        if (lastFixStamp!==null && fix.timestamp<=lastFixStamp) return;
+        if (positionExpiry!==null) {clearTimeout(positionExpiry);positionExpiry=null;}
+        if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(latitude)>90 || Math.abs(longitude)>180 ||
+            !Number.isFinite(accuracy) || accuracy<0 || accuracy>100 ||
+            !Number.isFinite(fix.timestamp) || Date.now()-fix.timestamp>15000 || fix.timestamp>Date.now()+5000) {
+          clearPositionMarkers();
+          positionDeviation(deviation,null,null,null);
+          resetRoutePositionStatus();
+          $('hsPositionStatus').textContent = 'Location uncertain or outdated. Waiting for a fresh, accurate fix.';
+          return;
+        }
+        lastFixStamp=fix.timestamp;
+        positionExpiry=setTimeout(()=>{
+          if (epoch!==positionEpoch || !positionActive) return;
+          positionExpiry=null;
+          clearPositionMarkers();
+          positionDeviation(deviation,null,null,null);
+          resetRoutePositionStatus();
+          $('hsPositionStatus').textContent='GPS signal is stale. Waiting for an accurate position.';
+        },Math.max(0,15000-(Date.now()-fix.timestamp)));
+        const point = [latitude,longitude];
+        if (!positionMarker) {
+          positionAccuracy = L.circle(point,{radius:accuracy,color:'#2563eb',fillOpacity:0.09,weight:1,interactive:false}).addTo(scoutMap);
+          positionMarker = L.circleMarker(point,{radius:9,color:'#ffffff',weight:3,fillColor:'#2563eb',fillOpacity:1,interactive:false}).addTo(scoutMap);
+        } else {
+          positionMarker.setLatLng(point);
+          positionAccuracy.setLatLng(point);
+          positionAccuracy.setRadius(accuracy);
+        }
+        if (!centered) { scoutMap.setView(point,Math.max(14,scoutMap.getZoom())); centered=true; }
+        $('hsPositionStatus').textContent = 'Device position updated. Estimated accuracy: '+Math.ceil(accuracy)+' m. Not live guidance.';
+        const routeNotice=$('hsRoutePositionStatus');
+        if (comparison) {
+          const match=positionRouteMatch(comparison,latitude,longitude,accuracy);
+          const result=positionDeviation(deviation,match?.distance,accuracy,fix.timestamp);
+          const messages={
+            near:'No large deviation detected. Correct road and clearance are NOT verified.',
+            checking:'Possible route deviation; checking additional location fixes.',
+            away:'Possible off-route position. Review directions when safely parked. No automatic rerouting.',
+            unknown:'Route comparison unavailable.'
+          };
+          if (result!=='repeat') {
+            routeNotice.textContent=messages[result];
+            if (result==='near' && match?.remaining!==null && Number.isFinite(match?.remaining)) {
+              routeNotice.textContent+=' Approximate mapped distance remaining: '+(match.remaining/1609.344).toFixed(1)+' mi.';
+            }
+            routeNotice.hidden=false;
+          }
+        } else if (activeGeometry) {
+          routeNotice.textContent='Route comparison unavailable for this route. Review restrictions while parked.';
+          routeNotice.hidden=false;
+        }
+      }, error => {
+        if (epoch !== positionEpoch || !positionActive) return;
+        if (error?.code===1) {stopPositionPreview('Location permission denied. Preview stopped.');return;}
+        if (positionExpiry!==null) {clearTimeout(positionExpiry);positionExpiry=null;}
+        clearPositionMarkers();
+        positionDeviation(deviation,null,null,null);
+        resetRoutePositionStatus();
+        $('hsPositionStatus').textContent='GPS signal lost. Waiting for an accurate position.';
+      }, {enableHighAccuracy:true,timeout:15000,maximumAge:0});
+      if (epoch === positionEpoch && positionActive) positionWatch=watch;
+      else navigator.geolocation.clearWatch(watch);
+    } catch {
+      if (epoch === positionEpoch) stopPositionPreview('Location permission or positioning unavailable.');
+    }
+  };
+  $('hsPositionStop').onclick = () => stopPositionPreview();
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && positionActive) stopPositionPreview('Position preview stopped when the page was hidden.');
+    else if (!document.hidden) updateRouteButton();
+  });
+  window.addEventListener('pagehide', () => { if (positionActive) stopPositionPreview(); });
+  signOut.addEventListener('click', () => { if (positionActive) stopPositionPreview(); });
+  // END foreground position preview.
 
   // BEGIN terrain preview. Only selected route geometry; no device tracking or extra storage.
   function terrainAssessment(geometry) {
@@ -1754,8 +2041,8 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
     const r=terrainAssessment(geometry);
     const show=(id,visible)=>{$(id).hidden=!visible;};
     const miles=m=>(m/1609.344).toFixed(1);
-    show('hsTerrainCurve',!!r.curve);show('hsTerrainNoCurve',!r.curve&&r.curveSamples>0);show('hsTerrainCurveUnknown',!r.curveSamples);
-    show('hsTerrainUp',!!r.up);show('hsTerrainDown',!!r.down);show('hsTerrainNoGrade',!r.up&&!r.down&&r.gradeSamples>0);show('hsTerrainGradeUnknown',!r.gradeSamples);
+    show('hsTerrainCurve',!!r.curve);show('hsTerrainNoCurve',false);show('hsTerrainCurveUnknown',!r.curve);
+    show('hsTerrainUp',!!r.up);show('hsTerrainDown',!!r.down);show('hsTerrainNoGrade',false);show('hsTerrainGradeUnknown',!r.up&&!r.down);
     $('hsCurveMiles').textContent=r.curve?miles(r.curve.meters):'';
     for(const [label,value] of [['Up',r.up],['Down',r.down]]){$('hs'+label+'Grade').textContent=value?value.grade.toFixed(1):'';$('hs'+label+'Miles').textContent=value?miles(value.meters):'';}
     $('hsTerrain').hidden=false;
@@ -1763,17 +2050,19 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
   // END terrain preview
 
   function drawRoute(index, rig) {
+    if (positionActive) stopPositionPreview('Position preview stopped because the route changed.');
     const feature = routeOptions[index];
     if (routeLayer) scoutMap.removeLayer(routeLayer);
     selectedRoute = index;
     scoutMap.closePopup();
-    window.hsRoutePreview?.(feature);
     const assessment = showHazards(feature.geometry,rig);
     const hasBridgeWeightPosting = showBridgeWeights(feature.geometry,rig);
+    const rejectDirections = ['blocked','verify','close','unchecked'].includes(assessment) || (rig && hasBridgeWeightPosting);
+    window.hsRoutePreview?.(rejectDirections ? null : feature);
     clearPlaces();
     activeGeometry = feature.geometry;
     refreshPlaceSections();
-    const color = ['blocked','verify'].includes(assessment) ? '#dc2626' :
+    const color = rejectDirections ? '#dc2626' :
       ['near','close','unchecked'].includes(assessment) || hasBridgeWeightPosting ? '#d97706' : '#2563eb';
     routeLayer = L.geoJSON(feature,{style:{color,weight:6,opacity:0.9}}).addTo(scoutMap);
     scoutMap.fitBounds(routeLayer.getBounds(),{padding:[30,30],maxZoom:16});
@@ -1781,9 +2070,11 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
     const miles = (summary.distance/1609.344).toFixed(1);
     const minutes = Math.round(summary.duration/60);
     const warnings = Array.isArray(feature.properties.warnings) ? feature.properties.warnings : [];
+    // A proximity match is not a road match or proof of safe passage.
+    positionComparisonAllowed = assessment === 'outside' && !hasBridgeWeightPosting && !warnings.length;
     const providerWarning = warnings.length ? ' | Mapping provider reported route warnings. Verify restrictions before travel.' : '';
     const prefix = routeOptions.length > 1 ? `Route ${index+1}` : rig ? 'Truck route estimate' : 'Standard car route estimate';
-    routeStatus.textContent = `${prefix} | ${miles} mi | ${minutes} min estimated${providerWarning}`;
+    routeStatus.textContent = `${rejectDirections ? 'REJECTED FOR USE · clearance or weight restriction requires verification · ' : 'Unverified route preview · '}${prefix} | ${miles} mi | ${minutes} min estimated${providerWarning}`;
     for (const choice of choiceButtons.querySelectorAll('button')) {
       choice.setAttribute('aria-pressed',String(Number(choice.dataset.routeIndex) === selectedRoute));
     }
@@ -1802,7 +2093,7 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
     if (routeOptions.length < 2) return;
     const labels = {blocked:'Bridge stop warning',verify:'Verify clearance if using lower road',
       close:'Height close to reported clearance',near:'Near bridge warning area',
-      outside:'Outside pilot bridge warning area',unchecked:'Bridge check unavailable'};
+      outside:'Clearance not verified',unchecked:'Bridge check unavailable'};
     routeOptions.forEach((option,index) => {
       const summary = option.properties.summary;
       const assessment = bridgeWarnings(option.geometry,rig).level;
@@ -1827,6 +2118,7 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
 
   routeButton.onclick = async () => {
     if (routeButton.disabled) return;
+    if (!mode.value) return;
     const trailer = usesTruckProfile();
     const rig = trailer ? readRig() : null;
     if (trailer && !rig) {
@@ -1840,7 +2132,7 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
     routeStatus.textContent = 'Calculating route...';
     try {
       const requested = compareRoutes.checked;
-      const payload = {origin: points.origin.join(','), destination: points.destination.join(',')};
+      const payload = {origin: points.origin.join(','), destination: points.destination.join(','), vehicle_mode: mode.value};
       if (trailer) payload.rig = rig;
       if (requested) payload.alternatives = true;
       const data = await api('/api/maps/route', payload);
@@ -1852,7 +2144,8 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
       });
       if (!routeOptions.length) throw Error('No valid route returned.');
       showRouteChoices(rig,requested);
-      drawRoute(0,rig);
+      const preferred = routeOptions.findIndex(option => !['blocked','verify','close','unchecked'].includes(bridgeWarnings(option.geometry,rig).level) && (!rig || nearbyBridgeWeights(option.geometry)?.length===0));
+      drawRoute(preferred < 0 ? 0 : preferred,rig);
       loadWorkZones(current);
     } catch (error) {
       if (current === version) {
