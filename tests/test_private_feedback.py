@@ -29,6 +29,7 @@ class PrivateFeedbackTests(unittest.TestCase):
              patch.object(server, "connect", return_value=nullcontext(db)), \
              patch.object(server.accounts, "session_user", return_value=identity), \
              patch.object(server.owner_mfa, "granted", return_value=mfa), \
+             patch.object(server.owner_audit, "record"), \
              patch.object(server, "allow", return_value=not limited):
             handler.do_GET()
         return handler.send_data, db
