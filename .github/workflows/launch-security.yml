@@ -42,6 +42,8 @@ jobs:
           python -m unittest discover -s tests -p 'test_staging_access.py'
           python -m unittest discover -s tests -p 'test_owner_audit.py'
           python -m unittest discover -s tests -p 'test_request_limits.py' -v
+      - name: Test one-shot device positioning
+        run: node --test tests/test_device_location.js
       - name: Test with disposable PostgreSQL only
         env:
           HORIZONSCOUT_LOCAL_CI: '1'
