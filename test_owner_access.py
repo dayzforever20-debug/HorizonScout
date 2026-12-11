@@ -25,7 +25,7 @@ class OwnerAccessTest(unittest.TestCase):
     def route(self):
         data={'features':[{'properties':{'summary':{'distance':100,'duration':30}},'geometry':{'type':'LineString','coordinates':[[-94,45],[-94,46]]}}]}
         with patch.object(server,'urlopen',return_value=io.BytesIO(json.dumps(data).encode())):
-            return self.request('/api/maps/route',{'origin':'45,-94','destination':'46,-94'})
+            return self.request('/api/maps/route',{'origin':'45,-94','destination':'46,-94', 'vehicle_mode': 'car'})
     def test_owner_status(self):
         with patch.object(server.accounts,'remaining') as remaining:
             status,body,_=self.request('/api/account')
@@ -50,7 +50,7 @@ class OwnerAccessTest(unittest.TestCase):
             self.assertEqual(self.request('/api/account/register',{'username':'Owner_Test','password':'test-password-123'})[0],409);auth.assert_not_called()
     def test_owner_invalid_route_rejected(self):
         with patch.object(server,'urlopen',return_value=io.BytesIO(b'{}')):
-            self.assertEqual(self.request('/api/maps/route',{'origin':'45,-94','destination':'46,-94'})[0],502)
+            self.assertEqual(self.request('/api/maps/route',{'origin':'45,-94','destination':'46,-94', 'vehicle_mode': 'car'})[0],502)
 
     def test_beta_status_not_owner(self):
         self.session.return_value = 'beta_test'
