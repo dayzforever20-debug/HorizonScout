@@ -475,7 +475,8 @@ class Handler(BaseHTTPRequestHandler):
         path=urlparse(self.path).path
         if not self.staging_allowed(path):
             return
-        pages={'/':'index.html','/dashboard':'dashboard.html','/privacy':'privacy.html'}
+        pages={'/':'index.html','/dashboard':'dashboard.html','/privacy':'privacy.html',
+               '/camera-transparency':'camera-transparency.html'}
         if FREE_TIER and FLEET_PREVIEW:
             pages['/fleet']='fleet.html'
         if BETA_MANAGEMENT:
