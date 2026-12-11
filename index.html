@@ -1844,7 +1844,7 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
     routeStatus.textContent = 'Calculating route...';
     try {
       const requested = compareRoutes.checked;
-      const payload = {origin: points.origin.join(','), destination: points.destination.join(',')};
+      const payload = {origin: points.origin.join(','), destination: points.destination.join(','), vehicle_mode: mode.value};
       if (trailer) payload.rig = rig;
       if (requested) payload.alternatives = true;
       const data = await api('/api/maps/route', payload);
