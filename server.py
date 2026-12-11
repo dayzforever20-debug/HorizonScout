@@ -5,7 +5,7 @@ from urllib.parse import urlparse, urlencode
 from urllib.request import urlopen
 from urllib.error import HTTPError
 from datetime import datetime, timezone
-import json, os, csv, io, hmac, ipaddress, threading, time
+import json, os, csv, io, hmac, ipaddress, threading, time, base64
 from contextlib import nullcontext
 import psycopg
 import accounts
@@ -35,6 +35,10 @@ FLEET_PREVIEW = os.getenv('HORIZONSCOUT_FLEET_PREVIEW') == '1'
 OWNER_USERNAME = os.getenv('HORIZONSCOUT_OWNER_USERNAME', '').strip().lower()
 BETA_MANAGEMENT = FREE_TIER and bool(OWNER_USERNAME)
 OWNER_TOTP_SEED = os.getenv('HORIZONSCOUT_OWNER_TOTP_SEED','')
+STAGING = os.getenv('HORIZONSCOUT_ENVIRONMENT') == 'staging'
+STAGING_ACCESS_KEY = os.getenv('HORIZONSCOUT_STAGING_ACCESS_KEY','')
+if STAGING and (len(STAGING_ACCESS_KEY)<32 or STAGING_ACCESS_KEY in (CODE,ADMIN)):
+    raise SystemExit('Set an independent staging access key of at least 32 characters.')
 DELETION_PREVIEW = (FREE_TIER and os.getenv('HORIZONSCOUT_ENVIRONMENT') == 'staging'
                     and os.getenv('HORIZONSCOUT_DELETION_PREVIEW') == '1')
 BETA_TESTERS = frozenset(name.strip().lower() for name in
@@ -457,8 +461,20 @@ class Handler(BaseHTTPRequestHandler):
         except psycopg.Error:
             return self.send_data('{"error":"Beta management temporarily unavailable."}',503)
 
+    def staging_allowed(self,path,write=False):
+        if not STAGING or (not write and path in ('/health','/ready')):
+            return True
+        expected = b'Basic '+base64.b64encode(('staging:'+STAGING_ACCESS_KEY).encode('utf-8'))
+        if len(STAGING_ACCESS_KEY)>=32 and hmac.compare_digest(self.headers.get('Authorization','').encode('utf-8'),expected):
+            return True
+        self.send_data('{"error":"Private synthetic testing environment."}',401,
+                       headers=(('WWW-Authenticate','Basic realm="HorizonScout staging"'),))
+        return False
+
     def do_GET(self):
         path=urlparse(self.path).path
+        if not self.staging_allowed(path):
+            return
         pages={'/':'index.html','/dashboard':'dashboard.html','/privacy':'privacy.html'}
         if FREE_TIER and FLEET_PREVIEW:
             pages['/fleet']='fleet.html'
@@ -669,6 +685,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path=urlparse(self.path).path
+        if not self.staging_allowed(path,write=True):
+            return
         if path == '/api/owner/security':
             return self.owner_security()
         if path in ('/api/beta/manage','/api/beta/consent','/api/beta/feedback','/api/beta/delete-feedback'):
