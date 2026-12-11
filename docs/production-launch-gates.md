@@ -57,3 +57,9 @@ The camera-transparency page links to public agency resources. No verified state
 
 ## Staging hosting checkpoint
 Render staging service created independently of the live beta. Auto-deploy is off; no production settings or data changed. Initial deployment is expected to refuse startup until private staging credentials are supplied. Set DATABASE_URL for the verified staging database only, distinct PILOT_CODE and ADMIN_KEY, and a separate HORIZONSCOUT_STAGING_ACCESS_KEY (at least 32 random characters) directly in Render. Do not transmit secrets via chat or GitHub. Owner TOTP enrollment follows separately. After configuration verify startup, private access denial, database identity and all staging flows before any release.
+
+## Verified isolated database tests — 2026-12-10
+- Commit 0675a04f47a44bf905e0caf06e47344b9c211454 passed GitHub Actions synthetic launch security (push run 48695606357; PR run 48695612774) and existing HorizonScout tests (PR run 48695612796).
+- The integration workflow starts disposable PostgreSQL 16 in CI on loopback, uses fictional accounts, and does not read deployment credentials or connect to Neon. It exercises password-reset session/grant revocation, MFA replay and owner isolation, deletion request idempotence and account scope, and audit validation.
+- Additional MFA attempt limits, expiry, explicit grant revocation, expired sessions and independent route quota tests were committed in 95423d5730d751b5d4a2796c3dbe9a561e9acd2f. Verify their results separately. These tests do not prove live staging operation, managed auth, concurrent load capacity or production readiness.
+- Production database credential rotation remains an urgent release/security blocker; coordinate with the authorized owner in the private consoles, verify new live connectivity and invalidation of the old credential, and review access logs. Never record the credential itself. Do not reset it before a safe reconnection path is ready.
