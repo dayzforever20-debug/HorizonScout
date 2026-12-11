@@ -790,22 +790,16 @@ class Handler(BaseHTTPRequestHandler):
                 if not MAPS_KEY:
                     return self.send_data(MAPS_UNAVAILABLE,503)
 
-                fields = {'origin', 'destination'}
-                if not fields <= p.keys() or p.keys() - fields - {'rig','alternatives'}:
+                fields = {'origin', 'destination', 'vehicle_mode'}
+                if not isinstance(p, dict) or not {'origin','destination'} <= p.keys() or p.keys() - fields - {'rig','alternatives'}:
                     raise ValueError()
                 if 'alternatives' in p and type(p['alternatives']) is not bool:
                     raise ValueError()
 
-                profile = 'driving-car'
-                options = None
-                if 'rig' in p:
-                    rig = vehicle_profiles.parse_rig(p['rig'])
-                    restrictions = vehicle_profiles.provider_restrictions(rig)
-                    profile = 'driving-hgv'
-                    options = {
-                        'vehicle_type': 'hgv',
-                        'profile_params': {'restrictions': restrictions}
-                    }
+                try:
+                    profile, options = vehicle_profiles.route_configuration(p)
+                except ValueError as error:
+                    return self.send_data(json.dumps({'error': str(error)}),400)
 
                 coordinates = []
 
