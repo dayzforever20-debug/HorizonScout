@@ -16,10 +16,12 @@ class OwnerAccessTest(unittest.TestCase):
             p=patch.object(server,target,value);p.start();self.addCleanup(p.stop)
         self.session=patch.object(server.accounts,'session_user',return_value='owner_test').start()
         self.addCleanup(patch.stopall)
-    def request(self,path,payload=None):
+    def request(self,path,payload=None,pilot_code=None):
         c=HTTPConnection('127.0.0.1',self.http.server_port,timeout=5)
         try:
-            c.request('GET' if payload is None else 'POST',path,None if payload is None else json.dumps(payload),{'Content-Type':'application/json'})
+            headers={'Content-Type':'application/json'}
+            if pilot_code is not None: headers['X-Pilot-Code']=pilot_code
+            c.request('GET' if payload is None else 'POST',path,None if payload is None else json.dumps(payload),headers)
             r=c.getresponse();return r.status,json.loads(r.read()),r.getheader('X-Routes-Remaining')
         finally:c.close()
     def route(self):
@@ -91,3 +93,21 @@ class OwnerAccessTest(unittest.TestCase):
             self.assertFalse(body['beta_tester'])
             self.assertEqual(body['remaining'],2)
             self.assertFalse(body['vehicle_profiles'])
+
+    def test_pilot_code_cannot_replace_account_authentication(self):
+        self.session.return_value=None
+        with patch.object(server,'urlopen') as provider, patch.object(server,'quota') as quota:
+            for path,payload in [
+                ('/api/maps/geocode',{'q':'Howard Lake'}),
+                ('/api/maps/route',{'origin':'45,-94','destination':'46,-94','vehicle_mode':'car'})
+            ]:
+                self.assertEqual(self.request(path,payload,server.CODE)[0],401)
+            provider.assert_not_called()
+            quota.assert_not_called()
+
+    def test_pilot_code_cannot_bypass_monthly_allowance(self):
+        self.session.return_value='regular'
+        payload={'origin':'45,-94','destination':'46,-94','vehicle_mode':'car'}
+        with patch.object(server.accounts,'use_route',return_value=None) as use:
+            self.assertEqual(self.request('/api/maps/route',payload,server.CODE)[0],429)
+            use.assert_called_once()
