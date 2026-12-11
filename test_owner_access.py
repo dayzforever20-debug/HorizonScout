@@ -9,7 +9,7 @@ import server
 class OwnerAccessTest(unittest.TestCase):
     setUpClass = classmethod(test_live_maps.MappingEndpointsTest.setUpClass.__func__)
     def setUp(self):
-        for name, value in [('FREE_TIER', True), ('PROFILE_PREVIEW', False), ('OWNER_USERNAME', 'owner_test'), ('BETA_TESTERS', frozenset({'beta_test'})), ('MAPS_KEY','test-key'), ('allow',lambda *_: True, ('allow_all', lambda *_: True))]:
+        for name, value in [('FREE_TIER', True), ('PROFILE_PREVIEW', False), ('OWNER_USERNAME', 'owner_test'), ('BETA_TESTERS', frozenset({'beta_test'})), ('MAPS_KEY','test-key'), ('allow',lambda *_: True), ('allow_all', lambda *_: True)]:
             p=patch.object(server,name,value);p.start();self.addCleanup(p.stop)
         self.db=MagicMock(); self.db.__enter__.return_value=self.db
         for target,value in [('connect',lambda:self.db),('quota',lambda *_: True)]:
