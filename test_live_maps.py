@@ -73,7 +73,7 @@ class MappingEndpointsTest(unittest.TestCase):
     def test_unconfigured_mapping_does_not_call_provider(self):
         with patch.object(server, 'MAPS_KEY', ''), patch.object(server, 'urlopen') as provider:
             for path, payload in (('/api/maps/geocode', {'q': 'Howard Lake'}),
-                                  ('/api/maps/route', {'origin': '45,-94', 'destination': '46,-94'})):
+                                  ('/api/maps/route', {'origin': '45,-94', 'destination': '46,-94', 'vehicle_mode': 'car'})):
                 with self.subTest(path=path):
                     status, body = self.request(path, payload, server.CODE)
                     self.assertEqual(status, 503)
