@@ -857,6 +857,7 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
   let reportRefresh = 0;
 
   let positionWatch = null;
+  let positionExpiry = null;
   let positionEpoch = 0;
   let positionActive = false;
   let positionMarker = null;
@@ -1797,7 +1798,8 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
       geometry?.type === 'MultiLineString' ? geometry.coordinates : null;
     if (!Array.isArray(lines) || !lines.length) return null;
     const segments=[];
-    let pointsSeen=0;
+    let pointsSeen=0, total=0;
+    const continuous=lines.length===1;
     for (const line of lines) {
       if (!Array.isArray(line) || line.length<2 || (pointsSeen+=line.length)>50000) return null;
       let previous=null;
@@ -1808,32 +1810,52 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
           const cross=positionCross(previous,current), length=Math.hypot(...cross);
           const arc=Math.atan2(length,positionDot(previous,current));
           if (arc>Math.PI-1e-6) return null; // ambiguous near-antipodal arc
-          if (arc>1e-10) segments.push({a:previous,b:current,n:cross.map(x=>x/length),arc});
+          if (arc>1e-10) {
+            segments.push({a:previous,b:current,n:cross.map(x=>x/length),arc,offset:total});
+            total+=arc*positionEarthM;
+          }
         }
         previous=current;
       }
     }
+    segments.totalMeters=total;
+    segments.continuous=continuous;
     return segments.length ? segments : null;
   }
 
-  function positionRouteDistance(segments,lat,lng) {
+  function positionRouteMatch(segments,lat,lng,accuracy=0) {
     if (!segments?.length || !Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat)>90 || Math.abs(lng)>180) return null;
     const p=positionUnit(lat,lng);
-    let best=Infinity;
-    for (const {a,b,n,arc} of segments) {
+    let best=Infinity, bestAlong=0;
+    const candidates=[];
+    for (const {a,b,n,arc,offset} of segments) {
       const crossTrack=Math.max(-1,Math.min(1,positionDot(p,n)));
       const q=p.map((x,i)=>x-crossTrack*n[i]);
       const norm=Math.hypot(...q);
-      let distance;
+      let distance, alongArc;
       if (norm>1e-10) {
         const unit=q.map(x=>x/norm);
         const along=Math.atan2(positionDot(positionCross(a,unit),n),positionDot(a,unit));
-        if (along>=0 && along<=arc) distance=Math.asin(Math.abs(crossTrack));
+        if (along>=0 && along<=arc) { distance=Math.asin(Math.abs(crossTrack)); alongArc=along; }
       }
-      if (distance===undefined) distance=Math.min(positionAngle(a,p),positionAngle(b,p));
-      best=Math.min(best,distance);
+      if (distance===undefined) {
+        const da=positionAngle(a,p), db=positionAngle(b,p);
+        distance=Math.min(da,db); alongArc=da<=db ? 0 : arc;
+      }
+      const meters=distance*positionEarthM, along=offset+alongArc*positionEarthM;
+      if (meters<best) {best=meters;bestAlong=along;}
+      if (segments.continuous && meters<=Math.max(100,2*accuracy+50)) candidates.push({meters,along});
     }
-    return Number.isFinite(best) ? best*positionEarthM : null;
+    if (!Number.isFinite(best)) return null;
+    // Do not guess progress on a loop, parallel carriageway or overlapping path.
+    const ambiguous=candidates.some(c=>c.meters<=best+Math.max(20,2*accuracy) && Math.abs(c.along-bestAlong)>Math.max(150,4*accuracy));
+    const progress=segments.continuous && !ambiguous && best<=Math.max(30,accuracy+10)
+      ? Math.max(0,segments.totalMeters-bestAlong) : null;
+    return {distance:best,remaining:progress};
+  }
+
+  function positionRouteDistance(segments,lat,lng) {
+    return positionRouteMatch(segments,lat,lng)?.distance ?? null;
   }
 
   // Require distinct, time-separated fixes before showing a possible deviation.
@@ -1868,6 +1890,7 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
     positionActive = false;
     const watch = positionWatch;
     positionWatch = null;
+    if (positionExpiry!==null) {clearTimeout(positionExpiry);positionExpiry=null;}
     if (watch !== null) navigator.geolocation?.clearWatch(watch);
     clearPositionMarkers();
     resetRoutePositionStatus();
@@ -1883,7 +1906,7 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
     $('hsPositionStart').disabled = true;
     $('hsPositionStop').disabled = false;
     $('hsPositionStatus').textContent = 'Waiting for a device location…';
-    let centered = false;
+    let centered = false, lastFixStamp = null;
     const comparison = positionComparisonAllowed ? preparePositionRoute(activeGeometry) : null;
     const deviation = {first:null,last:null,count:0};
     resetRoutePositionStatus();
@@ -1892,6 +1915,8 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
         if (epoch !== positionEpoch || !positionActive) return;
         if (document.hidden || !canUseMaps()) { stopPositionPreview(); return; }
         const {latitude,longitude,accuracy} = fix.coords;
+        if (lastFixStamp!==null && fix.timestamp<=lastFixStamp) return;
+        if (positionExpiry!==null) {clearTimeout(positionExpiry);positionExpiry=null;}
         if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(latitude)>90 || Math.abs(longitude)>180 ||
             !Number.isFinite(accuracy) || accuracy<0 || accuracy>100 ||
             !Number.isFinite(fix.timestamp) || Date.now()-fix.timestamp>15000 || fix.timestamp>Date.now()+5000) {
@@ -1901,6 +1926,15 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
           $('hsPositionStatus').textContent = 'Location uncertain or outdated. Waiting for a fresh, accurate fix.';
           return;
         }
+        lastFixStamp=fix.timestamp;
+        positionExpiry=setTimeout(()=>{
+          if (epoch!==positionEpoch || !positionActive) return;
+          positionExpiry=null;
+          clearPositionMarkers();
+          positionDeviation(deviation,null,null,null);
+          resetRoutePositionStatus();
+          $('hsPositionStatus').textContent='GPS signal is stale. Waiting for an accurate position.';
+        },Math.max(0,15000-(Date.now()-fix.timestamp)));
         const point = [latitude,longitude];
         if (!positionMarker) {
           positionAccuracy = L.circle(point,{radius:accuracy,color:'#2563eb',fillOpacity:0.09,weight:1,interactive:false}).addTo(scoutMap);
@@ -1914,15 +1948,21 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
         $('hsPositionStatus').textContent = 'Device position updated. Estimated accuracy: '+Math.ceil(accuracy)+' m. Not live guidance.';
         const routeNotice=$('hsRoutePositionStatus');
         if (comparison) {
-          const distance=positionRouteDistance(comparison,latitude,longitude);
-          const result=positionDeviation(deviation,distance,accuracy,fix.timestamp);
+          const match=positionRouteMatch(comparison,latitude,longitude,accuracy);
+          const result=positionDeviation(deviation,match?.distance,accuracy,fix.timestamp);
           const messages={
             near:'Near the mapped route. Correct road and clearance are NOT verified.',
             checking:'Possible route deviation; checking additional location fixes.',
             away:'Possible off-route position. Review directions when safely parked. No automatic rerouting.',
             unknown:'Route comparison unavailable.'
           };
-          if (result!=='repeat') {routeNotice.textContent=messages[result];routeNotice.hidden=false;}
+          if (result!=='repeat') {
+            routeNotice.textContent=messages[result];
+            if (result==='near' && match?.remaining!==null && Number.isFinite(match?.remaining)) {
+              routeNotice.textContent+=' Approximate mapped distance remaining: '+(match.remaining/1609.344).toFixed(1)+' mi.';
+            }
+            routeNotice.hidden=false;
+          }
         } else if (activeGeometry) {
           routeNotice.textContent='Route comparison unavailable for this route. Review restrictions while parked.';
           routeNotice.hidden=false;
