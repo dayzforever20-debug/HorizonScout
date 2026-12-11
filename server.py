@@ -22,6 +22,8 @@ import deployment_guard
 import account_deletion
 import owner_mfa
 import owner_audit
+import map_quota
+from request_limits import allow, allow_all
 
 ROOT = Path(__file__).resolve().parent
 DATABASE_URL = os.environ.get('DATABASE_URL', '')
@@ -77,7 +79,7 @@ def init_db():
     with connect() as db:
         deployment_guard.verify_identity(db, os.environ.get('HORIZONSCOUT_ENVIRONMENT'))
         db.execute('CREATE TABLE IF NOT EXISTS feedback (id TEXT PRIMARY KEY, received TEXT NOT NULL, payload TEXT NOT NULL)')
-        db.execute('CREATE TABLE IF NOT EXISTS quota (day TEXT PRIMARY KEY, calls INTEGER NOT NULL)')
+        map_quota.init(db)
         if FREE_TIER:
             accounts.init(db)
             if OWNER_USERNAME:
@@ -96,25 +98,10 @@ def init_db():
         if FREE_TIER and (PROFILE_PREVIEW or OWNER_USERNAME or BETA_TESTERS):
             vehicle_profiles.init(db)
 
-lock = threading.Lock()
-limits = {}
-
-def allow(bucket, limit, period=60):
-    now = time.monotonic()
-    with lock:
-        a = [t for t in limits.get(bucket, []) if now-t < period]
-        limits[bucket] = a
-        if len(a) >= limit:
-            return False
-        a.append(now)
-        return True
-
-def quota():
+def quota(principal):
     with connect() as db:
-        day = datetime.now(timezone.utc).date().isoformat()
-        db.execute('INSERT INTO quota VALUES (%s,0) ON CONFLICT (day) DO NOTHING', (day,))
-        n = db.execute('UPDATE quota SET calls=calls+1 WHERE day=%s AND calls<100', (day,)).rowcount
-        return bool(n)
+        return map_quota.reserve(db, principal, ADMIN)
+
 
 def rows():
     with connect() as db:
@@ -183,6 +170,7 @@ def valid_route_response(body):
 
 
 class Handler(BaseHTTPRequestHandler):
+    timeout = 15  # Bound idle socket reads; not a complete slow-client defense.
     def log_message(self,*args):
         pass  # Avoid logging private information.
 
@@ -294,7 +282,7 @@ class Handler(BaseHTTPRequestHandler):
             self.client_address[0], ','.join(self.headers.get_all('X-Forwarded-For',[])), TRUSTED_PROXIES
         )
         if path != '/api/account/logout' and (
-            not allow('account-auth',30) or not allow('account-auth:'+network,8)
+            not allow_all(('account-auth:'+network,8,60), ('account-auth',30,60))
         ):
             return self.send_data('{"error":"Too many attempts. Try again in a minute."}',429)
         try:
@@ -356,7 +344,7 @@ class Handler(BaseHTTPRequestHandler):
                 user = accounts.session_user(db, token)
                 if not user:
                     return self.send_data('{"error":"Sign in first."}',401)
-                if not allow('deletion-global',30) or not allow('deletion-user:'+user,5):
+                if not allow_all(('deletion-user:'+user,5,60), ('deletion-global',30,60)):
                     return self.send_data('{"error":"Please wait before trying again."}',429)
                 if write:
                     status, body = account_deletion.request(db,token,self.read_json(),OWNER_USERNAME)
@@ -590,7 +578,7 @@ class Handler(BaseHTTPRequestHandler):
         if not key:
             return self.send_data('{"error":"Charging directory is not configured yet."}',503)
         network = accounts.network_address(self.client_address[0], ','.join(self.headers.get_all('X-Forwarded-For',[])), TRUSTED_PROXIES)
-        if not allow('ev-charging',30) or not allow('ev-charging:'+network,5):
+        if not allow_all(('ev-charging:'+network,5,60), ('ev-charging',30,60)):
             return self.send_data('{"error":"Charging search limit reached. Try again shortly."}',429)
         try:
             stations = ev_charging.lookup(query,key)
@@ -612,7 +600,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_data('{"error":"not_configured"}',503)
         network = accounts.network_address(self.client_address[0], ','.join(self.headers.get_all('X-Forwarded-For',[])), TRUSTED_PROXIES)
         # Separate request budgets from route calculations; no search history.
-        if not allow('places-global-day',100,86400) or not allow('places-global-minute',20) or not allow('places:'+network,5):
+        if not allow_all(('places:'+network,5,60), ('places-global-minute',20,60), ('places-global-day',100,86400)):
             return self.send_data('{"error":"limit"}',429)
         try:
             results = places.lookup(query,MAPS_KEY)
@@ -652,7 +640,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send_data('{"error":"Sign in first."}',401)
                 if action != 'submit' and not self.owner_authorized(db,user):
                     return self.send_data('{"error":"Owner session, administrator key and recent authenticator verification required."}',403)
-                if not allow('place-review-global',60) or not allow('place-review:'+action+':'+user,5 if action=='submit' else 30,3600 if action=='submit' else 60):
+                if not allow_all(('place-review:'+action+':'+user,5 if action=='submit' else 30,3600 if action=='submit' else 60), ('place-review-global',60,60)):
                     return self.send_data('{"error":"Request limit reached."}',429)
                 if action=='submit':
                     status,body=place_review.submit(db,self.read_json())
@@ -680,7 +668,7 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError,TypeError,OverflowError):
             return self.send_data('{"error":"invalid"}',400)
         network=accounts.network_address(self.client_address[0], ','.join(self.headers.get_all('X-Forwarded-For',[])), TRUSTED_PROXIES)
-        if not allow('fuel-global',60) or not allow('fuel-network:'+network,12):
+        if not allow_all(('fuel-network:'+network,12,60), ('fuel-global',60,60)):
             return self.send_data('{"error":"limit"}',429)
         try:
             with connect() as db:
@@ -757,7 +745,11 @@ class Handler(BaseHTTPRequestHandler):
                     user = accounts.session_user(db,self.account_token())
                 if not user:
                     return self.send_data('{"error":"Sign in to use live routing."}',401)
-            if not allow('feedback' if path=='/api/feedback' else 'maps',120 if path=='/api/feedback' else 20):
+            network = accounts.network_address(self.client_address[0], ','.join(self.headers.get_all('X-Forwarded-For',[])), TRUSTED_PROXIES)
+            principal = 'account:'+user if user else 'pilot:'+network
+            group = 'feedback' if path=='/api/feedback' else 'maps'
+            if not allow_all((group+':'+principal, 10 if group=='feedback' else 8,60),
+                             (group,120 if group=='feedback' else 20,60)):
                 return self.send_data('{}',429)
             p=self.read_json()
             if path=='/api/feedback':
@@ -776,7 +768,7 @@ class Handler(BaseHTTPRequestHandler):
                 if not MAPS_KEY:
                     return self.send_data(MAPS_UNAVAILABLE,503)
 
-                if not quota():
+                if not quota(principal):
                     return self.send_data('{}', 429)
 
                 url = 'https://api.heigit.org/pelias/v1/search'
@@ -859,7 +851,7 @@ class Handler(BaseHTTPRequestHandler):
                         remaining = accounts.use_route(usage_db,user)
                         if remaining is None:
                             return self.send_data('{"error":"You have used all 3 free routes this month."}',429)
-                    if not quota():
+                    if not quota(principal):
                         if usage_db:
                             usage_db.rollback()
                         return self.send_data('{}',429)
@@ -876,7 +868,7 @@ class Handler(BaseHTTPRequestHandler):
                                 raise
                             error.close()
                             del payload[optional]
-                            if not quota():
+                            if not quota(principal):
                                 if usage_db:
                                     usage_db.rollback()
                                 return self.send_data('{}',429)
@@ -920,6 +912,7 @@ def clean_expired_data():
         try:
             with connect() as db:
                 prune_expired_private_data(db)
+                map_quota.prune(db)
                 if OWNER_USERNAME:
                     owner_audit.prune(db)
         except psycopg.Error:
