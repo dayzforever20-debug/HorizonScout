@@ -32,7 +32,7 @@ class MappingEndpointsTest(unittest.TestCase):
 
     def setUp(self):
         for name, value in (('CODE', 'test-pilot-code-1234'), ('FREE_TIER', False),
-                            ('MAPS_KEY', 'test-provider-key-1234'), ('allow', lambda *_: True, ('allow_all', lambda *_: True)),
+                            ('MAPS_KEY', 'test-provider-key-1234'), ('allow', lambda *_: True), ('allow_all', lambda *_: True),
                             ('quota', lambda *_: True)):
             patcher = patch.object(server, name, value)
             patcher.start()
