@@ -51,6 +51,8 @@ class EndpointTest(unittest.TestCase):
         for name,value in [('FREE_TIER',True),('BETA_MANAGEMENT',True),('FLEET_PREVIEW',True),('PROFILE_PREVIEW',False),('OWNER_USERNAME','owner'),('BETA_TESTERS',frozenset({'legacy'})),('MAPS_KEY','test'),('connect',lambda:self.db),('allow',lambda *args:True),('quota',lambda:True)]:
             p=patch.object(server,name,value);p.start();self.addCleanup(p.stop)
         p=patch.object(server.accounts,'session_user',return_value='owner');self.session=p.start();self.addCleanup(p.stop)
+        # Simulate a previously verified owner session; the MFA verifier has separate tests.
+        p=patch.object(server.owner_mfa,'granted',return_value=True);self.grant=p.start();self.addCleanup(p.stop)
     def request(self,path,payload=None,key=None,cross=False):
         c=HTTPConnection('127.0.0.1',self.http.server_port,timeout=5)
         headers={'Content-Type':'application/json'}
@@ -63,6 +65,11 @@ class EndpointTest(unittest.TestCase):
     def test_owner_and_key_both_required(self):
         for user,key,status in [(None,server.ADMIN,401),('tester',server.ADMIN,403),('owner','bad',403),('owner',server.ADMIN,200)]:
             self.session.return_value=user;self.assertEqual(self.request('/api/beta/members',key=key)[0],status)
+    def test_owner_without_mfa_cannot_read_or_manage(self):
+        self.grant.return_value=False
+        self.assertEqual(self.request('/api/beta/members',key=server.ADMIN)[0],403)
+        self.assertEqual(self.request('/api/beta/manage',{'username':'tester','action':'approve'},server.ADMIN)[0],403)
+        self.assertFalse(beta.enabled(self.db,'tester',server.BETA_TESTERS))
     def test_cross_site_mutation(self):
         self.assertEqual(self.request('/api/beta/manage',{'username':'tester','action':'approve'},server.ADMIN,True)[0],403)
         self.assertFalse(beta.enabled(self.db,'tester',server.BETA_TESTERS))
