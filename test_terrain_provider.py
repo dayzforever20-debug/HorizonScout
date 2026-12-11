@@ -13,7 +13,7 @@ class TerrainProviderTest(unittest.TestCase):
             if len(calls)<=fail:raise HTTPError(req.full_url,400,'unsupported',{},None)
             return io.BytesIO(json.dumps({'features':[{'geometry':{'type':'LineString','coordinates':[[-94,45,200],[-94,45.01,300]]},'properties':{'summary':{'distance':1000,'duration':60}}}]}).encode())
         with patch.object(server,'urlopen',side_effect=provider),patch.object(server,'quota',side_effect=quota or [True]*4):
-            status,body=self.request('/api/maps/route',{'origin':'45,-94','destination':'46,-94','alternatives':alternative},server.CODE)
+            status,body=self.request('/api/maps/route',{'origin':'45,-94','destination':'46,-94', 'vehicle_mode': 'car','alternatives':alternative},server.CODE)
         return status,body,calls
     def test_elevation_requested(self):
         status,body,calls=self.call();self.assertEqual(status,200);self.assertTrue(calls[0]['elevation']);self.assertEqual(body['features'][0]['geometry']['coordinates'][1][2],300)
