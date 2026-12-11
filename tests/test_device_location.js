@@ -75,7 +75,7 @@ function previewFixture(){
     return item;
   }
   const state={
-    $:element,positionWatch:null,positionEpoch:0,positionActive:false,positionMarker:null,positionAccuracy:null,
+    $:element,activeGeometry:null,positionComparisonAllowed:false,positionWatch:null,positionEpoch:0,positionActive:false,positionMarker:null,positionAccuracy:null,
     canUseMaps:()=>true,updateRouteButton:()=>{},signOut:element('signOut'),
     document:element('document'),window:element('window'),
     navigator:{geolocation:{watchPosition(ok,fail,options){watches.push({ok,fail,options});return watches.length-1;},clearWatch(id){cleared.push(id);}}},
@@ -106,4 +106,45 @@ test('hide, exit, sign-out, and denied permission stop watch and clear markers',
     f.element(id).events[event]();assert.deepEqual(f.cleared,[0]);assert.equal(f.state.positionActive,false);assert.equal(f.state.positionMarker,null);
   }
   const f=previewFixture();f.start();f.watches[0].fail();assert.deepEqual(f.cleared,[0]);
+});
+
+test('distance is measured to route segments, not only vertices, including the date line',()=>{
+  const f=previewFixture();
+  const distance=(geometry,lat,lng)=>f.state.positionRouteDistance(f.state.preparePositionRoute(geometry),lat,lng);
+  assert.ok(distance({type:'LineString',coordinates:[[-95,0],[-93,0]]},0,-94)<0.01);
+  const away=distance({type:'LineString',coordinates:[[-95,0],[-93,0]]},0.01,-94);
+  assert.ok(away>1100 && away<1120);
+  assert.ok(distance({type:'LineString',coordinates:[[179,0],[-179,0]]},0,180)<0.01);
+  const gap={type:'MultiLineString',coordinates:[[[-95,0],[-94.5,0]],[[-93.5,0],[-93,0]]]};
+  assert.ok(distance(gap,0,-94)>55000);
+  for(const geometry of [null,{type:'LineString',coordinates:[[0,0],[181,0]]},{type:'LineString',coordinates:[[0,0],[180,0]]},{type:'LineString',coordinates:[[0,0],[0,0]]}]){
+    assert.equal(f.state.preparePositionRoute(geometry),null);
+  }
+});
+test('deviation requires independent fixes over time; uncertain fixes reset evidence',()=>{
+  const f=previewFixture(), s={first:null,last:null,count:0}, classify=f.state.positionDeviation;
+  assert.equal(classify(s,500,15,1000),'checking');
+  assert.equal(classify(s,500,15,1000),'repeat');
+  assert.equal(classify(s,500,15,5000),'checking');
+  assert.equal(classify(s,500,15,11000),'away');
+  assert.equal(classify(s,130,80,12000),'near');
+  assert.equal(classify(s,500,15,13000),'checking');
+  assert.equal(classify(s,500,150,20000),'unknown');
+  assert.equal(classify(s,500,15,24000),'checking');
+  assert.equal(classify(s,500,15,40000),'checking');
+});
+test('route warning requires eligible route and disappears when stopped or GPS is uncertain',()=>{
+  const f=previewFixture(), route={type:'LineString',coordinates:[[-94,45],[-94,46]]};
+  f.state.activeGeometry=route;f.state.positionComparisonAllowed=true;
+  f.start();
+  const now=Date.now();
+  for(const offset of [-11000,-6000,0])f.watches[0].ok(liveFix(10,44.99,now+offset));
+  assert.match(f.element('hsRoutePositionStatus').textContent,/Possible off-route/);
+  f.watches[0].ok(liveFix(150));
+  assert.equal(f.element('hsRoutePositionStatus').hidden,true);
+  f.watches[0].ok(liveFix(10));
+  assert.match(f.element('hsRoutePositionStatus').textContent,/NOT verified/);
+  f.stop();assert.equal(f.element('hsRoutePositionStatus').hidden,true);
+  f.state.positionComparisonAllowed=false;f.start();f.watches[1].ok(liveFix());
+  assert.match(f.element('hsRoutePositionStatus').textContent,/comparison unavailable/);
 });
