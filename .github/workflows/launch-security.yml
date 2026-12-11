@@ -41,6 +41,7 @@ jobs:
 
           python -m unittest discover -s tests -p 'test_staging_access.py'
           python -m unittest discover -s tests -p 'test_owner_audit.py'
+          python -m unittest discover -s tests -p 'test_request_limits.py' -v
       - name: Test with disposable PostgreSQL only
         env:
           HORIZONSCOUT_LOCAL_CI: '1'
