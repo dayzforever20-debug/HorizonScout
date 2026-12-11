@@ -31,6 +31,24 @@ def provider_restrictions(rig):
     }
 
 
+def route_configuration(payload):
+    """Require an explicit mode; never infer a car from missing measurements."""
+    if not isinstance(payload, dict):
+        raise ValueError('Choose your actual vehicle before routing.')
+    mode = payload.get('vehicle_mode')
+    if not isinstance(mode, str) or mode not in (TRUCK_MODES | {'car'}):
+        raise ValueError('Choose your actual vehicle before routing.')
+    if mode == 'car':
+        if 'rig' in payload:
+            raise ValueError('Car mode cannot include a truck or trailer rig.')
+        return 'driving-car', None
+    rig = parse_rig(payload.get('rig'))
+    return 'driving-hgv', {
+        'vehicle_type': 'hgv',
+        'profile_params': {'restrictions': provider_restrictions(rig)}
+    }
+
+
 def init(db):
     db.execute("""
         CREATE TABLE IF NOT EXISTS vehicle_profiles (
