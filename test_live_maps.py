@@ -55,6 +55,29 @@ class MappingEndpointsTest(unittest.TestCase):
         with patch.object(server, 'urlopen', return_value=io.BytesIO(body)):
             return self.request('/api/maps/geocode', {'q': 'Howard Lake, MN'}, server.CODE)
 
+    def test_public_pages_remain_reachable_when_mapping_is_unconfigured(self):
+        # Local HTTP smoke check, not a claim about external crawler access.
+        # Staging access remains protected in its separate security tests.
+        with patch.object(server, 'STAGING', False), patch.object(server, 'MAPS_KEY', ''), patch.object(server, 'connect') as db:
+            for path, markers in [
+                ('/', ('id="plannerSignIn"', 'id="welcomeSignIn"', 'id="hsPracticeLink"', 'Try the practice drive')),
+                ('/privacy', ('Driver road reports', 'four decimal places', '24 hours')),
+            ]:
+                for agent in ('Mozilla/5.0', 'HorizonScout-QA/1.0'):
+                    with self.subTest(path=path, agent=agent):
+                        connection = HTTPConnection('127.0.0.1', self.http.server_port, timeout=5)
+                        try:
+                            connection.request('GET', path, headers={'User-Agent': agent})
+                            response = connection.getresponse()
+                            self.assertEqual(response.status, 200)
+                            self.assertIn('text/html', response.getheader('Content-Type'))
+                            body = response.read().decode('utf-8')
+                            for marker in markers:
+                                self.assertIn(marker, body)
+                        finally:
+                            connection.close()
+            db.assert_not_called()
+
     def test_status_reports_configuration_and_access_without_key(self):
         self.assertEqual(self.request('/api/maps/status'), (200, {'enabled': True, 'access': 'pilot'}))
         with patch.object(server, 'FREE_TIER', True):
