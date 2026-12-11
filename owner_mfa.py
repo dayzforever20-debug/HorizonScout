@@ -27,7 +27,7 @@ def init(db):
     )""")
 
 def seed_tag(seed):
-    if not isinstance(seed,str) or not re.fullmatch(r"[A-Z2-7]{32,64}",seed):
+    if not isinstance(seed,str) or not re.fullmatch(r"[A-Z2-7]{32}",seed):
         return None
     return hashlib.sha256(seed.encode("ascii")).digest()
 
