@@ -24,3 +24,5 @@ jobs:
           python -m unittest discover -s tests -p 'test_deployment_guard.py'
           python -m unittest discover -s tests -p 'test_account_deletion.py'
           python -m unittest discover -s tests -p 'test_owner_mfa.py'
+
+          python -m unittest discover -s tests -p 'test_staging_access.py'
