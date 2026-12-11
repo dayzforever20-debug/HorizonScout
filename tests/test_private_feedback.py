@@ -16,7 +16,7 @@ with patch.dict(os.environ, {
 
 
 class PrivateFeedbackTests(unittest.TestCase):
-    def request(self, path, key, identity, enabled=True, limited=False):
+    def request(self, path, key, identity, enabled=True, limited=False, mfa=True):
         handler = object.__new__(server.Handler)
         handler.path = path
         handler.headers = {"X-Admin-Key": key}
@@ -28,6 +28,7 @@ class PrivateFeedbackTests(unittest.TestCase):
              patch.object(server, "OWNER_USERNAME", "synthetic_owner"), \
              patch.object(server, "connect", return_value=nullcontext(db)), \
              patch.object(server.accounts, "session_user", return_value=identity), \
+             patch.object(server.owner_mfa, "granted", return_value=mfa), \
              patch.object(server, "allow", return_value=not limited):
             handler.do_GET()
         return handler.send_data, db
@@ -50,6 +51,12 @@ class PrivateFeedbackTests(unittest.TestCase):
         send, db = self.request("/api/results", server.ADMIN, "synthetic_owner", enabled=False)
         send.assert_called_once_with("{}", 403)
         db.execute.assert_not_called()
+
+    def test_owner_without_recent_mfa_denied(self):
+        for path in ("/api/results", "/api/export"):
+            send, db = self.request(path, server.ADMIN, "synthetic_owner", mfa=False)
+            send.assert_called_once_with("{}", 403)
+            db.execute.assert_not_called()
 
     def test_rate_limited_owner_cannot_read(self):
         send, db = self.request("/api/results", server.ADMIN, "synthetic_owner", limited=True)
