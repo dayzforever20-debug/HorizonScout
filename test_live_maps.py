@@ -74,6 +74,9 @@ class MappingEndpointsTest(unittest.TestCase):
                             body = response.read().decode('utf-8')
                             for marker in markers:
                                 self.assertIn(marker, body)
+                            if path == '/':
+                                self.assertLess(body.index('id="welcomePlannerLink"'), body.index('id="hsPracticeLink"'))
+                                self.assertLess(body.index('id="hsPracticeLink"'), body.index('href="/camera-transparency"'))
                         finally:
                             connection.close()
             db.assert_not_called()
