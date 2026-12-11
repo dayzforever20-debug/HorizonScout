@@ -36,6 +36,9 @@ class TouchTargetAndReflowTests(unittest.TestCase):
         # Prevents sideways scrolling with Extra large text on 360px phones.
         self.assertIn(':is(input,select,textarea){max-width:100%}', INDEX)
 
+    def test_home_links_wrap_instead_of_overflowing(self):
+        self.assertIn('.welcome nav>a{max-width:100%;min-width:0;flex-wrap:wrap;overflow-wrap:anywhere}', INDEX)
+
 
 if __name__ == '__main__':
     unittest.main()
