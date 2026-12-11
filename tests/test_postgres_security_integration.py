@@ -119,6 +119,30 @@ class PostgreSQLSecurityTests(unittest.TestCase):
         self.assertFalse(map_quota.reserve(self.db,"account:fixture_c",secret))
         self.assertEqual(self.db.execute("SELECT count(*) FROM map_principal_quota").fetchone()[0],2)
 
+    def test_recovery_rejects_invalid_codes_before_hashing(self):
+        token, recovery = self.create_account("fixture_customer")
+        _, other_recovery = self.create_account("fixture_other")
+        with patch.object(accounts, "password_hash", side_effect=AssertionError("invalid recovery must not hash")):
+            self.assertIsNone(accounts.reset_password(self.db, "fixture_customer", other_recovery, "fictional-new-password"))
+            self.assertIsNone(accounts.reset_password(self.db, "missing_customer", recovery, "fictional-new-password"))
+            self.assertIsNone(accounts.reset_password(self.db, "fixture_customer", "invalid", "fictional-new-password"))
+        self.assertEqual(accounts.session_user(self.db, token), "fixture_customer")
+
+    def test_recovery_is_single_use_and_revokes_all_customer_sessions(self):
+        token, recovery = self.create_account("fixture_customer")
+        second_token, _ = accounts.authenticate(self.db, "fixture_customer", "fictional-test-password", False)
+        other_token, _ = self.create_account("fixture_other")
+        replacement = accounts.reset_password(self.db, "fixture_customer", recovery, "fictional-new-password")
+        self.assertIsNotNone(replacement)
+        self.assertNotEqual(replacement, recovery)
+        with patch.object(accounts, "password_hash", side_effect=AssertionError("used recovery must not hash")):
+            self.assertIsNone(accounts.reset_password(self.db, "fixture_customer", recovery, "fictional-other-password"))
+        self.assertIsNone(accounts.session_user(self.db, token))
+        self.assertIsNone(accounts.session_user(self.db, second_token))
+        self.assertEqual(accounts.session_user(self.db, other_token), "fixture_other")
+        self.assertIsNone(accounts.authenticate(self.db, "fixture_customer", "fictional-test-password", False))
+        self.assertIsNotNone(accounts.authenticate(self.db, "fixture_customer", "fictional-new-password", False))
+
     def test_audit_does_not_accept_arbitrary_content(self):
         owner_audit.record(self.db, "owner_verify", "allowed")
         owner_audit.record(self.db, "feedback_export", "allowed")
