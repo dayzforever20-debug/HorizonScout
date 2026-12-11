@@ -101,6 +101,8 @@ html[data-hs-text=large]{font-size:20px}html[data-hs-text=xlarge]{font-size:24px
     <label for="originSearch"><span data-hs-key="Starting location">Starting location</span></label>
     <input id="originSearch" type="search" disabled maxlength="200" placeholder="Enter starting address or city" data-hs-placeholder="Enter starting address or city">
     <button id="originButton" type="button" disabled><span data-hs-key="Find Starting Location">Find Starting Location</span></button>
+    <button id="originGps" type="button" class="secondary" aria-describedby="originGpsHelp" disabled>Use my current location</button>
+    <small id="originGpsHelp">Optional one-time location while parked. Confirm the starting point. No background tracking. Calculating a route shares the selected coordinates with the routing provider.</small>
     <small id="originStatus" role="status"></small>
     <div id="originResults" class="search-results"></div>
     <p id="originLabel" class="muted">Start: Not selected</p>
@@ -846,6 +848,8 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
   let sendingReport = false;
   let reportRefresh = 0;
 
+  let gpsPending = false;
+  let gpsRevision = 0;
   let mapState = 'checking';
   let mapAccess;
   const mapCode = $('mapCode');
@@ -914,7 +918,7 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
       body: JSON.stringify(payload),
       signal: AbortSignal.timeout(payload.alternatives ? 50000 : 30000)
     });
-    if (response.status === 400) throw new Error('Invalid route or location parameters (400).');
+    if (response.status === 400) { const body = await response.json().catch(() => ({})); throw Error(body.error || 'Invalid route or location parameters (400).'); }
     if (response.status === 502 || response.status === 503) {
       const body = await response.json().catch(() => ({}));
       throw Error(body.error || (path.endsWith('/geocode')
@@ -1543,6 +1547,7 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
     routeButton.disabled = !canRoute || routing || !bothSelected || !mode.value || needsDimensions;
     compareRoutes.disabled = !canRoute || routing;
     swapLocations.disabled = !canRoute || !bothSelected || pendingSearches.size > 0;
+    $('originGps').disabled = !canRoute || routing || gpsPending || pendingSearches.has('origin') || !navigator.geolocation || !window.isSecureContext;
     loadBridgeSample.disabled = !canRoute || routing || pendingSearches.size > 0;
     for (const type of ['origin','destination']) {
       $(type + 'Search').disabled = !canRoute;
@@ -1695,6 +1700,52 @@ main{max-width:1120px;padding:16px clamp(16px,4vw,42px) 32px}
   }
   setupSearch('origin');
   setupSearch('destination');
+
+  // One user-initiated fix only. Never watch the device or persist coordinates.
+  function invalidateGpsFix() {
+    gpsRevision++;
+    gpsPending = false;
+    updateRouteButton();
+  }
+  for (const id of ['originSearch','originButton','swapLocations','loadBridgeSample']) {
+    $(id).addEventListener(id === 'originSearch' ? 'input' : 'click', invalidateGpsFix);
+  }
+  signOut.addEventListener('click', invalidateGpsFix);
+  window.addEventListener('pagehide', () => { gpsRevision++; gpsPending = false; });
+  $('originGps').onclick = () => {
+    if ($('originGps').disabled || !canUseMaps()) return;
+    const revision = ++gpsRevision;
+    const routeVersion = version;
+    const accountVersion = accountRevision;
+    gpsPending = true;
+    updateRouteButton();
+    const status = $('originStatus');
+    status.textContent = 'Requesting one location fix…';
+    const finish = () => {
+      if (revision !== gpsRevision) return false;
+      gpsPending = false;
+      updateRouteButton();
+      return version === routeVersion && accountRevision === accountVersion && canUseMaps();
+    };
+    try {
+      navigator.geolocation.getCurrentPosition(position => {
+        if (!finish()) return;
+        const {latitude, longitude, accuracy} = position.coords;
+        if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(latitude)>90 || Math.abs(longitude)>180 || !Number.isFinite(accuracy) || accuracy<0 || accuracy>100) {
+          status.textContent = 'Location is not accurate enough. Search for your starting address instead.';
+          return;
+        }
+        clearRoute();
+        selectLocation('origin',[latitude,longitude],'Current device location');
+        status.textContent = 'Starting point selected (estimated accuracy: '+Math.ceil(accuracy)+' m). Check it while parked before calculating a route.';
+        updateRouteButton();
+      }, () => {
+        if (finish()) status.textContent = 'Location unavailable or permission declined. Enter your starting address instead.';
+      }, {enableHighAccuracy:true, timeout:12000, maximumAge:0});
+    } catch {
+      if (finish()) status.textContent = 'Location unavailable. Enter your starting address instead.';
+    }
+  };
 
   swapLocations.onclick = () => {
     if (swapLocations.disabled) return;
