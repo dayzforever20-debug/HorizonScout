@@ -21,6 +21,7 @@ import beta_management
 import deployment_guard
 import account_deletion
 import owner_mfa
+import owner_audit
 
 ROOT = Path(__file__).resolve().parent
 DATABASE_URL = os.environ.get('DATABASE_URL', '')
@@ -81,6 +82,7 @@ def init_db():
             accounts.init(db)
             if OWNER_USERNAME:
                 owner_mfa.init(db)
+                owner_audit.init(db)
             if DELETION_PREVIEW:
                 account_deletion.init(db)
             road_reports.init(db)
@@ -243,9 +245,11 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send_data('{}',403)
                 if payload == {'action':'lock'}:
                     owner_mfa.revoke(db,token)
+                    owner_audit.record(db,'owner_revoke','completed')
                     verified=False
                 elif set(payload)=={'code'}:
                     verified=owner_mfa.verify(db,token,user,OWNER_USERNAME,OWNER_TOTP_SEED,payload['code'])
+                    owner_audit.record(db,'owner_verify','allowed' if verified else 'denied')
                 else:
                     return self.send_data('{}',400)
             if payload == {'action':'lock'}:
@@ -435,10 +439,12 @@ class Handler(BaseHTTPRequestHandler):
                 if not allow('beta-management:'+user,30):
                     return self.send_data('{"error":"Please try again shortly."}',429)
                 if action == 'members':
+                    owner_audit.record(db,'beta_members_read','allowed')
                     status,body = 200,{'members':beta_management.list_members(db,BETA_TESTERS,OWNER_USERNAME),
                                        'feedback':beta_management.recent_feedback(db)}
                 elif action == 'manage':
                     status,body = beta_management.manage(db,self.read_json(),OWNER_USERNAME)
+                    owner_audit.record(db,'beta_access_change','completed' if status==200 else 'rejected')
                 elif is_owner(user):
                     return self.send_data('{"error":"Use the owner dashboard."}',403)
                 elif action == 'self':
@@ -521,6 +527,7 @@ class Handler(BaseHTTPRequestHandler):
                 with connect() as db:
                     if not self.owner_authorized(db,accounts.session_user(db,self.account_token())):
                         return self.send_data('{}',403)
+                    owner_audit.record(db,'account_summary','allowed')
                     total = db.execute('SELECT count(*) FROM accounts').fetchone()[0]
                     active = db.execute('SELECT count(DISTINCT username) FROM account_sessions WHERE expires_at > now()').fetchone()[0]
                     routes = db.execute('SELECT coalesce(sum(routes),0) FROM account_route_usage WHERE month=%s', (accounts.current_month(),)).fetchone()[0]
@@ -556,6 +563,7 @@ class Handler(BaseHTTPRequestHandler):
                         return self.send_data('{}',403)
                     if not allow('owner-feedback-read',60):
                         return self.send_data('{}',429)
+                    owner_audit.record(db,'feedback_export' if path.endswith('export') else 'feedback_read','allowed')
                     data = [dict(json.loads(p), received=t) for t,p in db.execute(
                         'SELECT received,payload FROM feedback ORDER BY received DESC')]
             except psycopg.Error:
@@ -649,9 +657,11 @@ class Handler(BaseHTTPRequestHandler):
                 if action=='submit':
                     status,body=place_review.submit(db,self.read_json())
                 elif action=='list':
+                    owner_audit.record(db,'place_review_read','allowed')
                     status,body=200,{'items':place_review.queue(db)}
                 else:
                     status,body=place_review.review(db,self.read_json())
+                    owner_audit.record(db,'place_review_change','completed' if status==200 else 'rejected')
             return self.send_data(json.dumps(body),status)
         except (ValueError,TypeError,OverflowError,RecursionError):
             return self.send_data('{"error":"Invalid suggestion or review."}',400)
@@ -910,6 +920,8 @@ def clean_expired_data():
         try:
             with connect() as db:
                 prune_expired_private_data(db)
+                if OWNER_USERNAME:
+                    owner_audit.prune(db)
         except psycopg.Error:
             print('Scheduled retention cleanup failed; retrying.', flush=True)
         time.sleep(3600)
