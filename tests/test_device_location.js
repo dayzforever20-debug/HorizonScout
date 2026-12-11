@@ -65,7 +65,8 @@ const previewStart=html.indexOf('  // BEGIN foreground position preview.');
 const previewEnd=html.indexOf('  // END foreground position preview.',previewStart);
 assert.ok(previewStart>=0 && previewEnd>previewStart);
 function previewFixture(){
-  const elements=new Map(), watches=[], cleared=[], layers=[], removed=[];
+  const elements=new Map(), watches=[], cleared=[], layers=[], removed=[], timers=new Map();
+  let timerId=0;
   function element(id){
     if(!elements.has(id))elements.set(id,{disabled:false,textContent:'',events:{},addEventListener(event,fn){this.events[event]=fn;}});
     return elements.get(id);
@@ -75,18 +76,24 @@ function previewFixture(){
     return item;
   }
   const state={
-    $:element,activeGeometry:null,positionComparisonAllowed:false,positionWatch:null,positionEpoch:0,positionActive:false,positionMarker:null,positionAccuracy:null,
+    $:element,activeGeometry:null,positionComparisonAllowed:false,positionWatch:null,positionExpiry:null,positionEpoch:0,positionActive:false,positionMarker:null,positionAccuracy:null,
     canUseMaps:()=>true,updateRouteButton:()=>{},signOut:element('signOut'),
     document:element('document'),window:element('window'),
     navigator:{geolocation:{watchPosition(ok,fail,options){watches.push({ok,fail,options});return watches.length-1;},clearWatch(id){cleared.push(id);}}},
     scoutMap:{setView(){},getZoom(){return 11;},removeLayer(l){removed.push(l);}},
-    L:{circle:layer,circleMarker:layer}
+    L:{circle:layer,circleMarker:layer},
+    setTimeout(fn,delay){const id=++timerId;timers.set(id,{fn,delay});return id;},
+    clearTimeout(id){timers.delete(id);}
   };
   state.document.hidden=false;state.window.isSecureContext=true;
   vm.createContext(state);vm.runInContext(html.slice(previewStart,previewEnd),state);
-  return {state,element,watches,cleared,layers,removed,start:()=>element('hsPositionStart').onclick(),stop:()=>element('hsPositionStop').onclick()};
+  return {state,element,watches,cleared,layers,removed,timers,start:()=>element('hsPositionStart').onclick(),stop:()=>element('hsPositionStop').onclick()};
 }
-function liveFix(accuracy=10,latitude=45,timestamp=Date.now()){return {coords:{latitude,longitude:-94,accuracy},timestamp};}
+let fixtureTimestamp=0;
+function liveFix(accuracy=10,latitude=45,timestamp){
+  if(timestamp===undefined){fixtureTimestamp=Math.max(Date.now(),fixtureTimestamp+1);timestamp=fixtureTimestamp;}
+  return {coords:{latitude,longitude:-94,accuracy},timestamp};
+}
 test('live position starts only on request, updates markers, stops and discards stale callbacks',()=>{
   const f=previewFixture();assert.equal(f.watches.length,0);f.start();assert.equal(f.watches.length,1);
   f.watches[0].ok(liveFix());assert.equal(f.layers.length,2);
@@ -147,4 +154,31 @@ test('route warning requires eligible route and disappears when stopped or GPS i
   f.stop();assert.equal(f.element('hsRoutePositionStatus').hidden,true);
   f.state.positionComparisonAllowed=false;f.start();f.watches[1].ok(liveFix());
   assert.match(f.element('hsRoutePositionStatus').textContent,/comparison unavailable/);
+});
+
+test('mapped remaining distance is withheld for overlapping routes or disconnected geometry',()=>{
+  const f=previewFixture();
+  const prepare=f.state.preparePositionRoute, match=f.state.positionRouteMatch;
+  const route=prepare({type:'LineString',coordinates:[[-94,45],[-94,46]]});
+  const middle=match(route,45.5,-94,10);
+  assert.ok(middle.distance<0.01);
+  assert.ok(middle.remaining>55500 && middle.remaining<55700);
+  const loop=prepare({type:'LineString',coordinates:[[-94,45],[-94,46],[-94,45]]});
+  assert.equal(match(loop,45.5,-94,10).remaining,null);
+  const multi=prepare({type:'MultiLineString',coordinates:[[[-94,45],[-94,45.5]],[[-94,45.5],[-94,46]]]});
+  assert.equal(match(multi,45.4,-94,10).remaining,null);
+  assert.equal(match(route,44.99,-94,10).remaining,null);
+});
+test('position expires without a fresh callback and old callbacks cannot revive it',()=>{
+  const f=previewFixture();f.start();const now=Date.now();
+  f.watches[0].ok(liveFix(10,45,now));
+  assert.equal(f.timers.size,1);assert.equal(f.layers.length,2);
+  const timer=[...f.timers.values()][0];assert.ok(timer.delay<=15000);
+  f.timers.clear();timer.fn();
+  assert.equal(f.state.positionMarker,null);
+  assert.match(f.element('hsPositionStatus').textContent,/GPS signal is stale/);
+  f.watches[0].ok(liveFix(10,45,now));assert.equal(f.layers.length,2);
+  f.watches[0].ok(liveFix(10,45,now+1));assert.equal(f.layers.length,4);
+  f.stop();assert.equal(f.timers.size,0);
+  timer.fn();assert.equal(f.state.positionActive,false);
 });
