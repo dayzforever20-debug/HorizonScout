@@ -85,6 +85,48 @@ class MappingEndpointsTest(unittest.TestCase):
             self.assertEqual(self.request('/api/maps/geocode', {'q': []}, server.CODE)[0], 400)
             provider.assert_not_called()
 
+    def test_route_requires_consistent_vehicle_mode_before_quota(self):
+        base = {'origin': '45,-94', 'destination': '46,-94'}
+        rig = {'length_ft': 40, 'height_ft': 13.5, 'width_ft': 8, 'weight_lb': 12000}
+        invalid = [
+            {}, {'vehicle_mode': ''}, {'vehicle_mode': None},
+            {'vehicle_mode': ['car']}, {'vehicle_mode': 'unknown'},
+            {'rig': rig}, {'vehicle_mode': 'car', 'rig': rig},
+            {'vehicle_mode': 'trailer'}, {'vehicle_mode': 'rv_a', 'rig': {}},
+            {'vehicle_mode': 'trailer', 'rig': dict(rig, height_ft=0)},
+            {'vehicle_mode': 'trailer', 'rig': dict(rig, height_ft=True)},
+        ]
+        with patch.object(server, 'quota') as quota, patch.object(server, 'urlopen') as provider:
+            for case in invalid:
+                with self.subTest(case=case):
+                    status, body = self.request('/api/maps/route', dict(base, **case), server.CODE)
+                    self.assertEqual(status, 400)
+                    self.assertTrue(body.get('error'))
+            quota.assert_not_called()
+            provider.assert_not_called()
+
+    def test_all_supported_truck_modes_use_hgv_restrictions(self):
+        base = {'origin': '45,-94', 'destination': '46,-94'}
+        rig = {'length_ft': 40, 'height_ft': 13.5, 'width_ft': 8, 'weight_lb': 12000}
+        response = {'features': [{'geometry': {'type': 'LineString', 'coordinates': [[-94,45],[-94,46]]},
+                    'properties': {'summary': {'distance': 1000, 'duration': 60}}}]}
+        calls = []
+        def provider(req, timeout):
+            calls.append((req.full_url, json.loads(req.data)))
+            return io.BytesIO(json.dumps(response).encode())
+        with patch.object(server, 'urlopen', side_effect=provider):
+            for mode in sorted(server.vehicle_profiles.TRUCK_MODES):
+                with self.subTest(mode=mode):
+                    self.assertEqual(self.request('/api/maps/route', dict(base, vehicle_mode=mode, rig=rig), server.CODE)[0], 200)
+                    url, body = calls[-1]
+                    self.assertIn('/driving-hgv/', url)
+                    restrictions = body['options']['profile_params']['restrictions']
+                    self.assertAlmostEqual(restrictions['height'], 13.5 * 0.3048)
+                    self.assertAlmostEqual(restrictions['weight'], 12000 * 0.00045359237)
+            self.assertEqual(self.request('/api/maps/route', dict(base, vehicle_mode='car'), server.CODE)[0], 200)
+            self.assertIn('/driving-car/', calls[-1][0])
+            self.assertNotIn('options', calls[-1][1])
+
     def test_invalid_provider_responses_return_502(self):
         bodies = [b'not JSON', b'\xff', b'[]', b'null', b'{}', b'{"features":{}}',
                   b'{"features":null}', b'{"features":[{}]}', b'[' * 10000,
